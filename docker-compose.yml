@@ -1,0 +1,118 @@
+services:
+  db:
+    image: timescale/timescaledb-ha:pg16
+    container_name: alphadesk-db
+    environment:
+      POSTGRES_USER: alphadesk
+      POSTGRES_PASSWORD: alphadesk
+      POSTGRES_DB: alphadesk
+    ports:
+      - "5433:5432"
+    volumes:
+      - alphadesk_pgdata:/home/postgres/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alphadesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: alphadesk-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - alphadesk_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies the schema, then exits. The API waits for it to finish, so a
+  # fresh volume comes up migrated rather than coming up empty and dying on the
+  # first query that touches a table.
+  migrate:
+    build: ./backend
+    container_name: alphadesk-migrate
+    environment:
+      DATABASE_URL: postgresql://alphadesk:alphadesk@db:5432/alphadesk
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    command: ["python", "-m", "alphadesk.cli", "migrate"]
+
+  backend:
+    build: ./backend
+    container_name: alphadesk-api
+    ports:
+      - "8000:8000"
+    # Every provider key the app reads. `.env` is gitignored AND dockerignored,
+    # so it is never baked into the image and the container cannot see it on
+    # disk — Compose reads it here on the host and injects the values instead.
+    # Without this, keys added to `.env` silently do nothing in Docker, which
+    # looks exactly like a broken API key.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Service names, not localhost: inside a container localhost is the
+      # container itself. Ports are the *internal* ones (5432, 6379) — the
+      # 5433/6380 mappings above only apply from the host.
+      DATABASE_URL: postgresql://alphadesk:alphadesk@db:5432/alphadesk
+      REDIS_URL: redis://redis:6379/0
+      LOG_LEVEL: INFO
+      # A bind mount from a Windows filesystem does not deliver inotify events
+      # to Linux containers, so uvicorn's reloader sees nothing and silently
+      # keeps serving stale code — which looks exactly like your edit having no
+      # effect. Polling is the only thing that works across this boundary.
+      WATCHFILES_FORCE_POLLING: "true"
+      # These two override anything in `.env` on purpose: inside a container
+      # localhost is the container itself, so a host-shaped URL cannot work.
+      # Everything else in `.env` passes through untouched.
+    volumes:
+      # Bind-mounted for reload. Remove this for a deployment image so the
+      # container runs the code that was built into it.
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    command:
+      - python
+      - -m
+      - uvicorn
+      - alphadesk.api.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+
+  frontend:
+    build: ./frontend
+    container_name: alphadesk-ui
+    ports:
+      - "5173:5173"
+    environment:
+      # Where Vite proxies /api and /ws. Points at the backend service.
+      VITE_API_TARGET: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      # An anonymous volume so the container keeps its own node_modules and the
+      # bind mount above does not shadow them with the host's (usually absent,
+      # and wrong-platform when present).
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  alphadesk_pgdata:
+  alphadesk_redis:

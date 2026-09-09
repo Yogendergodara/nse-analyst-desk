@@ -1,0 +1,236 @@
+name: CI
+
+# GAPS O-6, O-7, O-9, T-8. Every gate that must hold before a change ships.
+#
+# The two that matter most and are easy to omit:
+#   * the architectural test proving no order-placement path exists (NFR-506)
+#   * the backtest regression, so a change to the engine cannot silently move
+#     historical results without someone noticing
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: "0 2 * * 1"     # weekly, to catch dependency rot
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ------------------------------------------------------------------ backend
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: timescale/timescaledb-ha:pg16
+        env:
+          POSTGRES_USER: alphadesk
+          POSTGRES_PASSWORD: alphadesk
+          POSTGRES_DB: alphadesk_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alphadesk"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+
+    env:
+      # These make the 15 normally-skipped tests actually run in CI, which is
+      # the only place Postgres and Redis are reachable.
+      DATABASE_URL: postgresql://alphadesk:alphadesk@localhost:5432/alphadesk_test
+      REDIS_URL: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint
+        working-directory: backend
+        run: ruff check alphadesk tests
+
+      - name: Apply migrations
+        working-directory: backend
+        run: python -m alphadesk.cli init-db
+
+      - name: Architectural gates
+        working-directory: backend
+        run: |
+          # Advisory-only is enforced here, not by convention.
+          python -m pytest tests/test_architecture.py -q --no-header
+          # A declared MCP tool with no handler is a lie told to an agent.
+          python -c "
+          from alphadesk.mcp_servers.handlers import missing_handlers, orphan_handlers
+          assert not missing_handlers(), missing_handlers()
+          assert not orphan_handlers(), orphan_handlers()
+          print('MCP surface complete')
+          "
+
+      - name: Security tests
+        working-directory: backend
+        run: pytest tests/test_security.py tests/test_auth.py tests/test_api_auth.py -q
+
+      - name: Full suite
+        working-directory: backend
+        run: pytest -q --junitxml=junit.xml
+
+      - name: Assert the Postgres path actually ran
+        working-directory: backend
+        run: |
+          # A green suite must not hide 15 silently skipped tests.
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("junit.xml").getroot()
+          suite = root if root.tag == "testsuite" else root[0]
+          skipped = int(suite.get("skipped", 0))
+          assert skipped == 0, (
+              f"{skipped} tests skipped in CI - Postgres/Redis were meant to be "
+              "reachable here, so a skip means the service never came up"
+          )
+          print(f"{suite.get('tests')} tests, 0 skipped")
+          PY
+
+      - name: Backtest regression
+        working-directory: backend
+        run: |
+          # T-8: a change to the engine must not move historical results silently.
+          python - <<'PY'
+          import json, pathlib
+          from alphadesk.adapters.mock_nse import get_adapter
+          from alphadesk.services.backtest import Backtester
+
+          adapter = get_adapter("mock", 60)
+          index = adapter.index_history(400)
+          result = Backtester(adapter, hold_sessions=10).run(
+              index.index[220], index.index[-30], step_sessions=20
+          )
+          summary = result.summary()
+
+          baseline_path = pathlib.Path("tests/baselines/backtest.json")
+          if not baseline_path.exists():
+              baseline_path.parent.mkdir(parents=True, exist_ok=True)
+              baseline_path.write_text(json.dumps(summary, indent=2))
+              print("baseline written")
+              raise SystemExit(0)
+
+          baseline = json.loads(baseline_path.read_text())
+          drift = {
+              k: (baseline[k], summary[k])
+              for k in ("trades", "win_rate", "avg_alpha", "gap_rate_pct")
+              if k in baseline and baseline[k] != summary[k]
+          }
+          if drift:
+              raise SystemExit(
+                  "backtest results moved:\n"
+                  + "\n".join(f"  {k}: {a} -> {b}" for k, (a, b) in drift.items())
+                  + "\nIf this is intended, update tests/baselines/backtest.json "
+                    "in the same commit and say why."
+              )
+          print("backtest results unchanged")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: backend/junit.xml
+
+  # ----------------------------------------------------------------- frontend
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci || npm install
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  # ----------------------------------------------------------------- security
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Dependency audit
+        working-directory: backend
+        run: |
+          pip install pip-audit
+          pip-audit --desc || echo "::warning::vulnerable dependencies found"
+
+      - name: Static analysis
+        working-directory: backend
+        run: |
+          pip install bandit
+          bandit -r alphadesk -ll -x tests
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # -------------------------------------------------------------- model gates
+  model-promotion:
+    # O-9: a model is promoted by a passing gate, never by a person deciding.
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install
+        working-directory: backend
+        run: pip install -e ".[dev]"
+
+      - name: Promotion gates
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from alphadesk.algo.mlops import MLOpsLoop, Stage
+
+          loop = MLOpsLoop("models")
+          state = loop.state
+          print(f"stage={state.stage.value} auc={state.baseline_auc}")
+
+          if state.stage is Stage.CHAMPION and (state.baseline_auc or 0) < 0.55:
+              raise SystemExit(
+                  f"a champion model with AUC {state.baseline_auc} is not defensible - "
+                  "roll it back before deploying"
+              )
+          print("model gates passed")
+          PY

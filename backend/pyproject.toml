@@ -1,0 +1,64 @@
+[project]
+name = "alphadesk"
+version = "0.1.0"
+description = "Multi-agent real-time NSE stock intelligence platform (advisory only)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    # Imported directly by api/middleware.py rather than only through FastAPI,
+    # so it is a real dependency and not an implicit one.
+    "starlette>=0.41",
+    "uvicorn[standard]>=0.32",
+    # [email] pulls email-validator, which `EmailStr` needs at *import* time.
+    # Without it the app raises ImportError on startup - it worked locally only
+    # because the dev machine happened to have it installed.
+    "pydantic[email]>=2.9",
+    "pydantic-settings>=2.6",
+    "asyncpg>=0.30",
+    "redis>=5.2",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "python-dotenv>=1.0",
+    "typer>=0.15",
+    "rich>=13.9",
+    "httpx>=0.28",
+    "pypdf>=5.0",
+    "pywebpush>=2.0",
+    "anthropic>=0.40",
+    "mcp>=1.1",
+    # MARKET_ADAPTER=yfinance; unused on the mock path (the default). Listed
+    # here, not just in requirements.txt, because the Docker build installs
+    # from pyproject.toml - it was possible to set MARKET_ADAPTER=yfinance and
+    # crash the whole API at startup with ModuleNotFoundError, since nothing
+    # in the actual build ever installed it.
+    "yfinance>=0.2.50",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8"]
+# Genuinely optional. Both have working fallbacks: `algo/gbdt.py` ships a
+# native booster and uses LightGBM only when it is importable, and `tracing.py`
+# collects spans in-process when no OTLP exporter is present. Declaring them as
+# required would make a heavyweight install mandatory for a feature most
+# deployments do not use.
+ml = ["lightgbm>=4.5"]
+otel = ["opentelemetry-api>=1.28", "opentelemetry-sdk>=1.28",
+        "opentelemetry-exporter-otlp>=1.28"]
+
+[project.scripts]
+alphadesk = "alphadesk.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["alphadesk*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

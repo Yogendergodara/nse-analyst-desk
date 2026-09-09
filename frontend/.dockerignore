@@ -1,0 +1,8 @@
+# node_modules is platform-specific: copying a Windows install into a Linux
+# image gives you binaries that cannot run. The image installs its own.
+node_modules/
+dist/
+.vite/
+.env
+.env.*
+npm-debug.log*

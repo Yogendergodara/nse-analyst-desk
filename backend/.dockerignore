@@ -1,0 +1,17 @@
+# Anything here would be copied into the image and is either useless or unsafe.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+# Local secrets must never reach an image layer — they survive in the history
+# even if a later layer deletes them.
+.env
+.env.*
+models/
+htmlcov/
+.coverage

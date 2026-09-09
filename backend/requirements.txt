@@ -1,0 +1,42 @@
+# Runtime dependencies.
+#
+# `pyproject.toml` is the source of truth — this file exists for tooling that
+# expects it (some CI images, `pip install -r`, vulnerability scanners) and is
+# kept in step with the `[project].dependencies` list by hand.
+#
+# Deliberately not pinned to exact versions: this is a library-shaped project
+# with a wide test suite, and exact pins here would drift silently against
+# pyproject. Pin in a lockfile at deploy time, not in the dependency list.
+
+fastapi>=0.115
+starlette>=0.41            # imported directly by api/middleware.py
+uvicorn[standard]>=0.32
+
+# [email] pulls email-validator, which EmailStr needs at import time. Without
+# it the app raises ImportError on startup.
+pydantic[email]>=2.9
+pydantic-settings>=2.6
+
+asyncpg>=0.30              # Postgres; the app falls back to in-process without it
+redis>=5.2                 # cache and shared rate limits; same fallback
+
+numpy>=1.26
+pandas>=2.2
+
+python-dotenv>=1.0
+typer>=0.15
+rich>=13.9
+httpx>=0.28
+pypdf>=5.0                 # research.fetch_document PDF extraction, sandboxed in a subprocess
+pywebpush>=2.0             # WebPushChannel: VAPID-signed push, no working fallback without it
+
+yfinance>=0.2.50           # MARKET_ADAPTER=yfinance; unused on the mock path
+
+anthropic>=0.40            # analyst agents; absent key = deterministic engine only
+mcp>=1.1
+
+# ---------------------------------------------------------------- optional
+# Both have working fallbacks and are left out of the default install.
+#   pip install -e ".[ml]"    lightgbm — algo/gbdt.py ships a native booster
+#   pip install -e ".[otel]"  OTLP export — tracing.py collects in-process
+#   pip install -e ".[dev]"   pytest, ruff

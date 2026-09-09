@@ -1,0 +1,622 @@
+"""The analysis cycle — the spine of the product.
+
+    500 --rule screen--> 50 --factor+ML rank--> 15 --5 analysts--> Chief --> Top 10
+         < 2s, no LLM        < 50ms, no LLM        < 3s            < 1s
+
+Every stage is timed and reported, so the latency budget is observable rather
+than aspirational.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+import uuid
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from alphadesk.adapters.universe import name_of, sector_of
+from alphadesk.agents.chief import fuse, write_narrative
+from alphadesk.agents.critic import critique
+from alphadesk.agents.orchestrator import fan_out
+from alphadesk.algo import advanced, evidence, factors, portfolio as pf
+from alphadesk.algo import forensics as forensics_mod
+from alphadesk.algo import leadlag as ll_mod
+from alphadesk.algo import publication, ranker, regime_hmm as hmm_mod
+from alphadesk.algo import signals as sig_mod
+from alphadesk.algo import risk as riskmod
+from alphadesk.data import corporate_actions as ca_mod
+from alphadesk.data import lifecycle
+from alphadesk.compute import indicators as ind_mod
+from alphadesk.compute import patterns as pat_mod
+from alphadesk.compute import regime as regime_mod
+from alphadesk.compute import screener
+from alphadesk.config import settings
+from alphadesk.domain.types import (
+    Action,
+    CycleResult,
+    IndicatorSet,
+    Pattern,
+    Recommendation,
+    ScripStatus,
+)
+
+log = logging.getLogger(__name__)
+
+# One desk-wide stop. Sticky by design: it stays engaged until a human clears
+# it, so a metric ticking back over the line cannot quietly resume publishing.
+KILL_SWITCH = publication.KillSwitch()
+
+# Populated from the venue master at startup. Empty means "we know nothing about
+# listing status", which is treated as permissive - refusing the whole universe
+# because a reference feed is missing would be its own outage.
+TRADABILITY: lifecycle.TradabilityService | None = None
+
+
+def set_tradability(service: lifecycle.TradabilityService | None) -> None:
+    """Install the venue master. Called at startup, and by tests."""
+    global TRADABILITY
+    TRADABILITY = service
+
+
+class Stopwatch:
+    def __init__(self) -> None:
+        self.timings: dict[str, float] = {}
+        self._t = time.perf_counter()
+
+    def lap(self, name: str) -> None:
+        now = time.perf_counter()
+        self.timings[name] = round((now - self._t) * 1000, 1)
+        self._t = now
+
+
+async def run_cycle(
+    adapter, horizon: str = "swing", on_progress=None, store=None,
+    symbols: list[str] | None = None,
+) -> CycleResult:
+    """The four-stage funnel.
+
+    `symbols` restricts it to a subset — a themed request such as "pharma with
+    low debt". Everything downstream is unchanged: the same screen, the same
+    ranking, the same gates. The only difference is which names go in, which is
+    exactly the right seam for this. Nothing about the scoring is special-cased
+    for a theme, so a themed Top 10 is as trustworthy as the main one, and no
+    more.
+    """
+    run_id = str(uuid.uuid4())
+    started = datetime.now(timezone.utc)
+    sw = Stopwatch()
+
+    universe = adapter.universe()
+    if symbols:
+        # Intersect rather than trust: a caller-supplied list must never be
+        # able to introduce a symbol the adapter does not actually cover.
+        wanted = {s.upper() for s in symbols}
+        universe = [u for u in universe if u["symbol"].upper() in wanted]
+
+    symbols = [u["symbol"] for u in universe]
+
+    # ---------------------------------------------------------- stage 0: market state
+    index_df, vix = await asyncio.gather(
+        asyncio.to_thread(adapter.index_history, 400),
+        asyncio.to_thread(adapter.vix),
+    )
+
+    histories: dict[str, pd.DataFrame] = {}
+    indicator_sets: dict[str, IndicatorSet] = {}
+    bench = index_df["close"]
+
+    completeness: dict[str, float] = {}
+    ca_warnings: dict[str, list[dict]] = {}
+    untradeable: list[dict] = []
+
+    # D-12: a suspended or delisted scrip must not reach the screener. Its
+    # last price is a historical artefact, not something you could trade at.
+    tradable_symbols: list[str] = []
+    for symbol in symbols:
+        if TRADABILITY is not None:
+            ok, why = TRADABILITY.check(symbol, started)
+            if not ok:
+                untradeable.append({"symbol": symbol, "reason": why})
+                continue
+        tradable_symbols.append(symbol)
+
+    # D-6/D-7: an unadjusted split reads as a -50% day. Every indicator built
+    # on that series - momentum, drawdown, the 200-day average - is then
+    # wrong, and wrong in the direction that makes the stock look like a
+    # crash. `adjusted_history` is the one path to this data; the backtest
+    # engine goes through it too (GAPS B-6), so a strategy cannot be
+    # validated against a series the live cycle would never actually see.
+    #
+    # Each call is a real adapter round-trip - for the live (yfinance)
+    # adapter, up to ~500 blocking network requests. Run sequentially on the
+    # event loop thread, that alone used to freeze the whole process for the
+    # length of every cycle, one symbol at a time - and this is the spine
+    # every recommendation goes through. Concurrent and off-thread instead:
+    # a real reduction in wall-clock time, not just a relocation of the block.
+    fetched = await asyncio.gather(
+        *[
+            asyncio.to_thread(lambda symbol=symbol: ca_mod.adjusted_history(adapter, symbol, 400))
+            for symbol in tradable_symbols
+        ]
+    )
+
+    for symbol, (df, _) in zip(tradable_symbols, fetched):
+        if len(df) < 210:
+            continue
+
+        suspects = ca_mod.detect_unadjusted_action(df)
+        if suspects:
+            ca_warnings[symbol] = suspects
+            log.warning(
+                "%s: %d unexplained drop(s) that look like unadjusted actions",
+                symbol, len(suspects),
+            )
+
+        expected = 400
+        completeness[symbol] = min(1.0, len(df) / expected)
+
+        aligned = bench.reindex(df.index).ffill().bfill()
+        enriched = ind_mod.compute_all(df, aligned)
+        histories[symbol] = enriched
+        indicator_sets[symbol] = ind_mod.latest_indicator_set(symbol, enriched)
+
+    if untradeable:
+        log.info("%d symbols excluded as untradeable", len(untradeable))
+
+    breadth = (
+        100.0
+        * sum(1 for i in indicator_sets.values() if i.close > i.ema200)
+        / max(len(indicator_sets), 1)
+    )
+    market_regime, regime_detail = regime_mod.classify(index_df, breadth, vix)
+
+    # The rule vote decides; the HMM says how confident that call is and how
+    # long the state usually lasts. Reported alongside rather than replacing it:
+    # the vote is auditable and the HMM is unsupervised, and swapping a
+    # transparent rule for an unvalidated fit is not an upgrade.
+    regime_model = hmm_mod.fit_cached(index_df["close"].pct_change().dropna())
+    if regime_model.usable:
+        regime_detail["hmm"] = regime_model.to_dict()
+        log.info(
+            "regime: rules say %s, hmm says %s",
+            market_regime.value, regime_model.current(),
+        )
+    sw.lap("market_state")
+
+    # ---------------------------------------------------------- stage 1: rule screen
+    status_symbols = list(indicator_sets)
+    status_results = await asyncio.gather(
+        *[asyncio.to_thread(adapter.scrip_status, s) for s in status_symbols]
+    )
+    statuses: dict[str, ScripStatus] = dict(zip(status_symbols, status_results))
+    # Stage limits scale with the universe. On a 20-name theme the standard
+    # 50/15 caps let everything through, so the "funnel" would be a pass-through
+    # and the Top 10 would be the whole list in an order.
+    screen_limit = min(settings.screen_output, max(10, len(indicator_sets) // 2))
+    rank_limit = min(settings.rank_output, max(5, screen_limit // 3))
+
+    screened, rejections = screener.screen(
+        indicator_sets, statuses, market_regime, limit=screen_limit
+    )
+    sw.lap("stage1_screen")
+
+    if not screened:
+        return CycleResult(
+            run_id=run_id, started_at=started, finished_at=datetime.now(timezone.utc),
+            regime=market_regime, universe_size=len(symbols), screened=0, ranked=0, picks=[],
+            degraded=True, degraded_reason="no symbol passed the screen",
+            stage_timings_ms=sw.timings,
+        )
+
+    # ---------------------------------------------------------- stage 2: algo ranking
+    screened_symbols = [c.symbol for c in screened]
+    fundamentals_results = await asyncio.gather(
+        *[asyncio.to_thread(adapter.fundamentals, s) for s in screened_symbols]
+    )
+    fundamentals = dict(zip(screened_symbols, fundamentals_results))
+    sectors = {s: sector_of(s) for s in screened_symbols}
+
+    # Full statements where the vendor has them. The forensic screens run
+    # inside `compute`, scaling the quality sleeve: a high ROCE reported by a
+    # company manufacturing its earnings is not the same signal as one backed
+    # by cash.
+    if hasattr(adapter, "financials"):
+        statements_results = await asyncio.gather(
+            *[asyncio.to_thread(adapter.financials, s) for s in screened_symbols]
+        )
+        statements = dict(zip(screened_symbols, statements_results))
+    else:
+        statements = {s: {} for s in screened_symbols}
+    financials = {s: f["current"] for s, f in statements.items() if f.get("current")}
+    prior_financials = {s: f["previous"] for s, f in statements.items() if f.get("previous")}
+    results_dates = {
+        s: f["results_date"] for s, f in statements.items() if f.get("results_date")
+    }
+
+    factor_scores = factors.compute(
+        {s: indicator_sets[s] for s in screened_symbols}, sectors, fundamentals,
+        financials=financials, prior_financials=prior_financials,
+    )
+
+    # PEAD needs a magnitude, not just a date. SUE measures the surprise in
+    # the company's own historical standard deviations, which is the only way
+    # a Rs 2 beat is comparable across a steady utility and a volatile smallcap.
+    earnings: dict[str, dict] = {}
+    surprises: dict[str, float] = {}
+    if hasattr(adapter, "earnings"):
+        for symbol in screened_symbols:
+            try:
+                report = adapter.earnings(symbol)
+            except Exception as exc:
+                log.warning("earnings unavailable for %s: %s", symbol, exc)
+                continue
+            if not report:
+                continue
+            earnings[symbol] = report
+            surprises[symbol] = forensics_mod.standardised_unexpected_earnings(
+                report.get("actual", 0.0), report.get("expected", 0.0),
+                report.get("surprise_history", []),
+            )
+            if report.get("results_date"):
+                results_dates[symbol] = report["results_date"]
+
+    forensics = factors.forensic_screen(
+        screened_symbols, financials, prior_financials, results_dates, surprises
+    )
+    accounting_vetoes = factors.forensic_vetoes(forensics)
+    if accounting_vetoes:
+        log.info("accounting veto on %d symbols", len(accounting_vetoes))
+    pattern_map: dict[str, list[Pattern]] = {
+        s: pat_mod.detect(histories[s]) for s in screened_symbols
+    }
+    anomaly_map = {s: advanced.detect_anomalies(histories[s]) for s in screened_symbols}
+
+    # Character and liquidity. These decide how the other numbers should be
+    # read: a momentum reading on a mean-reverting name points the wrong way,
+    # and a target price nobody can trade at is not a target.
+    character_map: dict[str, dict] = {}
+    illiquidity: dict[str, float | None] = {}
+    for symbol in screened_symbols:
+        frame = histories[symbol]
+        try:
+            character_map[symbol] = sig_mod.describe(frame["close"], frame.get("volume"))
+            illiquidity[symbol] = character_map[symbol].get("amihud")
+        except Exception as exc:
+            log.warning("character measures failed for %s: %s", symbol, exc)
+            character_map[symbol] = {}
+            illiquidity[symbol] = None
+
+    # The raw Amihud number means nothing alone; the rank within today's
+    # universe does.
+    for symbol, percentile in sig_mod.illiquidity_percentile(illiquidity).items():
+        if symbol in character_map:
+            character_map[symbol]["illiquidity_percentile"] = percentile
+    ranked = ranker.rank(
+        screened_symbols, indicator_sets, factor_scores, pattern_map, market_regime,
+        limit=rank_limit,
+    )
+
+    # De-correlate before spending LLM calls on two versions of the same bet.
+    returns = {
+        c.symbol: histories[c.symbol]["close"].pct_change().tail(60).reset_index(drop=True)
+        for c in ranked
+    }
+    # Which of these names lead which. Estimated on the same window and
+    # corrected across the whole pair x lag grid: with 15 candidates that is
+    # over 600 tests, and keeping whatever looks significant would find
+    # structure in a table of random numbers.
+    lead_lag = ll_mod.build_network(pd.DataFrame(returns))
+    if lead_lag.survived:
+        log.info("lead-lag: %d links survived correction", lead_lag.survived)
+
+    corr = riskmod.correlation_matrix(returns)
+    kept = riskmod.diversify([c.symbol for c in ranked], corr)
+    ranked = [c for c in ranked if c.symbol in kept]
+    sw.lap("stage2_rank")
+
+    # ---------------------------------------------------------- risk profiles
+    risk_profiles = {}
+    for c in ranked:
+        fvol = riskmod.forecast_volatility(histories[c.symbol]["close"].tail(120))
+        risk_profiles[c.symbol] = riskmod.build_profile(
+            indicator_sets[c.symbol],
+            pattern_map[c.symbol],
+            fvol,
+            impact_cost=statuses[c.symbol].impact_cost,
+            status=statuses[c.symbol],
+        )
+    sw.lap("risk_profiles")
+
+    # ---------------------------------------------------------- stage 3: analysts
+    # Outcome-verified memory enters as m* ids inside the pack, under the same
+    # citation rules as facts (FR-804a). Never written from here.
+    memory_reader = None
+    if store is not None:
+        from alphadesk.memory.writer import MemoryReader
+
+        memory_reader = MemoryReader(store)
+
+    # `adapter.news` used to be called once per ranked symbol here and again
+    # in the publication-gate loop below - two sequential, blocking calls per
+    # symbol for the same data. Fetched once, concurrently, and cached.
+    ranked_symbols = [c.symbol for c in ranked]
+    news_results = await asyncio.gather(
+        *[asyncio.to_thread(adapter.news, s) for s in ranked_symbols]
+    )
+    news_cache: dict[str, list] = dict(zip(ranked_symbols, news_results))
+
+    packs: dict[str, dict[str, evidence.EvidencePack]] = {}
+    for c in ranked:
+        sym = c.symbol
+        trend_map: dict[str, dict] = {}
+        try:
+            trend_map[sym] = advanced.multi_timeframe_trend(histories[sym])
+        except Exception:
+            trend_map[sym] = {}
+
+        memories: dict[str, list] = {}
+        if memory_reader is not None:
+            for agent in ["technical", "fundamental", "news", "macro", "risk"]:
+                try:
+                    memories[agent] = await memory_reader.for_symbol(
+                        sym, agent, market_regime.value
+                    )
+                except Exception:
+                    memories[agent] = []
+
+        packs[sym] = {
+            agent: evidence.build(
+                agent=agent,
+                ind=indicator_sets[sym],
+                patterns=pattern_map[sym],
+                factors=factor_scores.get(sym),
+                risk=risk_profiles[sym],
+                status=statuses[sym],
+                regime=market_regime,
+                regime_detail=regime_detail,
+                sector=sectors[sym],
+                fundamentals=fundamentals.get(sym),
+                news=news_cache.get(sym, []),
+                probability=c.probability,
+                memories=memories.get(agent, []),
+                anomalies=anomaly_map.get(sym),
+                trend=trend_map.get(sym),
+                character=character_map.get(sym),
+                leaders=ll_mod.describe(lead_lag, sym),
+                drift=(
+                    forensics[sym].drift.to_dict()
+                    if sym in forensics and forensics[sym].drift else None
+                ),
+            )
+            for agent in ["technical", "fundamental", "news", "macro", "risk"]
+        }
+
+    fanout = await fan_out(packs, on_progress=on_progress)
+    sw.lap("stage3_analysts")
+
+    # ---------------------------------------------------------- stage 4: decision
+    picks: list[Recommendation] = []
+    sector_counts: dict[str, int] = {}
+
+    # Accuracy-weighted fusion uses measured weights when enough outcomes exist,
+    # shrunk toward the prior below the minimum sample size (STAT-2/STAT-3).
+    learned_weights = None
+    if store is not None:
+        try:
+            learned_weights = await store.get_agent_accuracy(market_regime.value)
+            if not learned_weights:
+                # No history in this regime yet - fall back to the pooled slice
+                # rather than silently reverting to hand-set priors.
+                learned_weights = await store.get_agent_accuracy("all")
+        except Exception:
+            learned_weights = None
+
+    scored = []
+    for c in ranked:
+        sym = c.symbol
+        decision = fuse(
+            fanout.verdicts.get(sym, []), risk_profiles[sym], statuses[sym], market_regime,
+            learned_weights=learned_weights,
+        )
+        scored.append((c, decision))
+
+    scored.sort(key=lambda x: (x[1].action is Action.AVOID, -x[1].conviction))
+
+    # Critic pass on the leading candidates only (FR-312): it may demote, never promote.
+    critiques: dict[str, object] = {}
+    for c, decision in scored[:5]:
+        if decision.veto_reason or decision.action is Action.AVOID:
+            continue
+        crit = await critique(
+            c.symbol, fanout.verdicts.get(c.symbol, []), risk_profiles[c.symbol],
+            indicator_sets[c.symbol], statuses[c.symbol], decision.dispersion,
+        )
+        critiques[c.symbol] = crit
+        if crit.penalty:
+            decision.conviction = max(0.0, round(decision.conviction - crit.penalty, 1))
+            if crit.blocks:
+                decision.action = Action.WATCH
+                decision.veto_reason = f"critic: {crit.concerns[0] if crit.concerns else 'serious concern'}"
+            elif decision.conviction < 60 and decision.action is Action.BUY:
+                decision.action = Action.ACCUMULATE
+            elif decision.conviction < 45:
+                decision.action = Action.WATCH
+
+    scored.sort(key=lambda x: (x[1].action is Action.AVOID, -x[1].conviction))
+
+    market_status = "open" if lifecycle.price_is_executable(started)[0] else (
+        lifecycle.session_phase(started)
+    )
+    withheld: list[dict] = []
+
+    for c, decision in scored:
+        if len(picks) >= settings.final_picks:
+            break
+        sym = c.symbol
+        sector = sectors[sym]
+        rp = risk_profiles[sym]
+
+        # R-1 .. R-6: one gate, fixed order, applied to every candidate. Before
+        # this the conviction number went straight to the UI, so a pick built on
+        # 40% of the history it needed looked identical to one built on all of it.
+        readiness = publication.assess_readiness(
+            symbol=sym,
+            completeness=completeness.get(sym, 1.0),
+            bars_available=len(histories[sym]),
+            last_bar_ts=histories[sym].index[-1].to_pydatetime()
+            if len(histories[sym]) else None,
+            analyst_coverage=len(fanout.verdicts.get(sym, [])),
+            has_fundamentals=fundamentals.get(sym) is not None,
+            has_news=bool(news_cache.get(sym)),
+            market_open=market_status == "open",
+            now=started,
+        )
+        # An accounting veto outranks conviction: two independent screens
+        # agreeing that the books are wrong is not a score to be outweighed by
+        # a strong chart.
+        veto = accounting_vetoes.get(sym) or decision.veto_reason
+
+        gate = publication.decide_publication(
+            conviction=decision.conviction,
+            readiness=readiness,
+            veto_reason=veto,
+            risk_reward=rp.risk_reward,
+            market_status=market_status,
+            portfolio_halted=KILL_SWITCH.engaged,
+        )
+
+        if not gate.actionable:
+            # A WATCH that cleared every gate is not blocked, it is simply not
+            # yet a recommendation. Labelling it "blocked" would overstate the
+            # case against it, which is its own kind of inaccuracy.
+            withheld.append({
+                "symbol": sym, "action": str(gate.action), "reason": gate.reason,
+                "blocked_by": gate.blocked_by or "below_action_threshold",
+                "conviction": gate.conviction,
+            })
+            continue
+
+        if sector_counts.get(sector, 0) >= settings.max_per_sector:
+            withheld.append({
+                "symbol": sym, "action": "WATCH",
+                "reason": f"sector cap: already holding {settings.max_per_sector} in {sector}",
+                "blocked_by": "sector_cap", "conviction": decision.conviction,
+            })
+            continue
+        thesis, invalidation, by = await write_narrative(
+            decision, fanout.verdicts.get(sym, []), rp, sym
+        )
+
+        sector_counts[sector] = sector_counts.get(sector, 0) + 1
+        picks.append(
+            Recommendation(
+                symbol=sym,
+                name=name_of(sym),
+                sector=sector,
+                rank=len(picks) + 1,
+                action=Action(str(gate.action)),
+                conviction=gate.conviction,
+                dispersion=decision.dispersion,
+                ml_probability=c.probability,
+                entry_low=round(rp.entry * 0.995, 2),
+                entry_high=round(rp.entry * 1.005, 2),
+                stop_loss=rp.stop_loss,
+                target1=rp.target1,
+                target2=rp.target2,
+                risk_reward=rp.risk_reward,
+                suggested_qty=rp.suggested_qty,
+                horizon=horizon,
+                thesis=thesis,
+                invalidation=invalidation,
+                patterns=pattern_map[sym],
+                agent_breakdown=decision.breakdown,
+                veto_reason=veto,
+                critic_concerns=getattr(critiques.get(sym), "concerns", []),
+                critic_penalty=getattr(critiques.get(sym), "penalty", 0.0),
+                cost_adjusted_target_pct=round((rp.target1 / rp.entry - 1) * 100, 2),
+                generated_by=by,
+                blocked_by=gate.blocked_by,
+                action_definition=gate.definition or {},
+                market_note=gate.market_note,
+                data_completeness=round(completeness.get(sym, 1.0), 4),
+            )
+        )
+    sw.lap("stage4_decision")
+
+    # ------------------------------------------------- stage 5: the book
+    #
+    # Everything above sized each name alone. This is the first point that asks
+    # what they add up to: ten positions each risking 1% is not a 10% budget if
+    # six of them are the same bet.
+    allocation = None
+    if len(picks) >= 2:
+        book_returns = pd.DataFrame({
+            p.symbol: histories[p.symbol]["close"].pct_change().tail(180)
+            .reset_index(drop=True)
+            for p in picks
+            if p.symbol in histories
+        }).dropna(how="all")
+
+        if not book_returns.empty:
+            allocation = pf.allocate(book_returns, target_vol=settings.target_volatility)
+
+            # The suggested quantity becomes the book's share of capital rather
+            # than a standalone risk budget. Without this the weights are a
+            # number on a page and the sizing is unchanged.
+            for pick in picks:
+                weight = allocation.weights.get(pick.symbol)
+                if weight is None or pick.entry_high <= 0:
+                    continue
+                pick.portfolio_weight = round(float(weight), 4)
+                pick.suggested_qty = max(
+                    0, int(settings.default_capital * weight / pick.entry_high)
+                )
+
+            log.info(
+                "book: %s, %.1f effective positions, %s",
+                allocation.method,
+                allocation.diagnostics.get("effective_positions", 0.0),
+                allocation.scaled.reason if allocation.scaled else "unscaled",
+            )
+    sw.lap("stage5_book")
+
+    degraded = not fanout.quorum_met
+    return CycleResult(
+        run_id=run_id,
+        started_at=started,
+        finished_at=datetime.now(timezone.utc),
+        regime=market_regime,
+        universe_size=len(symbols),
+        screened=len(screened),
+        ranked=len(ranked),
+        picks=picks,
+        allocation=allocation.to_dict() if allocation else {},
+        withheld=withheld,
+        kill_switch=KILL_SWITCH.to_dict(),
+        degraded=degraded,
+        degraded_reason=(
+            f"quorum not met — analysts unavailable: "
+            f"{', '.join(sorted(fanout.timed_out | fanout.failed))}"
+            if degraded
+            else None
+        ),
+        stage_timings_ms=sw.timings,
+        agent_stats={
+            "completed": sorted(fanout.completed),
+            "timed_out": sorted(fanout.timed_out),
+            "failed": sorted(fanout.failed),
+            "validator_rejection_rate": round(fanout.rejection_rate, 4),
+            "fanout_ms": round(fanout.elapsed_ms, 1),
+            "llm_enabled": settings.llm_enabled,
+            "rejected_by_screen": len(rejections),
+            "regime_detail": regime_detail,
+            "critiqued": len(critiques),
+            "learned_weights_used": bool(learned_weights),
+            "memories_injected": sum(
+                len(p.memories) for by_agent in packs.values() for p in by_agent.values()
+            ),
+        },
+    )
