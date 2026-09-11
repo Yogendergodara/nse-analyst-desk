@@ -883,6 +883,21 @@ async def intraday_candles(symbol: str, interval: str = "5m", days: int = 5) -> 
     }
 
 
+@app.get("/api/stocks/{symbol}/price")
+async def stock_price(symbol: str) -> dict:
+    """Just the last price - for callers (the portfolio "add a holding" form)
+    that need to prefill a number, not the full `/detail` payload's history,
+    fundamentals and news fetches."""
+    symbol = symbol.upper()
+    try:
+        ltp = await asyncio.to_thread(adapter.last_price, symbol)
+    except Exception:
+        ltp = None
+    if ltp is None:
+        raise HTTPException(404, f"no price for {symbol}")
+    return {"symbol": symbol, "ltp": ltp}
+
+
 @app.get("/api/stocks/{symbol}/detail")
 async def stock_detail(symbol: str) -> dict:
     symbol = symbol.upper()

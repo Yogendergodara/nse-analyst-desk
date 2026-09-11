@@ -80,6 +80,55 @@ async def test_stock_detail_runs_its_five_adapter_calls_concurrently(monkeypatch
     )
 
 
+async def test_stock_price_does_not_block_the_event_loop(monkeypatch, real_history):
+    """`/api/stocks/{symbol}/price` backs the portfolio "add a holding" form's
+    live auto-fill (a user report: adding a position required looking the
+    price up elsewhere first). A blocking call here would freeze the whole
+    process on every keystroke that triggers a lookup."""
+    import asyncio
+
+    import alphadesk.api.app as app_module
+
+    slow = _SlowAdapter(real_history)
+    monkeypatch.setattr(app_module, "adapter", slow)
+
+    ticks = 0
+
+    async def _ticker():
+        nonlocal ticks
+        while True:
+            await asyncio.sleep(0.01)
+            ticks += 1
+
+    ticker_task = asyncio.create_task(_ticker())
+    try:
+        result = await app_module.stock_price("tcs")
+    finally:
+        ticker_task.cancel()
+
+    assert result == {"symbol": "TCS", "ltp": 100.0}
+    assert ticks >= 5, f"only {ticks} ticks progressed - the event loop was blocked"
+
+
+async def test_stock_price_404s_rather_than_returning_a_made_up_number(monkeypatch, real_history):
+    """No price known must read as "not found", never as a fabricated 0 or
+    stale figure silently reused."""
+    import alphadesk.api.app as app_module
+    from fastapi import HTTPException
+
+    class _NoPriceAdapter:
+        name = "no-price-test"
+
+        def last_price(self, symbol: str):
+            return None
+
+    monkeypatch.setattr(app_module, "adapter", _NoPriceAdapter())
+
+    with pytest.raises(HTTPException) as exc_info:
+        await app_module.stock_price("UNKNOWN")
+    assert exc_info.value.status_code == 404
+
+
 async def test_a_slow_adapter_call_does_not_stall_a_concurrent_task(monkeypatch, real_history):
     """The actual bug: while one request waits on a slow adapter call, the
     event loop must still be free to make progress on anything else - another

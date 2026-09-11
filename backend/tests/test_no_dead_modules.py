@@ -172,7 +172,7 @@ PUBLIC_ROUTES = {
     # user data, and is fired on every keystroke — the run itself is guarded.
     "/api/analysis/themed/preview",
     "/api/stocks/{symbol}/candles", "/api/stocks/{symbol}/detail",
-    "/api/stocks/{symbol}/intraday",
+    "/api/stocks/{symbol}/intraday", "/api/stocks/{symbol}/price",
     "/api/stocks/{symbol}/research",
     # liveness, and the MCP surface description (schemas, no data)
     "/api/system/status", "/api/mcp/servers", "/api/mcp/permissions/{agent}",

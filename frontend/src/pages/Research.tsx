@@ -44,8 +44,15 @@ export default function Research() {
     }
   }
 
-  const facts: any[] = dossier?.facts ?? []
-  const sources: any[] = dossier?.sources ?? []
+  // The backend's Dossier (agents/research.py) has no `summary`, `facts` or
+  // `sources` fields - it returns `thesis`, `bull_case`/`bear_case`/
+  // `red_flags`, and `citations`. Reading the old field names left every
+  // dossier looking empty ("No summary in this dossier") no matter how much
+  // real, cited content came back.
+  const bullCase: string[] = dossier?.bull_case ?? []
+  const bearCase: string[] = dossier?.bear_case ?? []
+  const redFlags: string[] = dossier?.red_flags ?? []
+  const citations: any[] = dossier?.citations ?? []
 
   return (
     <div className="space-y-5">
@@ -111,10 +118,10 @@ export default function Research() {
               </span>
             }
           >
-            {dossier.summary ? (
-              <p className="text-xs leading-relaxed text-slate-300">{dossier.summary}</p>
+            {dossier.thesis ? (
+              <p className="text-xs leading-relaxed text-slate-300">{dossier.thesis}</p>
             ) : (
-              <p className="text-xs text-slate-500">No summary in this dossier.</p>
+              <p className="text-xs text-slate-500">No thesis in this dossier.</p>
             )}
 
             {typeof dossier.quality_score === 'number' && (
@@ -130,41 +137,93 @@ export default function Research() {
             )}
           </Card>
 
-          {facts.length > 0 && (
-            <Card title={`${facts.length} facts`} subtitle="Every claim, with its source">
-              <ul className="space-y-2">
-                {facts.map((f: any, i: number) => (
-                  <li key={f.id ?? i} className="border-b border-edge/40 pb-2 last:border-0">
-                    <div className="text-xs text-slate-300">{f.statement ?? f.text}</div>
-                    <div className="mt-0.5 text-[11px] text-slate-600">
-                      {f.id && <span className="mr-2 text-slate-500">{f.id}</span>}
-                      {f.source ?? f.src ?? 'no source recorded'}
-                      {f.as_of ? ` · ${f.as_of}` : ''}
-                    </div>
+          {(dossier.business_model || dossier.industry_outlook || dossier.management_guidance) && (
+            <Card title="Business & outlook">
+              <dl className="space-y-2 text-xs text-slate-300">
+                {dossier.business_model && (
+                  <div>
+                    <dt className="text-[10px] uppercase text-slate-600">Business model</dt>
+                    <dd>{dossier.business_model}</dd>
+                  </div>
+                )}
+                {dossier.industry_outlook && (
+                  <div>
+                    <dt className="text-[10px] uppercase text-slate-600">Industry outlook</dt>
+                    <dd>{dossier.industry_outlook}</dd>
+                  </div>
+                )}
+                {dossier.management_guidance && (
+                  <div>
+                    <dt className="text-[10px] uppercase text-slate-600">Management guidance</dt>
+                    <dd>{dossier.management_guidance}</dd>
+                  </div>
+                )}
+              </dl>
+            </Card>
+          )}
+
+          {(bullCase.length > 0 || bearCase.length > 0 || redFlags.length > 0) && (
+            <Card title="Bull, bear and red flags">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <div className="mb-1 text-[10px] uppercase text-bull">Bull case</div>
+                  <ul className="space-y-1 text-xs text-slate-300">
+                    {bullCase.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="mb-1 text-[10px] uppercase text-bear">Bear case</div>
+                  <ul className="space-y-1 text-xs text-slate-300">
+                    {bearCase.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="mb-1 text-[10px] uppercase text-warn">Red flags</div>
+                  <ul className="space-y-1 text-xs text-slate-300">
+                    {redFlags.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {citations.length > 0 && (
+            <Card title="Sources" subtitle="Every claim above carries one of these">
+              <ul className="space-y-1 text-[11px]">
+                {citations.map((c: any, i: number) => (
+                  <li key={i} className="text-slate-500">
+                    {c.source_url ? (
+                      <a
+                        href={c.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="text-accent hover:underline"
+                      >
+                        {c.source_name ?? c.source_url}
+                      </a>
+                    ) : (
+                      (c.source_name ?? JSON.stringify(c))
+                    )}
                   </li>
                 ))}
               </ul>
             </Card>
           )}
 
-          {sources.length > 0 && (
-            <Card title="Sources">
-              <ul className="space-y-1 text-[11px]">
-                {sources.map((s: any, i: number) => (
-                  <li key={i} className="text-slate-500">
-                    {s.url ? (
-                      <a
-                        href={s.url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="text-accent hover:underline"
-                      >
-                        {s.title ?? s.url}
-                      </a>
-                    ) : (
-                      (s.title ?? JSON.stringify(s))
-                    )}
-                  </li>
+          {dossier.stripped_claims?.length > 0 && (
+            <Card
+              title={`${dossier.stripped_claims.length} claim${dossier.stripped_claims.length === 1 ? '' : 's'} stripped`}
+              subtitle="Removed for lacking a citation, not shown as fact"
+            >
+              <ul className="space-y-1 text-[11px] text-slate-600">
+                {dossier.stripped_claims.map((s: string, i: number) => (
+                  <li key={i}>{s}</li>
                 ))}
               </ul>
             </Card>

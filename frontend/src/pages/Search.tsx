@@ -7,8 +7,8 @@ import { Card, Empty } from '../components/ui'
  * Browse and filter the whole universe.
  *
  * The header search is for "I know what I want". This page is for "show me
- * what there is" — 500 names, filtered by sector, which is the other half of
- * being able to find a stock at all.
+ * what there is" — the whole covered universe, filtered by sector, which is
+ * the other half of being able to find a stock at all.
  *
  * The query lives in the URL so a filtered view can be shared or bookmarked,
  * and the back button does what you expect.

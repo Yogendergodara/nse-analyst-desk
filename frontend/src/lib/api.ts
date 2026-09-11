@@ -364,6 +364,7 @@ export const api = {
   intraday: (symbol: string, interval = '5m', days = 5) =>
     request<any>(`/api/stocks/${symbol}/intraday?interval=${interval}&days=${days}`),
   detail: (symbol: string) => request<any>(`/api/stocks/${symbol}/detail`),
+  price: (symbol: string) => request<{ symbol: string; ltp: number }>(`/api/stocks/${symbol}/price`),
 
   // ---------------------------------------------------------------- portfolio
   portfolio: () =>

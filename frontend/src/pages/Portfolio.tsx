@@ -17,6 +17,11 @@ export default function Portfolio() {
   const [busy, setBusy] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
+  // Tracks whether the current avg_price came from the live-price lookup
+  // below rather than the user's own typing, so a manual edit is never
+  // silently clobbered by a later fetch for the same symbol.
+  const [priceIsAuto, setPriceIsAuto] = useState(false)
+  const [priceLoading, setPriceLoading] = useState(false)
 
   const symbols = useMemo(() => positions.map((p) => p.symbol), [positions])
   const { quotes, portfolioHealth } = useStream(symbols)
@@ -52,6 +57,35 @@ export default function Portfolio() {
     })
   }, [portfolioHealth])
 
+  // Auto-fill the average price from the live market price once a full
+  // symbol has been typed, so adding a holding does not require looking the
+  // price up elsewhere first. Debounced so it fires once typing settles, not
+  // on every keystroke, and it never overwrites a price the user typed
+  // themselves for this symbol.
+  useEffect(() => {
+    const symbol = form.symbol.trim().toUpperCase()
+    if (!symbol) return
+    const t = setTimeout(async () => {
+      setPriceLoading(true)
+      try {
+        const { ltp } = await api.price(symbol)
+        setForm((prev) =>
+          prev.symbol.trim().toUpperCase() === symbol && (prev.avg_price === '' || priceIsAuto)
+            ? { ...prev, avg_price: String(ltp) }
+            : prev,
+        )
+        setPriceIsAuto(true)
+      } catch {
+        // Unknown or unpriceable symbol - leave whatever the user has typed
+        // alone and let the qty/price validation on submit catch it.
+      } finally {
+        setPriceLoading(false)
+      }
+    }, 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.symbol])
+
   const remove = async (id: string, symbol: string) => {
     // Closing a position is not undoable from here, and the row carries no
     // other confirmation, so ask once rather than lose a holding to a stray
@@ -83,6 +117,7 @@ export default function Portfolio() {
         stop_loss: form.stop_loss ? Number(form.stop_loss) : undefined,
       })
       setForm({ symbol: '', qty: '', avg_price: '', stop_loss: '' })
+      setPriceIsAuto(false)
       await load()
     } catch (err: any) {
       // There was no catch here at all, so a rejected add failed in complete
@@ -286,7 +321,11 @@ export default function Portfolio() {
           {[
             { k: 'symbol', label: 'Symbol', ph: 'RELIANCE' },
             { k: 'qty', label: 'Qty', ph: '50' },
-            { k: 'avg_price', label: 'Avg price', ph: '2400' },
+            {
+              k: 'avg_price',
+              label: priceLoading ? 'Avg price (fetching…)' : priceIsAuto ? 'Avg price (live)' : 'Avg price',
+              ph: '2400',
+            },
             { k: 'stop_loss', label: 'Stop (optional)', ph: '2250' },
           ].map((f) => (
             <div key={f.k}>
@@ -295,7 +334,10 @@ export default function Portfolio() {
               </label>
               <input
                 value={(form as any)[f.k]}
-                onChange={(e) => setForm({ ...form, [f.k]: e.target.value })}
+                onChange={(e) => {
+                  if (f.k === 'avg_price') setPriceIsAuto(false)
+                  setForm({ ...form, [f.k]: e.target.value })
+                }}
                 placeholder={f.ph}
                 className="w-32 rounded border border-edge bg-ink-700 px-2 py-1.5 text-sm text-slate-200 placeholder:text-slate-600"
               />

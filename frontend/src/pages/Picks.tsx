@@ -93,7 +93,7 @@ export default function Picks() {
           <p className="text-xs text-slate-500">
             {shown
               ? themed
-                ? `Fresh ${shown.universe_size}-stock universe for this query, screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published — not the 500-stock desk universe`
+                ? `Fresh ${shown.universe_size}-stock universe for this query, screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published — not the desk's ${cycle?.universe_size ?? shown.universe_size}-stock universe`
                 : `${shown.universe_size} screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published · regime ${shown.regime}`
               : 'no cycle yet'}
           </p>
@@ -135,7 +135,8 @@ export default function Picks() {
           <span className="font-semibold text-accent">
             ⚠ New, smaller universe — {themed.resolution.count} stock
             {themed.resolution.count === 1 ? '' : 's'} matched your query, ranked on
-            their own. This is not a filter of the desk's 500-stock Top 10.
+            their own. This is not a filter of the desk's{' '}
+            {cycle?.universe_size ? `${cycle.universe_size}-stock` : ''} Top 10.
           </span>
           <span className="text-slate-500">{themed.resolution.intent.summary}</span>
           <button

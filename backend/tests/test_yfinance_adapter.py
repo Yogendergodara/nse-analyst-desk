@@ -684,6 +684,46 @@ def test_the_stream_reports_zero_volume_rather_than_guessing():
     assert all(q.volume == 0 for q in asyncio.run(one_batch()))
 
 
+def test_the_stream_prices_the_universe_concurrently_not_one_at_a_time():
+    """The actual bug behind a user report: 'the intraday chart is not live,
+    it's static'. Each symbol's price used to be fetched sequentially and
+    synchronously on the event loop thread - for hundreds of names, a single
+    sweep took far longer than `POLL_SECONDS`, freezing the entire process for
+    the whole time and starving every WebSocket client of ticks meanwhile."""
+    import time
+
+    n = 12
+    symbols = [{"symbol": f"SYM{i}", "name": f"Symbol {i}", "sector": "Test", "isin": None}
+               for i in range(n)]
+
+    class SlowYahoo:
+        SLEEP = 0.05
+
+        def last_price(self, yahoo_symbol):
+            time.sleep(self.SLEEP)
+            return 100.0
+
+    adapter = YFinanceNSEAdapter(client=SlowYahoo(), symbols=symbols)
+
+    async def one_batch():
+        async for batch in adapter.stream():
+            return batch
+
+    async def timed():
+        started = time.perf_counter()
+        batch = await one_batch()
+        return batch, time.perf_counter() - started
+
+    batch, elapsed = asyncio.run(timed())
+
+    assert len(batch) == n
+    # Sequential would take n * SLEEP = 0.6s; concurrent (capped at 10 at a
+    # time) takes about 2 * SLEEP for these 12 symbols.
+    assert elapsed < SlowYahoo.SLEEP * (n / 2), (
+        f"took {elapsed:.2f}s for {n} symbols - not running concurrently"
+    )
+
+
 # ===========================================================================
 # registration
 # ===========================================================================

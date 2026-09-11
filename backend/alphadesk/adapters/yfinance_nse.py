@@ -807,16 +807,35 @@ class YFinanceNSEAdapter:
         Named a stream because the platform consumes one, but every consumer
         should know these are ~20-second snapshots: a stop-loss evaluated on
         this cannot claim intraday precision.
+
+        Every symbol's price used to be fetched one at a time, synchronously,
+        on the event loop thread - each a real network round-trip. For a
+        universe of hundreds of names that serialised into a sweep lasting
+        far longer than `POLL_SECONDS` itself, and for the whole of it the
+        entire process was frozen: no other request served, no WebSocket
+        frame sent, live quotes arriving so rarely a chart fed by them looked
+        static. Concurrent and off-thread now, capped so this does not turn
+        into hundreds of simultaneous requests hammering Yahoo at once.
         """
         previous: dict[str, float] = {}
-        while True:
-            batch: list[Quote] = []
-            now = datetime.now(timezone.utc)
-            for row in self._symbols:
-                sym = row["symbol"]
+        semaphore = asyncio.Semaphore(10)
+
+        async def _price_one(sym: str) -> tuple[str, float | None]:
+            async with semaphore:
                 try:
-                    price = self.last_price(sym)
+                    return sym, await asyncio.to_thread(self.last_price, sym)
                 except KeyError:
+                    return sym, None
+
+        while True:
+            now = datetime.now(timezone.utc)
+            results = await asyncio.gather(
+                *[_price_one(row["symbol"]) for row in self._symbols]
+            )
+
+            batch: list[Quote] = []
+            for sym, price in results:
+                if price is None:
                     continue
                 last = previous.get(sym)
                 change = ((price / last - 1) * 100) if last else 0.0
