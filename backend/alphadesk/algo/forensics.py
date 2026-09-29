@@ -407,17 +407,20 @@ PEAD_WINDOW_DAYS = 60
 
 @dataclass
 class EarningsDrift:
-    sue: float
+    # None means the surprise was never measured (too little history, or a
+    # missing figure) - "unassessed", which is not the same claim as "no drift".
+    sue: float | None
     days_since_results: int
     in_drift_window: bool
-    direction: str
-    strength: float
+    direction: str          # positive | negative | none (measured, flat) | unassessed
+    strength: float | None
 
     def to_dict(self) -> dict:
         return {
-            "sue": round(self.sue, 3), "days_since_results": self.days_since_results,
+            "sue": None if self.sue is None else round(self.sue, 3),
+            "days_since_results": self.days_since_results,
             "in_drift_window": self.in_drift_window, "direction": self.direction,
-            "strength": round(self.strength, 3),
+            "strength": None if self.strength is None else round(self.strength, 3),
             "note": (
                 "prices under-react to earnings surprises and drift for roughly a "
                 "quarter (Bernard & Thomas, 1989)"
@@ -426,29 +429,35 @@ class EarningsDrift:
 
 
 def standardised_unexpected_earnings(
-    actual: float, expected: float, surprise_history: list[float]
-) -> float:
+    actual: float | None, expected: float | None, surprise_history: list[float]
+) -> float | None:
     """SUE: the surprise measured in its own historical standard deviations.
 
     A ₹2 crore beat means nothing without knowing whether this company usually
     beats by ₹0.1 crore or ₹20 crore.
+
+    Returns None - not 0.0 - when it cannot be measured: a missing figure, under
+    four quarters of history, or no historical spread to divide by. 0.0 would
+    read as "measured, and the company met expectations".
     """
-    surprise = actual - expected
+    if actual is None or expected is None:
+        return None
     if len(surprise_history) < 4:
-        return 0.0
+        return None
     deviation = float(np.std(surprise_history))
     if deviation < 1e-9:
-        return 0.0
-    return surprise / deviation
+        return None
+    return (actual - expected) / deviation
 
 
 def earnings_drift_signal(
-    sue: float, results_date: date | datetime | None, now: date | datetime | None = None,
+    sue: float | None, results_date: date | datetime | None, now: date | datetime | None = None,
     window_days: int = PEAD_WINDOW_DAYS,
 ) -> EarningsDrift:
     """Score the drift window following a results announcement."""
     if results_date is None:
-        return EarningsDrift(sue, 9_999, False, "none", 0.0)
+        return EarningsDrift(sue, 9_999, False, "none" if sue is not None else "unassessed",
+                             0.0 if sue is not None else None)
 
     if isinstance(results_date, datetime):
         results_date = results_date.date()
@@ -458,6 +467,9 @@ def earnings_drift_signal(
 
     elapsed = (now_date - results_date).days
     in_window = 0 <= elapsed <= window_days
+
+    if sue is None:
+        return EarningsDrift(None, elapsed, in_window, "unassessed", None)
 
     if not in_window or abs(sue) < 0.5:
         return EarningsDrift(sue, elapsed, in_window, "none", 0.0)
@@ -555,7 +567,7 @@ class ForensicReport:
 
 
 def run_forensics(symbol: str, current: dict, previous: dict | None = None,
-                  results_date: date | None = None, sue: float = 0.0) -> ForensicReport:
+                  results_date: date | None = None, sue: float | None = None) -> ForensicReport:
     """Every screen that the available data supports, skipping the rest."""
     report = ForensicReport(symbol=symbol)
 

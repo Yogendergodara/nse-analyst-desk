@@ -234,7 +234,7 @@ def build(
     # Post-earnings drift. Prices under-react to surprises and keep moving for
     # roughly a quarter, so a stock two weeks past a large beat is in a
     # different state from the same chart with no results behind it.
-    if drift and drift.get("in_drift_window"):
+    if drift and drift.get("in_drift_window") and drift.get("sue") is not None:
         for scope in ("technical", "fundamental", "news"):
             if scope in allowed:
                 b.add("earnings_surprise_sue", f"{drift['sue']:+.2f}", SRC_ALG)

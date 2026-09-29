@@ -245,7 +245,7 @@ async def run_cycle(
     # the company's own historical standard deviations, which is the only way
     # a Rs 2 beat is comparable across a steady utility and a volatile smallcap.
     earnings: dict[str, dict] = {}
-    surprises: dict[str, float] = {}
+    surprises: dict[str, float] = {}      # only symbols where SUE was measurable
     if hasattr(adapter, "earnings"):
         for symbol in screened_symbols:
             try:
@@ -256,10 +256,12 @@ async def run_cycle(
             if not report:
                 continue
             earnings[symbol] = report
-            surprises[symbol] = forensics_mod.standardised_unexpected_earnings(
-                report.get("actual", 0.0), report.get("expected", 0.0),
+            sue = forensics_mod.standardised_unexpected_earnings(
+                report.get("actual"), report.get("expected"),
                 report.get("surprise_history", []),
             )
+            if sue is not None:
+                surprises[symbol] = sue
             if report.get("results_date"):
                 results_dates[symbol] = report["results_date"]
 

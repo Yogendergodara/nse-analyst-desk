@@ -17,7 +17,7 @@ exercises the path through that caller, not just the module.
 | A4 | AG-6 deterministic replay of a decision | HIGH | TODO | | | Depends on A3 + a consumer; may split |
 | A5 | AG-11 research dossier into the cycle | MED | TODO | | | Cycle has zero references to "dossier"; may split, dossiers live in in-process STATE |
 | A6 | N-3 channel registration | HIGH | STALE | `api/app.py:118-149` registers InApp/WebPush/Email/Telegram | none dedicated | Register says "only InApp wired" — false. Conditional on config keys. Adding a guard test only |
-| A7 | sue/drift `0.0` vs `None` | MED | TODO | | | `algo/forensics.py::standardised_unexpected_earnings`, `factors.py:227` `surprises.get(symbol, 0.0)` |
+| A7 | sue/drift `0.0` vs `None` | MED | DONE-VERIFIED | `cycle.py` → `standardised_unexpected_earnings` → `factors.forensic_screen` → `run_forensics` → `earnings_drift_signal` → `evidence.build` | `test_forensics.py`: too-little-history refusal, measured-zero null, missing actual/expected, unassessed≠no-drift, evidence pack omits unmeasured SUE | SUE is `None` when unmeasurable; `EarningsDrift.direction='unassessed'`, `strength=None`. Two old tests asserted `== 0.0` and were rewritten (they encoded the bug). **Not done:** no frontend consumer exists, so no UI change. |
 | A8 | DB-13a set `alphadesk.user_id` GUC per request | MED | TODO | | | Nothing calls `set_config` (grep-verified) |
 | A9 | DB-13b `FORCE ROW LEVEL SECURITY` | MED | TODO | | | Needs new migration 006; Postgres unavailable → cannot verify behaviourally |
 | A10 | `MLRanker.predict` uses `r.get(name, 0.0)` | MED | TODO | | | Found 2026-09-29; same 0.0-vs-None class as A7 |

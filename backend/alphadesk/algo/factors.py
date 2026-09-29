@@ -222,9 +222,9 @@ def forensic_screen(
             reports[symbol] = run_forensics(
                 symbol, current, prior_financials.get(symbol),
                 results_date=results_dates.get(symbol),
-                # Without this the drift signal is computed for every stock and
-                # returns zero for every stock, because sue defaults to 0.0.
-                sue=surprises.get(symbol, 0.0),
+                # None when the surprise was not measured - never a default 0.0,
+                # which would read as "met expectations".
+                sue=surprises.get(symbol),
             )
         except Exception as exc:
             # One malformed filing must not cost the whole universe its screen.

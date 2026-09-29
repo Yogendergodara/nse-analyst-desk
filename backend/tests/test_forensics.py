@@ -328,11 +328,70 @@ def test_a_surprise_is_measured_in_its_own_historical_deviations():
 def test_too_little_history_produces_no_signal_rather_than_a_loud_one():
     """With three prior quarters the standard deviation is noise, and dividing
     by noise manufactures conviction."""
-    assert standardised_unexpected_earnings(12.0, 10.0, [1.0, 2.0]) == 0.0
+    assert standardised_unexpected_earnings(12.0, 10.0, [1.0, 2.0]) is None
 
 
-def test_a_company_that_never_surprises_produces_no_signal():
-    assert standardised_unexpected_earnings(10.0, 10.0, [0.0, 0.0, 0.0, 0.0]) == 0.0
+def test_a_company_that_never_surprises_has_no_defined_surprise():
+    """Zero deviation means the ratio is undefined, not that the surprise is 0."""
+    assert standardised_unexpected_earnings(10.0, 10.0, [0.0, 0.0, 0.0, 0.0]) is None
+
+
+def test_a_measured_zero_surprise_is_zero_not_none():
+    """The null: history with real spread and a result exactly as expected has
+    been measured, and the answer is 0.0. None means 'did not measure' - the two
+    must not be confused in either direction."""
+    assert standardised_unexpected_earnings(10.0, 10.0, [0.5, -0.5, 0.4, -0.4]) == 0.0
+
+
+def test_a_missing_actual_or_expected_is_not_treated_as_zero():
+    """`report.get("actual", 0.0)` in the cycle turned a missing figure into a
+    result of 0 against an expectation of 0 - a 'measured' non-surprise."""
+    assert standardised_unexpected_earnings(None, 10.0, [0.5, -0.5, 0.4, -0.4]) is None
+    assert standardised_unexpected_earnings(12.0, None, [0.5, -0.5, 0.4, -0.4]) is None
+
+
+def test_an_unassessed_surprise_inside_the_window_is_unassessed_not_no_drift():
+    """The headline failure: a stock with no earnings history read as 'no
+    post-earnings drift', indistinguishable from one that was measured."""
+    today = date(2026, 3, 1)
+    unknown = earnings_drift_signal(None, today - timedelta(days=3), now=today)
+    measured_flat = earnings_drift_signal(0.1, today - timedelta(days=3), now=today)
+
+    assert unknown.direction == "unassessed" and unknown.strength is None
+    assert unknown.sue is None
+    assert measured_flat.direction == "none" and measured_flat.strength == 0.0
+    assert unknown.to_dict()["sue"] is None          # serialises without raising
+
+
+def _pack(drift: dict):
+    from alphadesk.algo import evidence, risk as riskmod
+    from alphadesk.domain.types import IndicatorSet, Regime, ScripStatus
+
+    ind = IndicatorSet(
+        symbol="TCS", ts=datetime.now(timezone.utc), close=1000.0, rsi14=58, macd=2.0,
+        macd_signal=1.0, macd_hist=1.0, ema20=980, ema50=950, ema200=900, atr14=20,
+        adx14=28, bb_upper=1050, bb_lower=950, vwap=1000, volume_ratio_20d=1.8,
+        rel_strength=6.0, dist_from_52w_high=-3.0, realised_vol=28.0,
+    )
+    return evidence.build(
+        agent="technical", ind=ind, patterns=[], factors=None,
+        risk=riskmod.build_profile(ind, [], 30.0),
+        status=ScripStatus(symbol="TCS", avg_turnover_20d=1e9),
+        regime=Regime.NEUTRAL, regime_detail={}, sector="IT", drift=drift,
+    )
+
+
+def test_the_evidence_pack_omits_an_unmeasured_surprise():
+    """An analyst must not be handed 'earnings_surprise_sue +0.00' for a company
+    whose surprise was never computed - and the builder must not crash on None."""
+    recent = date.today() - timedelta(days=3)
+
+    unknown = _pack(earnings_drift_signal(None, recent).to_dict())
+    assert "earnings_surprise_sue" not in {f.metric for f in unknown.facts}
+
+    measured = _pack(earnings_drift_signal(2.5, recent).to_dict())
+    assert "earnings_surprise_sue" in {f.metric for f in measured.facts}
+
 
 
 def test_drift_is_strongest_immediately_after_results():
