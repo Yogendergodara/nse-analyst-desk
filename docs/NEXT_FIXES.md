@@ -76,7 +76,7 @@ added.
 | 3 | P-2 | Sector query must rank the whole sector (funnel limits + sector cap) | HIGH | TODO |
 | 4 | S-1 | Score once, serve filters from the stored run | HIGH | TODO |
 | 5 | P-1 | Filtered Top 10 endpoint (sector, size, style, horizon) | HIGH | TODO |
-| 6 | P-4 | Real market-cap bands | HIGH | TODO |
+| 6 | P-4 | Real market-cap bands | HIGH | **BLOCKED 2026-09-29** - AMFI's Terms of Use forbid storing a significant portion of the list without written approval (see the P-4 section) |
 | 7 | P-6 | Remove the global single-run lock for reads | HIGH | TODO |
 | 8 | S-2 … S-7 | The individual slow steps | MEDIUM | TODO |
 | 9 | P-5 | "Starter" / beginner preset | MEDIUM | TODO — confirm meaning first |
@@ -142,6 +142,8 @@ don't invent bands.
 
 **Test:** *"A mid-cap request contains no small caps and no large caps."* Plus
 a published-constants test on the 100 / 250 boundaries.
+
+**Blocked 2026-09-29 - terms of use.** AMFI's Terms of Use (https://www.amfiindia.com/terms-of-use, read 2026-09-29; no effective date is shown) say: "non-exclusive, personal, non-transferable, non-sublicensable, limited and revocable right to access, use and display this Site... for your personal and non-commercial use only"; "You may not publicly perform, publicly display, transmit, publish, participate in the sale or transfer of, modify, or create derivative works based on anything available through the Site"; and "You shall not store electronically any significant portion of any part of the Site." Storing the categorisation list as a reference file is that, so it was not stored and no bands were invented. Decision needed: written permission from AMFI, a differently licensed source, or personal non-commercial use only. Until then a size query returns an empty main list plus a labelled closest-matches section.
 
 **Honesty note:** the current universe is mostly large and mid caps. A
 small-cap request may correctly return "too few to rank".
