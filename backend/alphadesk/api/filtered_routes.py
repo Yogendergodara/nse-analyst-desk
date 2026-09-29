@@ -129,7 +129,11 @@ async def _finish(run: FilteredTop) -> None:
         await run.resume()
     except Exception as exc:
         log.error("background research for %s failed: %s", run.request_id, exc)
-    await _app()._ws_broadcast("research.ready", {"request_id": run.request_id, "kind": "filtered"})
+    # Addressed to the owner: an unaddressed frame reaches every connected user. The payload is
+    # only a pointer - the result itself is fetched through the ownership check.
+    await _app()._ws_broadcast(
+        "research.ready", {"request_id": run.request_id, "kind": "filtered"}, user_id=run.owner,
+    )
 
 
 @router.post("/api/picks/filtered")
@@ -140,6 +144,7 @@ async def filtered_top(
     state = _app().STATE
     config = _config()
     run = await run_filtered_top(body.query, await _build_deps(config), config)
+    run.owner = user.id
 
     runs: OrderedDict = state.setdefault("filtered_runs", OrderedDict())
     runs[run.request_id] = run
@@ -158,7 +163,8 @@ async def filtered_top(
 @router.get("/api/picks/filtered/{request_id}")
 async def filtered_top_result(request_id: str, user: CurrentUser) -> dict:
     run = _app().STATE.get("filtered_runs", {}).get(request_id)
-    if run is None:
+    # Someone else's result reads as missing, not forbidden: a 403 would confirm the id exists.
+    if run is None or run.owner != user.id:
         raise ApiError(404, "not_found", "no filtered result with that id (it may have expired)")
     return run.to_dict()
 

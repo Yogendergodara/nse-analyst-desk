@@ -124,6 +124,9 @@ class FilteredTop:
         self.query, self.reading, self.config, self.deps, self.clock = (
             query, reading, config, deps, clock)
         self.request_id = str(uuid.uuid4())
+        # Whose request this is. A result is a user's own query and the names they were shown;
+        # set by the caller, and every read of it must check it.
+        self.owner: str | None = None
         self.status = "ok"
         self.eligible = 0
         self.queue: list[Candidate] = []

@@ -209,3 +209,70 @@ def test_when_the_time_budget_runs_out_the_answer_is_partial_then_completes(clie
 def test_an_unknown_request_id_is_a_404(client, headers):
     res = client.get("/api/picks/filtered/not-a-request", headers=headers)
     assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+
+
+# ------------------------------------------------------------------- isolation
+
+
+def _second_user(client):
+    email = "filtered-b@example.com"
+    client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+    token = client.post("/api/auth/login", json={"email": email, "password": PASSWORD}
+                        ).json()["access_token"]
+    service = app_module.STATE["auth"]
+    return {"Authorization": f"Bearer {token}"}, service.users[service._by_email[email]].id
+
+
+def _first_user_id():
+    service = app_module.STATE["auth"]
+    return service.users[service._by_email["filtered@example.com"]].id
+
+
+def test_one_user_cannot_read_anothers_filtered_result(client, headers, monkeypatch):
+    """Filtered results had no owner: any signed-in user holding (or guessing) a request id could
+    read someone else's query and the names they were shown."""
+    _agent(monkeypatch)
+    first = _post(client, headers).json()
+    other_headers, _ = _second_user(client)
+
+    assert client.get(f"/api/picks/filtered/{first['request_id']}", headers=headers).status_code == 200
+    stolen = client.get(f"/api/picks/filtered/{first['request_id']}", headers=other_headers)
+    assert stolen.status_code == 404, "not 403: a 403 would confirm the id exists"
+    assert stolen.json()["error"]["code"] == "not_found"
+
+
+def test_the_research_ready_event_goes_only_to_the_user_who_asked(client, headers, monkeypatch):
+    _agent(monkeypatch, reject_ranks={1, 2, 3, 4, 5, 6})
+    monkeypatch.setattr(routes.settings, "research_time_budget_s", 0.0)
+    sent = []
+
+    async def record(channel, payload, user_id=None):
+        sent.append((channel, payload, user_id))
+
+    monkeypatch.setattr(app_module, "_ws_broadcast", record)
+    first = _post(client, headers).json()
+    deadline = time.time() + 15
+    while not any(c == "research.ready" for c, _, _ in sent) and time.time() < deadline:
+        time.sleep(0.2)
+
+    ready = [(p, u) for c, p, u in sent if c == "research.ready"]
+    assert ready and ready[0][0]["request_id"] == first["request_id"]
+    assert ready[0][1] == _first_user_id(), "an unaddressed broadcast would reach every connected user"
+
+
+def test_the_event_does_not_carry_the_result_itself(client, headers, monkeypatch):
+    """The payload is a pointer; the result must still be fetched through the ownership check."""
+    _agent(monkeypatch, reject_ranks={1, 2, 3, 4, 5, 6})
+    monkeypatch.setattr(routes.settings, "research_time_budget_s", 0.0)
+    sent = []
+
+    async def record(channel, payload, user_id=None):
+        sent.append((channel, payload))
+
+    monkeypatch.setattr(app_module, "_ws_broadcast", record)
+    _post(client, headers)
+    deadline = time.time() + 15
+    while not any(c == "research.ready" for c, _ in sent) and time.time() < deadline:
+        time.sleep(0.2)
+    payload = next(p for c, p in sent if c == "research.ready")
+    assert set(payload) <= {"request_id", "kind"}

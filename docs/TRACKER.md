@@ -100,6 +100,27 @@ Plan and results live in [`NEXT_FIXES.md`](NEXT_FIXES.md). The LLM key still ret
 
 ---
 
+## G. Review fixes (verified review of the P-9 report, 2026-09-29)
+
+Order is the reviewer's. Same method: trace, failing behavioural test, fix, prove the caller.
+
+| ID | Item | Status | Caller/wiring proof | Test | Notes |
+|---|---|---|---|---|---|
+| G1 | Filtered results have an owner; `research.ready` addressed | DONE-VERIFIED | `filtered_routes.filtered_top` sets `run.owner`; `filtered_top_result` checks it (404 for others); `_finish` broadcasts with `user_id=run.owner` | `test_filtered_picks_api.py` (3 new) | Ownership is by user id; admins get no special read. The event payload is only `{request_id, kind}`. Per-user storage of runs (not one shared list of 50) is G8. |
+| G2 | ENDPOINT_LIMITS for filtered + themed; wire `timeout_for()` | TODO | | | |
+| G3 | Name matching: whole words, never generic words ('invest' matched CHOLAFIN) | TODO | | | |
+| G4 | Accept size-only / concept-only LLM readings | TODO | | | |
+| G5 | Concept catalogue (dividend, tilts, beginner-safe, startup/new-age) | TODO | | | 'Startup/new age' needs a real listing-date source or is BLOCKED |
+| G6 | P-4: AMFI rank-100/250 cut-offs + list date, classify live market cap; COMPLIANCE.md note | TODO | | | Decision from you: personal, non-commercial use for now |
+| G7 | Research beyond Yahoo headlines: web_search + fetch_document, SSRF guard on | TODO | | | |
+| G8 | Rehydrate verdict cache at startup; filtered runs per user | TODO | | | |
+| G9 | Run tag-companies with the working key; record count; spot-check 10 | TODO | | | |
+| G10 | Frontend: Picks page on /api/picks/filtered, verified in the running app | TODO | | | |
+| G11 | S-2 and S-7 (shared history cache, batched Yahoo downloads) with before/after | TODO | | | |
+| G12 | Golden-query test (~30 queries) + real-stack run of 7 named queries | TODO | | | |
+
+---
+
 ## Other stale register lines (noted, not worked)
 
 - §14 "this is not a git repository" — it is (2 commits).
