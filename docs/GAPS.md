@@ -335,9 +335,9 @@ GARCH(1,1) with MLE fit and mean-reverting forecast · isotonic calibration · a
 | M-9 | Data-quality gate before training | MEDIUM |
 | M-10 | Explainability surfaced to users | LOW |
 
-### 8.3 The MLOps loop — **HIGH · PARTIAL**
+### 8.3 The MLOps loop — **WIRED 2026-09-29 (driver + inputs), not validated on real data**
 
-Prediction → outcome → evaluation exists and is tested. **Drift detection → automatic retrain trigger does not.** Today it is a manual `alphadesk nightly`.
+Prediction → outcome → evaluation exists and is tested. **2026-09-29:** the drift → rollback/retrain decision is now driven by `alphadesk nightly` (`services/mlops_job.py`), fed by features now recorded with every recommendation (migration 009). Scheduling stays external (cron); PSI feature drift is not evaluated; no real outcomes exist, so none of this has run on real data. TRACKER C1/C2/C7.
 
 Missing: AUC/Brier drift thresholds, feature-distribution drift (PSI), automatic retrain scheduling, retrain-failure fallback, shadow-mode evaluation before promotion.
 

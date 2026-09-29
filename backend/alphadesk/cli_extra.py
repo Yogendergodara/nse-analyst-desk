@@ -100,6 +100,7 @@ def nightly() -> None:
     from alphadesk.data.retention import RetentionService
     from alphadesk.data.store import get_store
     from alphadesk.memory.writer import MemoryWriter
+    from alphadesk.services.mlops_job import run_ml_pass
     from alphadesk.services.scoring import OutcomeScorer, WeightLearner
 
     async def run() -> None:
@@ -118,6 +119,17 @@ def nightly() -> None:
             f"[cyan]{memory['expired']}[/] expired"
         )
         console.print("[dim]Only this job writes memory - agents never can.[/]")
+
+        # The learning pass: is the ranking model still working out of sample, and
+        # should it be rolled back or retrained. Reads the outcomes scored above.
+        ml = await run_ml_pass(store)
+        console.print(
+            f"ml: [cyan]{ml['rows']}[/] training rows, stage "
+            f"[cyan]{ml['stage_before']}[/] -> [cyan]{ml['stage_after']}[/]; "
+            f"retrain: {ml['retrain']['decision']} ({ml['retrain']['why']})"
+        )
+        if ml["rolled_back"]:
+            console.print(f"[yellow]model rolled back:[/] {ml['rolled_back']['reason']}")
 
         # Retention runs last: everything above reads history, and purging
         # first would delete rows the scorer still needed.

@@ -32,6 +32,8 @@ LOAD_BEARING = {
     "data/lifecycle.py": "suspended and delisted symbols must not be recommended",
     "data/ingest_quality.py": "tick validation - unwired, a zero price reaches the indicators",
     "data/retention.py": "the retention policy and right-to-erasure",
+    "services/mlops_job.py": "drift detection, rollback and retrain - unwired, the model is never evaluated or refreshed",
+    "algo/mlops.py": "the model stage ladder and drift logic",
     "services/replay.py": "the decision audit trail - unwired, no decision is stored or replayable",
     "agents/contracts.py": "prompt registry, schema migration, circuit breaker, memory provenance",
     "api/decision_routes.py": "the replay endpoint - unwired, stored decisions cannot be read back",

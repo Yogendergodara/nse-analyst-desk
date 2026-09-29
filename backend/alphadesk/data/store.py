@@ -730,9 +730,10 @@ class PostgresStore:
                              (id, run_id, symbol, rank, action, conviction, dispersion,
                               ml_probability, entry_low, entry_high, stop_loss, target1, target2,
                               risk_reward, horizon, suggested_qty, thesis, invalidation,
-                              agent_breakdown, veto_reason, generated_by, regime, created_at)
+                              agent_breakdown, veto_reason, generated_by, regime, created_at,
+                              features)
                            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
-                                   $17,$18,$19,$20,$21,$22,$23)""",
+                                   $17,$18,$19,$20,$21,$22,$23,$24)""",
                         uuid.uuid4(), uuid.UUID(result.run_id), pick.symbol, pick.rank,
                         pick.action.value, pick.conviction, pick.dispersion, pick.ml_probability,
                         pick.entry_low, pick.entry_high, pick.stop_loss, pick.target1,
@@ -740,6 +741,7 @@ class PostgresStore:
                         pick.thesis, pick.invalidation, json.dumps(pick.agent_breakdown),
                         pick.veto_reason, pick.generated_by, result.regime.value,
                         result.finished_at,
+                        json.dumps(pick.features) if pick.features is not None else None,
                     )
                 # Only on the first save of a run: the run insert is idempotent
                 # (ON CONFLICT DO NOTHING), and re-saving must not duplicate audit rows.
@@ -853,12 +855,18 @@ class PostgresStore:
         async with self.pool.acquire() as c:
             rows = await c.fetch(
                 """SELECT o.*, r.symbol, r.action, r.conviction, r.agent_breakdown, r.regime,
-                          r.created_at AS decided_at
+                          r.created_at AS decided_at, r.features
                    FROM recommendation_outcomes o JOIN recommendations r ON r.id = o.reco_id
                    WHERE ($1::timestamptz IS NULL OR o.checked_at >= $1)""",
                 since,
             )
-        return [dict(r) for r in rows]
+        out = []
+        for r in rows:
+            row = dict(r)
+            if isinstance(row.get("features"), str):
+                row["features"] = json.loads(row["features"])
+            out.append(row)
+        return out
 
     async def pending_outcome_checks(self, bucket: str, older_than: datetime) -> list[dict]:
         async with self.pool.acquire() as c:

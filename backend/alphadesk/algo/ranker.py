@@ -38,6 +38,9 @@ class RankedCandidate:
     model_probability: float | None = None
     model_stage: str = "factor_only"
     model_weight: float = 0.0
+    # The exact inputs the model would see, None where not measured. Recorded
+    # with the recommendation so an outcome can later become a training row.
+    features: dict | None = None
 
 
 # Above this share of unmeasured inputs the model is extrapolating from its
@@ -292,9 +295,13 @@ def rank(
         transparent = _calibrate(blended)
         model_p: float | None = None
 
+        # Built whether or not a model is loaded: without a model there is nothing
+        # to serve, but the row is what a future model is trained on.
+        features = _features(symbol, ind, fac, drivers, regime)
+
         if _ML.available:
             try:
-                model_p = _ML.predict([_features(symbol, ind, fac, drivers, regime)])[0]
+                model_p = _ML.predict([features])[0]
             except Exception as exc:      # a bad model must not stop the cycle
                 log.warning("ranker model failed on %s (%s) - using factors", symbol, exc)
                 model_p = None
@@ -315,6 +322,7 @@ def rank(
                 model_probability=round(model_p, 4) if model_p is not None else None,
                 model_stage=str(_ML.stage),
                 model_weight=round(weight, 3),
+                features=features,
             )
         )
 

@@ -297,14 +297,17 @@ class DriftReport:
     baseline_brier: float | None = None
     feature_psi: dict[str, float] = field(default_factory=dict)
     reasons: list[str] = field(default_factory=list)
+    # Too few samples to judge. The reason is still stated, but a refusal is not
+    # drift - treating it as drift triggered retrains on "not enough data".
+    insufficient: bool = False
 
     @property
     def drifted(self) -> bool:
-        return bool(self.reasons)
+        return bool(self.reasons) and not self.insufficient
 
     @property
     def severity(self) -> str:
-        if not self.reasons:
+        if not self.reasons or self.insufficient:
             return "none"
         if any("below chance" in r or "severe" in r for r in self.reasons):
             return "severe"
@@ -332,6 +335,7 @@ def detect_drift(
                          baseline_auc=baseline_auc, baseline_brier=baseline_brier)
 
     if len(predictions) < MIN_EVAL_SAMPLES:
+        report.insufficient = True
         report.reasons.append(
             f"only {len(predictions)} samples - below the {MIN_EVAL_SAMPLES} "
             "needed to judge drift"
@@ -430,6 +434,10 @@ class MLOpsLoop:
             blob = json.loads(self.state_path.read_text())
             self.state.stage = Stage(blob.get("stage", "factor_only"))
             self.state.version = blob.get("version", "")
+            trained_at = blob.get("trained_at")
+            if trained_at:
+                self.state.trained_at = datetime.fromisoformat(str(trained_at))
+            self.state.shadow_auc = blob.get("shadow_auc")
             self.state.dataset_version = blob.get("dataset_version", "")
             self.state.baseline_auc = blob.get("baseline_auc")
             self.state.baseline_brier = blob.get("baseline_brier")
@@ -458,14 +466,15 @@ class MLOpsLoop:
         return report
 
     def should_retrain(self, report: DriftReport, rows_available: int,
-                       last_trained: datetime | None = None) -> tuple[bool, str]:
+                       last_trained: datetime | None = None,
+                       now: datetime | None = None) -> tuple[bool, str]:
         if self.state.stage is Stage.FACTOR_ONLY and rows_available >= MIN_TRAINING_SAMPLES:
             return True, "enough labelled outcomes exist to leave the cold start"
         if report.severity == "severe":
             return True, f"severe drift: {report.reasons[0]}"
         if report.drifted and rows_available >= MIN_TRAINING_SAMPLES:
             return True, f"drift detected: {report.reasons[0]}"
-        if last_trained and datetime.now(timezone.utc) - last_trained > timedelta(days=30):
+        if last_trained and (now or datetime.now(timezone.utc)) - last_trained > timedelta(days=30):
             return True, "scheduled monthly refresh"
         return False, "no trigger met"
 

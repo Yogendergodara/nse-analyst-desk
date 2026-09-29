@@ -251,6 +251,9 @@ class Recommendation(BaseModel):
     invalidation: str
     patterns: list[Pattern] = Field(default_factory=list)
     agent_breakdown: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Model inputs at decision time (None = not measured). What an outcome is
+    # later trained on; see GAPS C7.
+    features: dict[str, float | None] | None = None
     veto_reason: str | None = None
     critic_concerns: list[str] = Field(default_factory=list)
     critic_penalty: float = 0.0

@@ -615,6 +615,7 @@ async def run_cycle(
                 conviction=gate.conviction,
                 dispersion=decision.dispersion,
                 ml_probability=c.probability,
+                features=c.features,
                 entry_low=round(rp.entry * 0.995, 2),
                 entry_high=round(rp.entry * 1.005, 2),
                 stop_loss=rp.stop_loss,

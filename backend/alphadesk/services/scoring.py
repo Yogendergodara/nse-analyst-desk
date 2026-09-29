@@ -148,6 +148,10 @@ class OutcomeScorer:
                         "symbol": outcome.symbol,
                         "regime": reco.get("regime") or "all",
                         "agent_breakdown": reco.get("agent_breakdown"),
+                        # What a model is trained on (GAPS C7): the inputs as they
+                        # stood at decision time, and when that was.
+                        "features": reco.get("features"),
+                        "decided_at": reco.get("created_at"),
                     },
                 )
                 scored.append(outcome)
