@@ -61,13 +61,25 @@ def _config() -> FilteredTopConfig:
     )
 
 
+_WEB_PROVIDER: dict[int, Any] = {}
+
+
+def _web_provider(adapter):
+    """One provider per adapter, so its per-company cache survives across requests."""
+    from alphadesk.agents.research_web import WebResearchProvider
+
+    provider = _WEB_PROVIDER.get(id(adapter))
+    if provider is None:
+        provider = _WEB_PROVIDER[id(adapter)] = WebResearchProvider(adapter)
+    return provider
+
+
 def _research_agent():
     if RESEARCH_AGENT_FACTORY is not None:
         return RESEARCH_AGENT_FACTORY()
-    from alphadesk.agents.research import NewsDocumentProvider
     from alphadesk.agents.research_verdict import ResearchVerdictAgent
 
-    return ResearchVerdictAgent(NewsDocumentProvider(_app().adapter))
+    return ResearchVerdictAgent(_web_provider(_app().adapter))
 
 
 async def _build_deps(config: FilteredTopConfig) -> Deps:

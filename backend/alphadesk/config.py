@@ -113,6 +113,10 @@ class Settings(BaseSettings):
     research_time_budget_s: float = 90.0   # after this, answer partially and finish behind it
     research_cache_ttl_h: float = 24.0     # a verdict is reused for the same question this long
     research_concurrency: int = 6          # parallel research calls (mind free-tier rate limits)
+    research_max_tool_calls: int = 6       # per company: one web search plus this minus one fetches
+    # A research verdict reads several documents and a reasoning model can take a while; the
+    # analysts' agent_timeout_seconds (8 s) is far too short for it on a free tier.
+    research_llm_timeout_s: float = 60.0
     # Below this share of the universe with usable history the cycle refuses to
     # classify a regime or rank anything (GAPS R-5). A policy bound, not fitted.
     min_data_coverage: float = 0.5

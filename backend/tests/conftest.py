@@ -107,6 +107,18 @@ def _isolate_from_live_llm_providers():
         reset_llm_client()
 
 
+@pytest.fixture(autouse=True)
+def _no_real_backoff_sleeps(monkeypatch):
+    """A rate-limited test provider must not really wait 2 s and 6 s."""
+    from alphadesk.agents import base
+
+    async def _instant(seconds):
+        return None
+
+    monkeypatch.setattr(base, "_sleep", _instant)
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _isolate_from_local_services():
     """Point the app at nothing, so it uses the in-process store and cache.

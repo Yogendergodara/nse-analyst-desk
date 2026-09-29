@@ -41,6 +41,22 @@ except Exception:  # pragma: no cover
     AsyncAnthropic = None  # type: ignore
 
 
+# Seconds to wait before each retry of a rate-limited call (a 429, or an error body saying so).
+# Short and bounded: a free tier recovers in seconds, and an outage must still fail fast (the
+# circuit breaker counts the eventual failure).
+RATE_LIMIT_BACKOFF: tuple[float, ...] = (2.0, 6.0)
+
+# An error body that means "try again shortly" rather than "this request is wrong". OpenRouter
+# relays the model host's own errors in the same shape ("Upstream error from Nvidia: Service
+# temporarily overloaded"), so the words matter as much as the code.
+TRANSIENT_CODES = {429, 502, 503, 504}
+TRANSIENT_WORDS = ("rate", "overload", "temporar", "try again", "capacity")
+
+
+async def _sleep(seconds: float) -> None:
+    await asyncio.sleep(seconds)
+
+
 class LLMUnavailable(RuntimeError):
     pass
 
@@ -238,25 +254,52 @@ class LLMClient:
         # honours it the same way, and `_parse_json` below already handles
         # both a bare object and one wrapped in a code fence. One tolerant
         # parser is simpler than four provider-specific strictness contracts.
-        async with httpx.AsyncClient(
-            base_url=http_base, timeout=timeout, transport=self._transport
-        ) as client:
-            resp = await client.post(
-                "/chat/completions",
-                headers={"Authorization": f"Bearer {http_key}"},
-                json={
-                    "model": model,
-                    "max_tokens": max_tokens,
-                    "temperature": temperature,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                },
-            )
-            resp.raise_for_status()
-            body = resp.json()
-        return body["choices"][0]["message"]["content"]
+        for attempt in range(len(RATE_LIMIT_BACKOFF) + 1):
+            async with httpx.AsyncClient(
+                base_url=http_base, timeout=timeout, transport=self._transport
+            ) as client:
+                resp = await client.post(
+                    "/chat/completions",
+                    headers={"Authorization": f"Bearer {http_key}"},
+                    json={
+                        "model": model,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature,
+                        "messages": [
+                            {"role": "system", "content": system},
+                            {"role": "user", "content": user},
+                        ],
+                    },
+                )
+
+            limited = resp.status_code == 429
+            body: dict[str, Any] = {}
+            if not limited:
+                resp.raise_for_status()
+                body = resp.json()
+                if "choices" not in body:
+                    # A provider error, not a completion. OpenRouter's free tier answers a
+                    # rate-limited call this way with HTTP 200; indexing ["choices"] here
+                    # crashed with a bare KeyError and lost the verdict with no hint why.
+                    error = body.get("error") or {}
+                    if isinstance(error, dict):
+                        message = str(error.get("message", body))[:200]
+                        limited = (error.get("code") in TRANSIENT_CODES
+                                   or any(w in message.lower() for w in TRANSIENT_WORDS))
+                    else:
+                        message = str(error)[:200]
+                    if not limited:
+                        raise LLMUnavailable(f"provider error: {message}")
+
+            if limited:
+                if attempt < len(RATE_LIMIT_BACKOFF):
+                    await _sleep(RATE_LIMIT_BACKOFF[attempt])
+                    continue
+                raise LLMUnavailable(
+                    f"rate limited by the provider after {len(RATE_LIMIT_BACKOFF)} retries")
+
+            return body["choices"][0]["message"]["content"]
+        raise LLMUnavailable("unreachable")     # the loop always returns or raises
 
 
 def _parse_json(text: str) -> dict[str, Any]:
