@@ -567,6 +567,7 @@ async def run_cycle(
             has_news=bool(news_cache.get(sym)),
             market_open=market_status == "open",
             now=started,
+            daily_bars=True,          # `histories` are daily candles, stamped at midnight
         )
         # An accounting veto outranks conviction: two independent screens
         # agreeing that the books are wrong is not a score to be outweighed by

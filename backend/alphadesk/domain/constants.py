@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -47,6 +47,32 @@ def ensure_aware(dt: datetime | None, default_tz=IST) -> datetime | None:
 
 def is_trading_day(d: date) -> bool:
     return d.weekday() < 5 and d not in NSE_HOLIDAYS_2026
+
+
+def last_completed_session(now: datetime | None = None) -> date:
+    """The most recent trading day whose daily bar is final.
+
+    Today only counts once the session has closed. Uses the holiday list above, which
+    only covers 2026: a holiday we do not know about is counted as a session.
+    """
+    now = (now or datetime.now(IST)).astimezone(IST)
+    day = now.date()
+    if is_trading_day(day) and now.time() > MARKET_CLOSE:
+        return day
+    day -= timedelta(days=1)
+    while not is_trading_day(day):
+        day -= timedelta(days=1)
+    return day
+
+
+def trading_days_between(earlier: date, later: date) -> int:
+    """Trading days in the half-open interval (earlier, later]."""
+    count, day = 0, earlier
+    while day < later:
+        day += timedelta(days=1)
+        if is_trading_day(day):
+            count += 1
+    return count
 
 
 def market_status(now: datetime | None = None) -> str:

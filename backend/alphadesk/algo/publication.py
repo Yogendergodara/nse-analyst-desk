@@ -26,7 +26,10 @@ log = logging.getLogger(__name__)
 # R-2 … R-4: publication bars
 MIN_CONVICTION_TO_PUBLISH = 45.0
 MIN_DATA_COMPLETENESS = 0.95
-MAX_DATA_AGE_MINUTES = 30           # during a session
+MAX_DATA_AGE_MINUTES = 30           # a live tick during a session
+# A daily bar is judged in sessions. One session of vendor end-of-day lag is normal;
+# more than that means the feed has stopped, not that the market is quiet.
+DAILY_BAR_MAX_LAG_SESSIONS = 1
 MIN_ANALYST_COVERAGE = 3
 
 # 9.4: portfolio limits
@@ -114,9 +117,14 @@ def assess_readiness(
     last_bar_ts: datetime | None, analyst_coverage: int,
     has_fundamentals: bool = True, has_news: bool = True,
     market_open: bool = True, now: datetime | None = None,
-    min_bars: int = 210,
+    min_bars: int = 210, daily_bars: bool = False,
 ) -> DataReadiness:
-    """R-3 / R-4. A recommendation is only as good as the data under it."""
+    """R-3 / R-4. A recommendation is only as good as the data under it.
+
+    `daily_bars=True` means `last_bar_ts` is the stamp of a DAILY candle (midnight), as
+    in the cycle. Its age in minutes is meaningless - from 09:15 every daily bar is
+    hours "old" - so it is judged against the last completed trading session instead.
+    """
     now = now or datetime.now(timezone.utc)
     problems: list[str] = []
 
@@ -132,13 +140,28 @@ def assess_readiness(
 
     age = None
     if last_bar_ts is not None:
-        if last_bar_ts.tzinfo is None:
-            last_bar_ts = last_bar_ts.replace(tzinfo=timezone.utc)
-        age = round((now - last_bar_ts).total_seconds() / 60, 1)
-        # R-3: publishing a live recommendation on a stale price is the quiet
-        # failure that follows every vendor outage.
-        if market_open and age > MAX_DATA_AGE_MINUTES:
-            problems.append(f"latest price is {age:.0f} minutes old while the market is open")
+        if daily_bars:
+            from alphadesk.domain.constants import (
+                IST, ensure_aware, last_completed_session, trading_days_between,
+            )
+
+            bar_day = ensure_aware(last_bar_ts).astimezone(IST).date()
+            expected = last_completed_session(now)
+            behind = trading_days_between(bar_day, expected)
+            age = round((now - ensure_aware(last_bar_ts)).total_seconds() / 60, 1)
+            if behind > DAILY_BAR_MAX_LAG_SESSIONS:
+                problems.append(
+                    f"latest daily bar is {bar_day} but the last completed session was "
+                    f"{expected} ({behind} sessions behind, limit {DAILY_BAR_MAX_LAG_SESSIONS})"
+                )
+        else:
+            if last_bar_ts.tzinfo is None:
+                last_bar_ts = last_bar_ts.replace(tzinfo=timezone.utc)
+            age = round((now - last_bar_ts).total_seconds() / 60, 1)
+            # R-3: publishing a live recommendation on a stale price is the quiet
+            # failure that follows every vendor outage.
+            if market_open and age > MAX_DATA_AGE_MINUTES:
+                problems.append(f"latest price is {age:.0f} minutes old while the market is open")
     else:
         problems.append("no price data at all")
 

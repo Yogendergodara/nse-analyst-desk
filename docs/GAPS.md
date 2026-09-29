@@ -374,6 +374,8 @@ The spec says "factor composite until ~1,000 outcomes", but the promotion path i
 
 R-1 no formal definition of BUY / ACCUMULATE / WATCH / AVOID beyond the numeric thresholds in code · R-2 no minimum-confidence publication gate · R-3 no stale-data publication veto · R-4 no minimum data-completeness threshold · R-5 no explicit "data unavailable" state · R-6 market-closed semantics undefined · R-7 recommendation horizon vs dossier freshness can conflict.
 
+**Correction to the correction (2026-09-29, found by NEXT_FIXES S-0 on real data):** R-3 was wired but *wrong* - it applied a 30-minute live-tick limit to daily bars, so during market hours every real-data name was withheld as `INSUFFICIENT_DATA` and the Top 10 was empty and not marked degraded. Fixed (daily bars are judged in trading sessions; `test_daily_staleness.py`). Lesson repeated: 'wired' was verified against the mock, which hid it.
+
 **Corrected 2026-09-29:** R-1 to R-4 and the per-symbol R-5 state (`INSUFFICIENT_DATA`) were already implemented and wired (`algo/publication.py` via `cycle.py`). What was missing for R-5 was upstream: a feed outage was reported as a market view (breadth 0% → a bearish regime → a regime-flip notification). **Closed** - `CycleResult.regime` is `None` and the cycle says 'data unavailable' below `min_data_coverage`; see TRACKER B4. R-7 now has a caller (`cycle._research_facts`, TRACKER B6). R-6 not yet verified.
 
 ### 9.3 Position sizing — **CLOSED 2026-09-08** (was HIGH · PARTIAL)

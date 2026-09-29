@@ -439,6 +439,13 @@ What the numbers say:
    gets a result" rule before any of the new work starts. (Cause not yet traced: it may
    be the conviction threshold with LLM confidences absent, the publication gate, or
    real data being genuinely unremarkable. Trace it before designing around it.)
+   **Traced and fixed the same day (F-R3, commit after S-0):** the readiness check
+   applied a 30-minute live-tick limit to *daily* bars, so from 09:15 IST every name
+   was withheld as `INSUFFICIENT_DATA` ("latest price is 756 minutes old"). Daily bars
+   are now judged in trading sessions. Re-run on 10 real chemical names: 0 picks became
+   2 ACCUMULATE + 1 WATCH. The rest of the shortfall is real: only 3 of the 10 pass the
+   screen (P-2 / P-9's caps), so the empty-list problem is fixed but the 'always a
+   result matching the query' rule is still unmet for thin sectors.
 4. **Themed vs main on mock:** 33 chemical names give 2 picks, which is P-2 measured.
 5. **Universe hygiene (P-7):** yfinance reports `LTIM.NS`, `GMRINFRA.NS` and
    `TATAMOTORS.NS` as not found / possibly delisted. The 154-name list contains
