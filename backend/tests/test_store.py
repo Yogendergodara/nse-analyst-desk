@@ -519,11 +519,13 @@ async def test_company_tags_and_research_verdicts_round_trip(kind):
             "concerns": [{"claim": "c", "cites": ["d1"]}], "uncited": [], "model": "m",
             "prompt_version": "v", "reading": "chem|mid", "reading_text": "Chemicals",
             "decided_at": _now().isoformat(), "cached": False,
+            "payload": {"verdict": "reject", "summary": "s", "sources": [{"id": "d1", "url": "https://x/1"}]},
         }
         await store.save_research_verdicts([row])
         saved = [r for r in await store.get_research_verdicts() if r["request_id"] == "req-1"]
         assert len(saved) == 1 and saved[0]["verdict"] == "reject" and saved[0]["algo_rank"] == 3
         assert saved[0]["concerns"][0]["cites"] == ["d1"]
+        assert saved[0]["payload"]["sources"][0]["url"] == "https://x/1", "the whole verdict is kept"
         assert await store.get_research_verdicts(since=_now() + timedelta(days=1)) == []
     finally:
         if close:

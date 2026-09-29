@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any, Callable
 
 from fastapi import APIRouter, Depends
@@ -33,7 +34,7 @@ from alphadesk.services.size_bands import AmfiSizeBands, default_cutoffs
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["picks"])
 
-MAX_RUNS = 50
+MAX_RUNS_PER_USER = 20      # per user: a busy user must not evict anyone else's results
 
 # Seams the tests replace. QUERY_LLM_FACTORY: default = the real model; None = keyword parser
 # only. RESEARCH_AGENT_FACTORY: None = the real ResearchVerdictAgent.
@@ -144,6 +145,22 @@ async def _build_deps(config: FilteredTopConfig) -> Deps:
                 cache=VERDICT_CACHE, save_verdicts=save, extras=extras)
 
 
+async def rehydrate_cache(store, cache: VerdictCache | None = None, now: datetime | None = None) -> int:
+    """Refill the verdict cache from stored verdicts (called at startup). Never raises: an
+    unreachable store just means a cold cache."""
+    target = VERDICT_CACHE if cache is None else cache
+    when = now or datetime.now(timezone.utc)
+    try:
+        rows = await store.get_research_verdicts(since=when - timedelta(seconds=target.ttl))
+    except Exception as exc:
+        log.warning("could not rehydrate the verdict cache (%s): starting cold", exc)
+        return 0
+    loaded = target.rehydrate(rows, now=when)
+    if loaded:
+        log.info("rehydrated %d research verdict(s) from the store", loaded)
+    return loaded
+
+
 async def _finish(run: FilteredTop) -> None:
     try:
         await run.resume()
@@ -166,9 +183,10 @@ async def filtered_top(
     run = await run_filtered_top(body.query, await _build_deps(config), config)
     run.owner = user.id
 
-    runs: OrderedDict = state.setdefault("filtered_runs", OrderedDict())
+    by_user: dict = state.setdefault("filtered_runs", {})
+    runs: OrderedDict = by_user.setdefault(user.id, OrderedDict())
     runs[run.request_id] = run
-    while len(runs) > MAX_RUNS:
+    while len(runs) > MAX_RUNS_PER_USER:
         runs.popitem(last=False)
 
     if run.status == "partial":
@@ -182,7 +200,7 @@ async def filtered_top(
 
 @router.get("/api/picks/filtered/{request_id}")
 async def filtered_top_result(request_id: str, user: CurrentUser) -> dict:
-    run = _app().STATE.get("filtered_runs", {}).get(request_id)
+    run = _app().STATE.get("filtered_runs", {}).get(user.id, {}).get(request_id)
     # Someone else's result reads as missing, not forbidden: a 403 would confirm the id exists.
     if run is None or run.owner != user.id:
         raise ApiError(404, "not_found", "no filtered result with that id (it may have expired)")

@@ -8,6 +8,7 @@ as a published run, and no request is blocked by another. NOT verified against a
 
 from __future__ import annotations
 
+import asyncio
 import time
 
 import pytest
@@ -280,3 +281,61 @@ def test_the_event_does_not_carry_the_result_itself(client, headers, monkeypatch
         time.sleep(0.2)
     payload = next(p for c, p in sent if c == "research.ready")
     assert set(payload) <= {"request_id", "kind"}
+
+
+# ------------------------------------------------- restart, and per-user storage (G8)
+
+
+def test_after_a_restart_a_repeat_query_still_makes_no_research_calls(client, headers, monkeypatch):
+    """The verdict cache was in-process only. Rebuild it from the stored verdicts, as startup does,
+    and the same question must again cost nothing."""
+    agent = _agent(monkeypatch)
+    first = _post(client, headers).json()
+    assert first["rows"] and agent.calls
+
+    monkeypatch.setattr(routes, "VERDICT_CACHE", VerdictCache(ttl_seconds=3600))     # "restart"
+    loaded = asyncio.run(routes.rehydrate_cache(app_module.STATE["store"]))
+    assert loaded > 0
+
+    before = len(agent.calls)
+    again = _post(client, headers).json()
+    assert len(agent.calls) == before, "a rehydrated verdict must be reused"
+    assert again["meta"]["cache_hits"] > 0 and len(again["rows"]) == len(first["rows"])
+    # and the reused verdicts still carry their cited sources
+    assert all("verdict" in r["research"] for r in again["rows"])
+
+
+def test_one_users_queries_cannot_evict_anothers_results(client, headers, monkeypatch):
+    """Runs were one shared list of 50: a busy user pushed everyone else's results out."""
+    _agent(monkeypatch)
+    monkeypatch.setattr(routes, "MAX_RUNS_PER_USER", 3)
+    mine = _post(client, headers).json()["request_id"]
+    other_headers, _ = _second_user(client)
+    bus = app_module.STATE.get("bus")
+    if bus is not None:
+        bus.clear_rate_limits()
+    other = client.post("/api/picks/filtered", json={"query": "top 10 chemical companies"},
+                        headers=other_headers)
+    other_id = other.json()["request_id"]
+    for _ in range(4):
+        bus and bus.clear_rate_limits()
+        _post(client, headers)
+
+    assert client.get(f"/api/picks/filtered/{mine}", headers=headers).status_code == 404, \
+        "my oldest run is evicted by my OWN newer ones"
+    assert client.get(f"/api/picks/filtered/{other_id}", headers=other_headers).status_code == 200, \
+        "the other user's run must survive my activity"
+
+
+def test_the_per_user_cap_is_enforced(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    monkeypatch.setattr(routes, "MAX_RUNS_PER_USER", 2)
+    ids = []
+    for _ in range(4):
+        bus = app_module.STATE.get("bus")
+        bus and bus.clear_rate_limits()
+        res = _post(client, headers)
+        assert res.status_code == 200, res.json()
+        ids.append(res.json()["request_id"])
+    alive = [i for i in ids if client.get(f"/api/picks/filtered/{i}", headers=headers).status_code == 200]
+    assert alive == ids[-2:]

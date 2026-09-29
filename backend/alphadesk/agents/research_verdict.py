@@ -50,6 +50,10 @@ class Verdict:
     sources: list[dict] = field(default_factory=list)          # documents the model was shown
     cached: bool = False
 
+    @classmethod
+    def from_dict(cls, d: dict, symbol: str = "") -> "Verdict":
+        return _verdict_from_dict(d, symbol)
+
     def to_dict(self) -> dict:
         return {
             "verdict": self.verdict, "summary": self.summary,
@@ -59,6 +63,22 @@ class Verdict:
             "prompt_version": self.prompt_version, "sources": list(self.sources),
             "cached": self.cached,
         }
+
+
+def _verdict_from_dict(d: dict, symbol: str = "") -> "Verdict":
+    """Rebuild a stored verdict (its `to_dict` form). Raises on anything unreadable."""
+    if not isinstance(d, dict) or d.get("verdict") not in (*VERDICTS, "unavailable"):
+        raise ValueError("not a stored verdict")
+    return Verdict(
+        symbol=symbol, verdict=d["verdict"], summary=str(d.get("summary", "")),
+        concerns=[Concern(str(c["claim"]), [str(x) for x in c["cites"]])
+                  for c in d.get("concerns") or []],
+        uncited=[str(u) for u in d.get("uncited") or []],
+        matches_query=d.get("matches_query") if isinstance(d.get("matches_query"), bool) else None,
+        downgraded_from=d.get("downgraded_from"), algo_view=str(d.get("algo_view", "")),
+        model=str(d.get("model", "")), prompt_version=str(d.get("prompt_version", "")),
+        sources=list(d.get("sources") or []),
+    )
 
 
 def enforce_verdict(raw: Any, documents: dict[str, Document], symbol: str = "") -> Verdict:

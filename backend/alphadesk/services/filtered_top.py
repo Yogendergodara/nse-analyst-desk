@@ -102,9 +102,43 @@ class VerdictCache:
             return None
         return verdict
 
-    def put(self, symbol: str, signature: str, verdict: Verdict) -> None:
+    def put(self, symbol: str, signature: str, verdict: Verdict, age_seconds: float = 0.0) -> None:
         if verdict.verdict != "unavailable":
-            self._items[(symbol, signature)] = (self._clock(), verdict)
+            self._items[(symbol, signature)] = (self._clock() - age_seconds, verdict)
+
+    def rehydrate(self, rows: list[dict], now: datetime | None = None) -> int:
+        """Refill from stored verdicts after a restart; returns how many entries were loaded.
+
+        Only what the running process would still have served: verdicts younger than the ttl (each
+        keeps its REMAINING life, not a fresh one), real ones (never 'unavailable'), and original
+        judgements (a cached replay is not a new one). Where a question was researched twice the
+        newest wins. A row that cannot be read is skipped.
+        """
+        now = now or datetime.now(timezone.utc)
+        newest: dict[tuple[str, str], tuple[float, Verdict]] = {}
+        for row in rows:
+            if row.get("cached") or row.get("verdict") == "unavailable":
+                continue
+            try:
+                verdict = Verdict.from_dict(row["payload"], symbol=row["symbol"])
+                decided = row["decided_at"]
+                if not isinstance(decided, datetime):
+                    decided = datetime.fromisoformat(str(decided).replace("Z", "+00:00"))
+                if decided.tzinfo is None:
+                    decided = decided.replace(tzinfo=timezone.utc)
+                key = (row["symbol"], row["reading"])
+            except Exception:
+                continue
+            if verdict.verdict == "unavailable":
+                continue
+            age = max((now - decided).total_seconds(), 0.0)
+            if age >= self.ttl:
+                continue
+            if key not in newest or age < newest[key][0]:
+                newest[key] = (age, verdict)
+        for (symbol, signature), (age, verdict) in newest.items():
+            self.put(symbol, signature, verdict, age_seconds=age)
+        return len(newest)
 
 
 @dataclass
@@ -203,6 +237,9 @@ class FilteredTop:
                     "uncited": list(v.uncited), "model": v.model, "prompt_version": v.prompt_version,
                     "reading": signature, "reading_text": self.reading.read_as,
                     "decided_at": now, "cached": hit,
+                    # The whole verdict, sources included, so a restart can serve it again with
+                    # its citations still resolving.
+                    "payload": v.to_dict(),
                 }
                 for c, (v, hit) in zip(batch, results)
             ])

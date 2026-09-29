@@ -185,6 +185,8 @@ async def _startup() -> None:
     tagged = await STATE["company_tags"].load()
     if tagged:
         log.info("loaded industry tags for %d companies", tagged)
+    # A repeat filtered query after a restart must not re-research what was already researched.
+    await filtered_routes.rehydrate_cache(store)
     restored = await STATE["escalations"].load()
     if restored:
         log.info("restored %d escalation record(s)", restored)
