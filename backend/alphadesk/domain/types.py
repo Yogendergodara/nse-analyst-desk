@@ -295,6 +295,11 @@ class CycleResult(BaseModel):
     # `Store.save_run`. Excluded from serialisation: it is an audit record, large,
     # and must not ride along in every API response.
     decision_audit: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
+    # Candidate mode only (P-9): every ranked name in the algorithm's order with its action
+    # label, and the names that matched but failed a hard rule. Internal - excluded from
+    # serialisation like the audit.
+    ranked_queue: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
+    unranked: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
 
 
 # --------------------------------------------------------------------------- portfolio

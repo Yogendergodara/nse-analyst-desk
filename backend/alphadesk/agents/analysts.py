@@ -198,7 +198,9 @@ async def run_analyst(agent: str, pack: EvidencePack) -> tuple[AgentVerdict, Val
             agent=agent,
             symbol=pack.symbol,
             score=baseline.score,
-            confidence=float(max(0.0, min(1.0, data.get("confidence", 0.5)))),
+            # The algorithm's, not the model's: a self-reported confidence was a weight
+            # inside conviction, so an unmeasured model number could reorder the list.
+            confidence=baseline.confidence,
             stance=data.get("stance", "neutral"),
             key_points=[
                 Claim(claim=str(p.get("claim", "")), cites=list(p.get("cites", [])))
@@ -206,7 +208,9 @@ async def run_analyst(agent: str, pack: EvidencePack) -> tuple[AgentVerdict, Val
                 if isinstance(p, dict)
             ],
             risks=[str(r) for r in data.get("risks", [])][:4],
-            abstain=bool(data.get("abstain", False)),
+            # Abstain means "no prose", not "no analyst": a cautious model used to delete
+            # a stock by abstaining (fewer than 3 active analysts -> WATCH, conviction 0).
+            abstain=baseline.abstain,
             source="llm",
             latency_ms=latency,
         )

@@ -155,6 +155,7 @@ def _research_facts(dossier, horizon: str) -> tuple[list[Fact], str | None]:
 async def run_cycle(
     adapter, horizon: str = "swing", on_progress=None, store=None,
     symbols: list[str] | None = None, dossiers: dict | None = None,
+    candidate_limit: int | None = None,
 ) -> CycleResult:
     """The four-stage funnel.
 
@@ -318,20 +319,38 @@ async def run_cycle(
     # Stage limits scale with the universe. On a 20-name theme the standard
     # 50/15 caps let everything through, so the "funnel" would be a pass-through
     # and the Top 10 would be the whole list in an order.
-    screen_limit = min(settings.screen_output, max(10, len(indicator_sets) // 2))
-    rank_limit = min(settings.rank_output, max(5, screen_limit // 3))
+    # Candidate mode (P-9): the caller already chose WHICH names (a filter over the real
+    # universe) and wants all of them ranked. Only hard rules may remove a name; the funnel
+    # limits below were written for a 500-name universe and would cut a sector to a handful.
+    candidate_mode = candidate_limit is not None
+    if candidate_mode:
+        screen_limit = len(indicator_sets)
+        rank_limit = candidate_limit
+    else:
+        screen_limit = min(settings.screen_output, max(10, len(indicator_sets) // 2))
+        rank_limit = min(settings.rank_output, max(5, screen_limit // 3))
 
+    screen_notes: dict[str, list[str]] = {}
     screened, rejections = screener.screen(
-        indicator_sets, statuses, market_regime, limit=screen_limit
+        indicator_sets, statuses, market_regime, limit=screen_limit,
+        data_rules_only=candidate_mode, notes=screen_notes,
     )
     sw.lap("stage1_screen")
+
+    unranked: list[dict] = []
+    if candidate_mode:
+        unranked = (
+            [{"symbol": s, "reason": why} for s, why in rejections.items()]
+            + [{"symbol": r["symbol"], "reason": r["reason"]} for r in data_unavailable]
+            + [{"symbol": r["symbol"], "reason": r["reason"]} for r in untradeable]
+        )
 
     if not screened:
         return CycleResult(
             run_id=run_id, started_at=started, finished_at=datetime.now(timezone.utc),
             regime=market_regime, universe_size=len(symbols), screened=0, ranked=0, picks=[],
             degraded=True, degraded_reason="no symbol passed the screen",
-            stage_timings_ms=sw.timings,
+            stage_timings_ms=sw.timings, unranked=unranked,
         )
 
     # ---------------------------------------------------------- stage 2: algo ranking
@@ -431,9 +450,12 @@ async def run_cycle(
     if lead_lag.survived:
         log.info("lead-lag: %d links survived correction", lead_lag.survived)
 
-    corr = riskmod.correlation_matrix(returns)
-    kept = riskmod.diversify([c.symbol for c in ranked], corr)
-    ranked = [c for c in ranked if c.symbol in kept]
+    if not candidate_mode:
+        # Diversification suits a mixed list; on a list the user pinned to one sector it only
+        # deletes names the user asked for.
+        corr = riskmod.correlation_matrix(returns)
+        kept = riskmod.diversify([c.symbol for c in ranked], corr)
+        ranked = [c for c in ranked if c.symbol in kept]
     sw.lap("stage2_rank")
 
     # ---------------------------------------------------------- risk profiles
@@ -531,6 +553,7 @@ async def run_cycle(
     # ---------------------------------------------------------- stage 4: decision
     picks: list[Recommendation] = []
     sector_counts: dict[str, int] = {}
+    queue_by_symbol: dict[str, dict] = {}
 
     # Accuracy-weighted fusion uses measured weights when enough outcomes exist,
     # shrunk toward the prior below the minimum sample size (STAT-2/STAT-3).
@@ -558,7 +581,7 @@ async def run_cycle(
 
     # Critic pass on the leading candidates only (FR-312): it may demote, never promote.
     critiques: dict[str, object] = {}
-    for c, decision in scored[:5]:
+    for c, decision in ([] if candidate_mode else scored[:5]):
         if decision.veto_reason or decision.action is Action.AVOID:
             continue
         crit = await critique(
@@ -584,7 +607,7 @@ async def run_cycle(
     withheld: list[dict] = []
 
     for c, decision in scored:
-        if len(picks) >= settings.final_picks:
+        if not candidate_mode and len(picks) >= settings.final_picks:
             break
         sym = c.symbol
         sector = sectors[sym]
@@ -620,6 +643,20 @@ async def run_cycle(
             portfolio_halted=KILL_SWITCH.engaged,
         )
 
+        if candidate_mode:
+            rp_levels = {"entry": rp.entry, "stop_loss": rp.stop_loss, "target1": rp.target1,
+                         "suggested_qty": rp.suggested_qty}
+            queue_by_symbol[sym] = {
+                "symbol": sym, "name": name_of(sym), "sector": sector,
+                "probability": c.probability, "action": str(gate.action),
+                # Not computed is not zero: an insufficient-data name has no conviction.
+                "conviction": None if str(gate.action) == "INSUFFICIENT_DATA" else gate.conviction,
+                "reason": gate.reason, "blocked_by": gate.blocked_by, "levels": rp_levels,
+                # Rules that would have removed this name in the normal funnel; here they
+                # only annotate it.
+                "flags": list(screen_notes.get(sym, [])),
+            }
+
         if not gate.actionable:
             # A WATCH that cleared every gate is not blocked, it is simply not
             # yet a recommendation. Labelling it "blocked" would overstate the
@@ -631,7 +668,7 @@ async def run_cycle(
             })
             continue
 
-        if sector_counts.get(sector, 0) >= settings.max_per_sector:
+        if not candidate_mode and sector_counts.get(sector, 0) >= settings.max_per_sector:
             withheld.append({
                 "symbol": sym, "action": "WATCH",
                 "reason": f"sector cap: already holding {settings.max_per_sector} in {sector}",
@@ -678,6 +715,14 @@ async def run_cycle(
             )
         )
     sw.lap("stage4_decision")
+
+    ranked_queue: list[dict] = []
+    if candidate_mode:
+        for algo_rank, c in enumerate(ranked, start=1):          # the ranker's order, not conviction's
+            entry = queue_by_symbol.get(c.symbol)
+            if entry is not None:
+                entry["algo_rank"] = algo_rank
+                ranked_queue.append(entry)
 
     # ------------------------------------------------- stage 5: the book
     #
@@ -729,6 +774,7 @@ async def run_cycle(
         allocation=allocation.to_dict() if allocation else {},
         withheld=withheld,
         decision_audit=replay.build_audit(packs, fanout.verdicts),
+        ranked_queue=ranked_queue, unranked=unranked,
         kill_switch=KILL_SWITCH.to_dict(),
         degraded=degraded,
         degraded_reason=(
@@ -746,6 +792,10 @@ async def run_cycle(
             "fanout_ms": round(fanout.elapsed_ms, 1),
             "llm_enabled": settings.llm_enabled,
             "calendar": calendar,
+            "candidate_mode": (
+                {"limit": candidate_limit, "not_analysed": len(screened) - len(ranked),
+                 "unranked": len(unranked)} if candidate_mode else None
+            ),
             "data_unavailable": _unavailable_summary(data_unavailable, len(tradable_symbols)),
             "dossiers": {"used": dossier_used, "skipped": dossier_skipped},
             "rejected_by_screen": len(rejections),

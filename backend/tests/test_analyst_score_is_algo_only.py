@@ -94,7 +94,7 @@ def _direct(pack, payload):
         mod.get_llm = original
 
 
-def test_the_model_still_controls_stance_confidence_and_reasoning(monkeypatch):
+def test_the_model_still_controls_stance_and_reasoning_but_not_confidence(monkeypatch):
     """The fix must not turn the LLM path into the algo path wearing a
     disguise - judgement and prose are exactly what it should still supply."""
     pack = _pack(close_vs_ema200=3.0)
@@ -116,14 +116,17 @@ def test_the_model_still_controls_stance_confidence_and_reasoning(monkeypatch):
 
     verdict, report = _run(analysts.run_analyst("technical", pack))
 
-    assert verdict.confidence == pytest.approx(0.83)
+    # Confidence is a weight inside conviction, so it is the algorithm's number now
+    # (NEXT_FIXES F-2): the model's 0.83 is ignored.
+    assert verdict.confidence == analysts.algo_verdict("technical", pack).confidence
+    assert verdict.confidence != pytest.approx(0.83)
     assert verdict.stance == "bullish"
     assert verdict.risks == ["valuation is stretched"]
     assert verdict.source == "llm"
     assert not report.rejected
 
 
-def test_confidence_is_still_clamped_to_a_probability(monkeypatch):
+def test_an_out_of_range_model_confidence_is_ignored_not_clamped(monkeypatch):
     pack = _pack(close_vs_ema200=1.0)
     monkeypatch.setattr(
         analysts, "get_llm", lambda: _StubLLM({"confidence": 4.0})
@@ -131,7 +134,8 @@ def test_confidence_is_still_clamped_to_a_probability(monkeypatch):
 
     verdict, _ = _run(analysts.run_analyst("technical", pack))
 
-    assert verdict.confidence == 1.0
+    assert verdict.confidence == analysts.algo_verdict("technical", pack).confidence
+    assert 0.0 <= verdict.confidence <= 1.0
 
 
 def test_a_disabled_llm_returns_the_algo_verdict_unmodified():
