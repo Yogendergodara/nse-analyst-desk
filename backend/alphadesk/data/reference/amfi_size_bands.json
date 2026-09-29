@@ -1,0 +1,17 @@
+{
+  "_comment": "Two numbers and a date, not the list. See docs/COMPLIANCE.md before any commercial use.",
+  "list_period": "six months ended 30 June 2026",
+  "list_date": "2026-06-30",
+  "basis": "average of all exchanges, 6-month average total market capitalisation, Rs crore",
+  "rule": "SEBI circular SEBI/HO/IMD/DF3/CIR/P/2017/114 (6 Oct 2017): large = rank 1-100, mid = rank 101-250, small = rank 251 onwards, by average market capitalisation",
+  "large_rank": 100,
+  "mid_rank": 250,
+  "large_min_cr": 106346.15,
+  "mid_min_cr": 33664.21,
+  "large_min_company_rank": "100th company by AMFI's ranking",
+  "mid_min_company_rank": "250th company by AMFI's ranking",
+  "source": "AMFI, Categorisation of Large, Mid and Small Cap Stocks",
+  "source_url": "https://www.amfiindia.com/otherdata/categorisation-of-stocks",
+  "extracted_on": "2026-09-29",
+  "cross_check": "AMFI's own Categorization column changes from Large Cap to Mid Cap between ranks 100 and 101, and from Mid Cap to Small Cap between ranks 250 and 251; the cut-offs match published reports of about Rs 1,06,300 crore (large) and Rs 33,500 crore (mid)."
+}

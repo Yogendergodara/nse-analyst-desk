@@ -28,6 +28,7 @@ from alphadesk.services.filtered_top import (
     Candidate, Deps, FilteredTop, FilteredTopConfig, RankOutcome, VerdictCache, run_filtered_top,
 )
 from alphadesk.services import query_reader as qr
+from alphadesk.services.size_bands import AmfiSizeBands, default_cutoffs
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["picks"])
@@ -80,7 +81,8 @@ async def _build_deps(config: FilteredTopConfig) -> Deps:
     tags = state.get("company_tags")
     tag_index = tags.index() if tags is not None else {}
     tag_vocabulary = tags.vocabulary() if tags is not None else []
-    size_of = state.get("size_bands") or qr.SizeBands()
+    size_of = state.get("size_bands") or AmfiSizeBands(
+        default_cutoffs(), {s: m.get("market_cap") for s, m in fundamentals.items()})
     agent = _research_agent()
     store = state["store"]
 
@@ -120,8 +122,14 @@ async def _build_deps(config: FilteredTopConfig) -> Deps:
         except Exception as exc:               # recording is bookkeeping; the answer still goes out
             log.error("could not store %d research verdicts: %s", len(rows), exc)
 
+    def extras(reading) -> dict:
+        # Every answer that used a size band says which list it came from and how old it is.
+        if reading.filters.size and hasattr(size_of, "describe"):
+            return {"size_bands": size_of.describe()}
+        return {}
+
     return Deps(read=read, resolve=resolve, closest=closest, rank=rank, research=research,
-                cache=VERDICT_CACHE, save_verdicts=save)
+                cache=VERDICT_CACHE, save_verdicts=save, extras=extras)
 
 
 async def _finish(run: FilteredTop) -> None:

@@ -127,9 +127,13 @@ def test_with_research_unavailable_the_ranked_list_is_still_returned(client, hea
     assert "research unavailable" in out["label"].lower()
 
 
-def test_a_size_query_returns_labelled_closest_matches_not_an_empty_page(client, headers, monkeypatch):
-    """No AMFI ranking is available, so 'mid-tier' cannot be satisfied: the main list is
-    empty and says why, and the closest real matches are a separate labelled section."""
+def test_a_size_query_with_no_classification_returns_labelled_closest_matches(client, headers, monkeypatch):
+    """When the size bands are unavailable (no cut-offs, or an expired list), 'mid-tier' cannot be
+    satisfied: the main list is empty and says why, and the closest real matches are a separate
+    labelled section. (With the stored AMFI cut-offs, mid-tier works: test_size_bands.py.)"""
+    from alphadesk.services.query_reader import SizeBands
+
+    monkeypatch.setitem(app_module.STATE, "size_bands", SizeBands())
     agent = _agent(monkeypatch)
     out = _post(client, headers, "top 10 chemical mid-tier companies").json()
 

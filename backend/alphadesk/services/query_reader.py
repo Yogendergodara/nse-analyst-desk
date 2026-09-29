@@ -298,9 +298,11 @@ async def resolve_reading(
 
     if f.size and "size" not in drop:
         if not size_of.available:
+            why = getattr(size_of, "unavailable_reason", None) or (
+                "the AMFI ranking covers the whole listed market and no cut-offs are available here")
             return result([], "size", (
-                f"a {f.size}-cap filter needs a market-cap classification, and none is available "
-                "here (the AMFI ranking covers the whole listed market)"))
+                f"a {f.size}-cap filter needs a market-cap classification, and none is available: "
+                f"{why}"))
         before = len(rows)
         rows = [r for r in rows if size_of.band_of(r["symbol"]) == f.size]
         dropped["size"] = before - len(rows)

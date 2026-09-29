@@ -45,6 +45,7 @@ from alphadesk.config import settings
 from alphadesk.data.cache import get_bus, reset_bus
 from alphadesk.data.store import get_store, reset_store
 from alphadesk.data.company_tags import CompanyTags
+from alphadesk.services.size_bands import market_cap_in_crore
 from alphadesk.domain.constants import calendar_status, market_status
 from alphadesk.notify.dispatcher import (
     ChannelPref, Dispatcher, EmailChannel, InAppChannel, WebhookChannel, WebPushChannel,
@@ -589,6 +590,11 @@ async def _query_metrics(universe: list[dict]) -> dict[str, dict]:
                     entry["market_cap"] = float(current["market_cap"])
             except Exception:
                 pass
+
+        # One unit for every market cap the queries and size bands compare: Rs crore. Feeds differ
+        # (yfinance: rupees, the mock: crore) and an unconverted value is a 10^7 error.
+        if "market_cap" in entry:
+            entry["market_cap"] = market_cap_in_crore(adapter, entry["market_cap"])
 
         try:
             frame = await asyncio.to_thread(adapter.history, symbol, 180)

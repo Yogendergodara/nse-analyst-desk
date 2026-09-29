@@ -55,6 +55,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["alphadesk*"]
 
+[tool.setuptools.package-data]
+alphadesk = ["data/reference/*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

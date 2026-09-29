@@ -116,6 +116,9 @@ class Deps:
     research: Callable[[Candidate, Any], Awaitable[Verdict]]
     cache: VerdictCache
     save_verdicts: Callable[[list[dict]], Awaitable[None]] | None = None
+    # Extra top-level facts about how the reading was resolved (e.g. which size-band list was
+    # used and its date). Called with the reading; shown in the response as given.
+    extras: Callable[[Any], dict] | None = None
 
 
 class FilteredTop:
@@ -127,6 +130,7 @@ class FilteredTop:
         # Whose request this is. A result is a user's own query and the names they were shown;
         # set by the caller, and every read of it must check it.
         self.owner: str | None = None
+        self.extras: dict = {}
         self.status = "ok"
         self.eligible = 0
         self.queue: list[Candidate] = []
@@ -275,6 +279,7 @@ class FilteredTop:
     def to_dict(self) -> dict:
         rows = self.rows
         return {
+            **self.extras,
             "query": self.query,
             "request_id": self.request_id,
             "status": self.status,
@@ -328,6 +333,8 @@ async def run_filtered_top(
     config = config or FilteredTopConfig()
     reading = await deps.read(query)
     run = FilteredTop(query, reading, config, deps, clock)
+    if deps.extras is not None:
+        run.extras = deps.extras(reading)
 
     eligible = await deps.resolve(reading)
     if not eligible.symbols:

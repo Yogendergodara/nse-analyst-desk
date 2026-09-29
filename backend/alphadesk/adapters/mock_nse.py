@@ -36,6 +36,8 @@ SEED = 20260901
 
 
 class MockNSEAdapter:
+    # market_cap in the statements is already Rs crore. Declared, never guessed (size bands).
+    MARKET_CAP_INR_PER_UNIT = 1e7
     name = "mock"
 
     def __init__(self, size: int = 500, seed: int = SEED) -> None:

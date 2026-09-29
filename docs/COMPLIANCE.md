@@ -137,6 +137,25 @@ Indian law; Indian courts. If offered outside India, each additional jurisdictio
 
 ## L-9 ⚖️⚖️ Market data licensing — **the item most likely to invalidate the product**
 
+> **Recorded 2026-09-29: two current data uses are for personal, non-commercial use only and must
+> be replaced by licensed sources before ANY commercial launch, paid or free.**
+>
+> 1. **AMFI size bands.** `data/reference/amfi_size_bands.json` holds two numbers (the market cap
+>    of AMFI's 100th and 250th ranked companies) and the list date. AMFI's Terms of Use
+>    (https://www.amfiindia.com/terms-of-use; no effective date shown) grant a right to use the
+>    site "for your personal and non-commercial use only" and say "You shall not store
+>    electronically any significant portion of any part of the Site". The owner decided (2026-09-29)
+>    on personal, non-commercial use, storing only those two values and the date (never the list),
+>    with the list date shown in every answer that uses them. Before a commercial launch: obtain
+>    AMFI's written permission, or classify from a licensed source.
+> 2. **Yahoo Finance feed** (`adapters/yfinance_nse.py`): prices, fundamentals, news and company
+>    descriptions come from an unofficial, unlicensed scrape. Yahoo's terms do not grant
+>    commercial, redistribution or derived-data rights. This is the risk L-9 below describes, and
+>    it applies to the whole product, not only to this item.
+>
+> Neither is a licence problem *today* only if the product remains a personal tool. That is a
+> statement of the owner's intent, not legal advice. ⚖️
+
 Everything else on this page is solvable with documents. This one can stop the product outright, and it is cheap to check early and expensive to discover late.
 
 | Right | Question to the vendor | Consequence if absent |
