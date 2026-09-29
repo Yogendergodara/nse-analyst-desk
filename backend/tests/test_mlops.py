@@ -208,7 +208,9 @@ def test_feature_drift_is_reported_even_when_accuracy_holds():
 
 def test_too_few_samples_is_reported_rather_than_guessed():
     report = detect_drift([0.5] * 10, [True] * 10)
-    assert report.drifted
+    # The refusal is stated, but it is not drift: counting it as drift triggered
+    # retrains on 'not enough data to judge'.
+    assert report.insufficient and not report.drifted
     assert "below the" in report.reasons[0]
 
 
