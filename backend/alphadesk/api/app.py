@@ -16,7 +16,9 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -266,13 +268,29 @@ async def api_error_handler(request: Request, exc: ApiError):
 
 
 @app.exception_handler(HTTPException)
-async def http_error_handler(request: Request, exc: HTTPException):
+@app.exception_handler(StarletteHTTPException)     # unknown routes raise this base class
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
     """One envelope for every failure, however it was raised (section 11)."""
     codes = {401: "unauthenticated", 403: "forbidden", 404: "not_found",
              409: "conflict", 429: "rate_limited"}
     return error_response(
         exc.status_code, codes.get(exc.status_code, "error"), str(exc.detail),
         None, getattr(request.state, "correlation_id", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """FastAPI's default answers `{"detail": [...]}`, which bypasses the envelope and
+    hands a client (the frontend reads `error.message`) an array where it expects text.
+    Names every offending field so a caller can fix the request."""
+    fields = [
+        {"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()
+    ]
+    named = ", ".join(".".join(str(p) for p in f["loc"]) for f in fields)
+    return error_response(
+        422, "validation_error", f"invalid request: {named}", {"fields": fields},
+        getattr(request.state, "correlation_id", None),
     )
 
 adapter = get_adapter(settings.market_adapter, settings.universe_size)
@@ -725,7 +743,8 @@ async def clear_kill_switch(user: AdminUser) -> dict:
 
 
 @app.get("/api/system/traces")
-async def traces(user: CurrentUser, trace_id: str = "", limit: int = 20) -> dict:
+async def traces(user: CurrentUser, trace_id: str = "",
+                 limit: int = Query(20, ge=1, le=200)) -> dict:
     """O-1: where the time actually went, not just how much of it there was."""
     if trace_id:
         return {"trace_id": trace_id, "waterfall": tracer.waterfall(trace_id)}
@@ -741,12 +760,13 @@ async def get_picks() -> dict:
 
 
 @app.get("/api/universe")
-async def get_universe(limit: int = 100) -> list[dict]:
+async def get_universe(limit: int = Query(100, ge=1, le=1000)) -> list[dict]:
     return adapter.universe()[:limit]
 
 
 @app.get("/api/search")
-async def search_stocks(q: str = "", limit: int = 25, sector: str = "all") -> dict:
+async def search_stocks(q: str = "", limit: int = Query(25, ge=1, le=100),
+                        sector: str = "all") -> dict:
     """Find a stock by ticker, name, sector or initials.
 
     Public, like the rest of the market reference data: looking up a listed
@@ -765,13 +785,13 @@ async def search_stocks(q: str = "", limit: int = 25, sector: str = "all") -> di
 
 
 @app.get("/api/search/suggest")
-async def suggest_stocks(q: str = "", limit: int = 8) -> list[str]:
+async def suggest_stocks(q: str = "", limit: int = Query(8, ge=1, le=50)) -> list[str]:
     """Typeahead. Symbols only, kept small enough to fire on every keystroke."""
     return search_mod.suggest(adapter.universe(), q, limit=limit)
 
 
 @app.get("/api/stocks/{symbol}/related")
-async def related_stocks(symbol: str, limit: int = 6) -> dict:
+async def related_stocks(symbol: str, limit: int = Query(6, ge=1, le=50)) -> dict:
     """What else to look at, split by why it is related.
 
     Three kinds, reported separately because they mean different things: same
@@ -838,7 +858,10 @@ async def candles(symbol: str, days: int = 260) -> dict:
     # The real (yfinance) adapter makes an actual network call here - run off
     # the event loop thread, or one slow response blocks every other request
     # and every WebSocket tick this process is serving, not just this one.
-    df = await asyncio.to_thread(adapter.history, symbol, days)
+    try:
+        df = await asyncio.to_thread(adapter.history, symbol, days)
+    except KeyError:
+        raise HTTPException(404, f"unknown symbol {symbol}") from None
     if df.empty:
         raise HTTPException(404, f"no history for {symbol}")
     enriched = ind_mod.compute_all(df)
@@ -874,7 +897,10 @@ async def intraday_candles(symbol: str, interval: str = "5m", days: int = 5) -> 
     symbol = symbol.upper()
     if not hasattr(adapter, "intraday"):
         raise HTTPException(501, f"{adapter.name} adapter does not offer intraday bars")
-    df = await asyncio.to_thread(adapter.intraday, symbol, interval=interval, days=days)
+    try:
+        df = await asyncio.to_thread(adapter.intraday, symbol, interval=interval, days=days)
+    except KeyError:
+        raise HTTPException(404, f"unknown symbol {symbol}") from None
     if df.empty:
         raise HTTPException(404, f"no intraday history for {symbol}")
     return {
@@ -913,13 +939,16 @@ async def stock_detail(symbol: str) -> dict:
     # sequentially, each a blocking network call on the event loop thread -
     # the sum of all five latencies, stalling every other request meanwhile.
     # Concurrent and off-thread: real latency reduction, not just relocation.
-    df, ltp, fundamentals, news, status = await asyncio.gather(
-        asyncio.to_thread(adapter.history, symbol, 400),
-        asyncio.to_thread(adapter.last_price, symbol),
-        asyncio.to_thread(adapter.fundamentals, symbol),
-        asyncio.to_thread(adapter.news, symbol),
-        asyncio.to_thread(adapter.scrip_status, symbol),
-    )
+    try:
+        df, ltp, fundamentals, news, status = await asyncio.gather(
+            asyncio.to_thread(adapter.history, symbol, 400),
+            asyncio.to_thread(adapter.last_price, symbol),
+            asyncio.to_thread(adapter.fundamentals, symbol),
+            asyncio.to_thread(adapter.news, symbol),
+            asyncio.to_thread(adapter.scrip_status, symbol),
+        )
+    except KeyError:
+        raise HTTPException(404, f"unknown symbol {symbol}") from None
     if df.empty:
         raise HTTPException(404, f"unknown symbol {symbol}")
     enriched = ind_mod.compute_all(df)
@@ -1051,7 +1080,7 @@ async def apply_corporate_action(
 
 
 @app.get("/api/notifications")
-async def notifications(user: CurrentUser, limit: int = 50) -> dict:
+async def notifications(user: CurrentUser, limit: int = Query(50, ge=1, le=200)) -> dict:
     store = STATE["store"]
     items = await store.get_notifications(
         unread_only=True, limit=limit, user_id=user.id

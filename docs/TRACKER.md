@@ -63,7 +63,7 @@ exercises the path through that caller, not just the module.
 | D4 | JWT key rotation | MED | STALE | `KeyRing.rotate` | `test_auth.py:140` | Present |
 | D5 | CSRF | LOW | WONT-DO | | | Bearer-header auth, no cookies (grep-verified); CSRF does not apply. Revisit if cookies are ever introduced |
 | D6 | MFA | MED | TODO | | | Genuine gap; larger feature |
-| D7 | T-3 API status-code/error/pagination tests | MED | TODO | | | |
+| D7 | T-3 API status-code/error/pagination tests | MED | DONE-VERIFIED (found and fixed 3 defects) | `api/app.py`: `validation_error_handler`, Starlette-base handler, `Query(ge=,le=)` on 7 `limit` params, KeyError→404 on detail/candles/intraday | `test_api_errors.py` (20) | Found by probing the live app: unknown symbol on 3 endpoints was an unhandled **500**; 422s and unknown routes bypassed the error envelope (the frontend reads `error.message` and would have shown an array); `limit` accepted 0, negatives (a Postgres error) and 100000. `limit=0` on these endpoints now returns 422 instead of an empty 200 - a deliberate contract tightening. **Not done:** other unbounded params (`days`), and non-KeyError adapter failures still 500; idempotency and rate-limit responses are covered elsewhere, not re-tested here. |
 | D8 | T-5 load tests (5k symbols / 10k clients) | LOW | TODO | | | May be BLOCKED on infra; smallest slice only |
 | D9 | T-6 chaos tests (vendor/DB/Redis loss) | MED | TODO | | | |
 

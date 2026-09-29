@@ -487,7 +487,7 @@ The spec labels its API section "selected", and it is. Missing across the board:
 | T-10 | Postgres path untested | **Addressed on paper, not in practice** — `ci.yml` runs real Postgres+Redis services and asserts zero skips; on *this* build machine the 17 Postgres/Redis-dependent tests still skip, exactly as documented, because neither service is reachable here |
 | T-2, T-4, T-9 | Contract tests between services, WebSocket protocol tests, end-to-end browser tests | **Partially stale** — `test_api_contracts.py` and `test_ws_endpoint_live.py`/`test_ws_protocol` are real and substantial; not verified this pass whether they cover everything the original claim implies |
 
-**Genuinely still open**: T-3 (API status-code/error/pagination tests specifically), T-5 (load tests at 5k symbols/10k clients), T-6 (chaos tests — vendor outage, DB loss, Redis loss).
+**Genuinely still open**: ~~T-3~~ (**done 2026-09-29**, `test_api_errors.py`; it found an unhandled 500 on unknown symbols, validation errors outside the error envelope, and unbounded `limit` - all fixed), T-5 (load tests at 5k symbols/10k clients), T-6 (chaos tests — vendor outage, DB loss, Redis loss).
 
 ---
 
