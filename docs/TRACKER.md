@@ -132,7 +132,7 @@ H-series replaces G5.** G6 = H9.
 
 | ID | Item | Priority | Status | Caller/wiring proof | Test | Notes |
 |---|---|---|---|---|---|---|
-| H1 | Verify how `ranker.rank` orders candidates (QUERY_ROUTING §7.5); record the finding | HIGHEST | TODO | | | Decides whether profiles can change the order at all |
+| H1 | Verify how `ranker.rank` orders candidates (QUERY_ROUTING §7.5); record the finding | HIGHEST | DONE-VERIFIED | measured with `ranker.rank` on the mock universe (script not kept: 15 lines, in the finding) | none - a measurement, recorded in QUERY_ROUTING.md §7.5 | Final order vs technical score: Spearman **0.99** (n=33 chemicals, n=150 mixed); vs factor composite **0.67-0.73**; ML weight 0.0. A profile that reweights factor sleeves would not change today's order, so profile ordering (§5b) must replace it under a preset/size/tilt. Measured on MOCK data only - the real-data share may differ, though the formula's scales (technical ±4, composite ±0.5) are data-independent. |
 | H2 | Ranking words stripped; company-name match whole-word and full-name only (CHOLAFIN bug) | HIGH | TODO | | "startups to invest" never returns a name-substring match | replaces G3 |
 | H3 | Accept size-only / preset-only / tilt-only LLM readings (`query_reader.py:217`) | HIGH | TODO | | | replaces G4 |
 | H4 | `QueryPlan` + `Concept` + catalogue; port existing concepts | HIGH | TODO | | golden set v1 | |

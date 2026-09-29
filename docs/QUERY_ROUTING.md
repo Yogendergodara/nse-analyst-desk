@@ -1,0 +1,769 @@
+# Query routing — implementation reference
+
+| | |
+|---|---|
+| **Date** | 2026-09-29 |
+| **Status** | Design. Nothing in this file is implemented yet unless marked **EXISTS** |
+| **Supersedes** | `TRACKER.md` G4 and G5, which become the H-series tasks in §12 |
+| **Builds on** | `NEXT_FIXES.md` P-9 (read → rank → research with backfill), `CLAUDE.md` "The one rule that matters" |
+| **Read first** | `services/query_reader.py`, `services/filtered_top.py`, `api/filtered_routes.py`, `services/cycle.py` (candidate mode), `algo/factors.py` |
+
+---
+
+## 1. The problem this solves
+
+Users ask for anything:
+
+> top 10 startups to invest · top 10 mid tier companies · best dividend stocks ·
+> safe stocks for beginners · new age tech · low debt pharma · PSU banks for
+> the long term · momentum stocks this month
+
+Chemical was only one example. Today the query reader understands four
+things: sector, industry, size and horizon, plus a few financial limits. Measured
+on 2026-09-29 with the keyword path:
+
+| Query | Today |
+|---|---|
+| top 10 startups to invest | **1 wrong stock** (CHOLAFIN, because its name contains "Invest") |
+| top 10 mid tier companies | empty (no size bands) |
+| best dividend stocks | empty ("dividend can't be filtered") |
+| safe stocks for beginners | empty |
+| top 10 new age tech companies | empty ("new", "age" treated as name words) |
+| top 10 chemical companies | 33 ✅ |
+| low debt pharma | 19 ✅ |
+
+Different questions also need **different algorithms**. The best startup is
+not measured the way the best dividend stock is. Ranking every query with one
+composite score is why "top 10 dividend" would today be "top 10 momentum names
+that happen to pay a dividend".
+
+---
+
+## 2. Decision: who orchestrates?
+
+| Option | How it works | Verdict |
+|---|---|---|
+| **A. LLM orchestrator** | The model gets the algorithms as tools and decides which to call, in what order, with what parameters | **Rejected for the numeric path.** The same query can call different algorithms on different days, so the same stock ranks differently for no reason. It can't be replayed (A4), can't be golden-tested, is slow and costs a model call per step. And it is "the model orders the list" through a side door, which `CLAUDE.md` forbids |
+| **B. Deterministic only** | Keyword rules map words to algorithms | **Rejected alone.** It can't understand "companies that could be the next big thing" or Hinglish or typos. The keyword parser is exactly what produced CHOLAFIN |
+| **C. Hybrid (chosen)** | The **LLM reads** the query into a plan made of **catalogue concepts**. A **deterministic router** turns the plan into a fixed pipeline of registered algorithms. The **LLM researches** the ranked candidates with tools | Language understanding where a model is good; fixed, testable, replayable arithmetic where money is decided |
+
+**The rule in one line:** the LLM decides **what the user means**. The router
+decides **which algorithms run**. The algorithms decide **the numbers and the
+order**. The LLM then decides **in or out** for each candidate, with citations.
+
+The LLM **is** allowed to orchestrate tools in exactly one place: the research
+stage (§8.2). There it may call `web_search`, `fetch_document` and news, in
+any order, because its output is a cited verdict, not a number.
+
+---
+
+## 3. Architecture
+
+```
+user query
+   │
+   ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 1 · Intent reader (LLM, fallback: keyword parser)      │
+│  in:  query text + the concept catalogue (ids + examples)    │
+│  out: QueryPlan  (concept ids + parameters, NO tickers)      │
+│  validated against the catalogue; unknowns → plan.ignored    │
+└─────────────────────────────────────────────────────────────┘
+   │ QueryPlan
+   ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 2 · Router (deterministic)                             │
+│  resolve conflicts → pick ONE scoring profile → apply tilts  │
+│  → apply horizon → check data requirements → build Pipeline  │
+│  out: Pipeline + ExplainTrace + read_as text + plan_hash     │
+└─────────────────────────────────────────────────────────────┘
+   │ Pipeline
+   ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 3 · Pipeline execution (algorithms only)               │
+│  3a universe filters   (sector, industry, size, listing age) │
+│  3b eligibility        (profile-specific data rules)         │
+│  3c features           (only what the profile needs)         │
+│  3d scoring profile    (declared weights over features)      │
+│  3e ranking            (profile score, cross-sectional)      │
+│  3f gates + labels     (vetoes, readiness, action label)     │
+│  out: ranked queue with labels and flags                     │
+└─────────────────────────────────────────────────────────────┘
+   │ queue
+   ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 4 · Research with backfill (LLM + tools) — EXISTS (P-9)│
+│  per candidate: profile-specific research questions          │
+│  tools: web_search, fetch_document, news, filings            │
+│  → APPROVE / FLAG / REJECT (cited) → reject = next in queue  │
+└─────────────────────────────────────────────────────────────┘
+   │
+   ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 5 · Assemble — EXISTS (P-9), extended                  │
+│  rows in algo order · read_as · concepts applied / ignored   │
+│  · profile used · trace · closest matches · meta             │
+└─────────────────────────────────────────────────────────────┘
+   │
+   ▼
+STAGE 6 · Measure (later): IC per profile (BH-corrected), research effect
+```
+
+---
+
+## 4. Data contracts
+
+### 4.1 `QueryPlan`: the only thing Stage 1 may produce
+
+```python
+@dataclass(frozen=True)
+class ConceptUse:
+    id: str                         # must exist in CATALOGUE
+    params: dict[str, Any] = {}     # validated against the concept's param schema
+
+@dataclass(frozen=True)
+class QueryPlan:
+    text: str
+    concepts: tuple[ConceptUse, ...]      # sector, size, preset, tilt, horizon, constraint...
+    ignored: tuple[Ignored, ...]          # words/phrases the reader could not map, with why
+    alternatives: tuple["QueryPlan", ...] # at most 2 other readings, for "did you mean"
+    source: Literal["llm", "keywords"]
+```
+
+The LLM's JSON is parsed into this and **validated**. Any field that isn't a
+concept id or a declared param is dropped and reported in `ignored`
+(the existing `query_reader` pattern). **The plan never contains a symbol, a
+weight, a threshold the user didn't state, or an algorithm name.**
+
+User-stated numbers ("PE under 20", "under ₹500") come from the
+**deterministic** parser, never from the model. That is already the rule in
+`query_reader.py`.
+
+### 4.2 `Concept`: one catalogue entry
+
+```python
+@dataclass(frozen=True)
+class Concept:
+    id: str                          # "preset.dividend"
+    kind: Literal["filter", "preset", "tilt", "horizon", "constraint"]
+    triggers: tuple[str, ...]        # examples for the LLM prompt AND the keyword fallback
+    params: dict[str, ParamSpec]     # e.g. size.band ∈ {large, mid, small}
+    eligibility: tuple[RuleRef, ...] # registry ids of data rules (filters/presets)
+    profile: str | None              # scoring profile id (presets only)
+    tilt: dict[str, float] | None    # weight deltas (tilts only)
+    research_questions: tuple[str, ...]
+    requires: frozenset[str]         # data fields; missing → concept unavailable
+    min_history_bars: int | None     # overrides the 210-bar default when set
+    read_as: str                     # template: "dividend payers, yield ≥ {min_yield}%"
+    status: Literal["exists", "new", "blocked"]
+    blocked_reason: str | None
+```
+
+### 4.3 `Step`: one registered algorithm
+
+```python
+@dataclass(frozen=True)
+class Step:
+    id: str                          # "factor.quality"
+    stage: Literal["filter", "eligibility", "feature", "score", "gate"]
+    fn: Callable                     # the real function in algo/ or compute/
+    requires: frozenset[str]         # input fields
+    provides: frozenset[str]         # output fields
+    min_history_bars: int = 0
+    tier: int                        # 0 hygiene … 8 validation (see §6)
+```
+
+### 4.4 `Profile`: a declared scoring model
+
+```python
+@dataclass(frozen=True)
+class Profile:
+    id: str                              # "dividend"
+    weights: dict[str, float]            # feature id → weight, sums to 1
+    source: str                          # where the weights come from (paper, rule, prior)
+    order_by: Literal["profile_score"]   # see §7.5
+    features_required: frozenset[str]
+```
+
+Weights are **declared priors with a written source**, never fitted to the
+mock. Stage 6 (IC with Benjamini-Hochberg) decides later whether a profile
+earns its place. If a profile shows no or negative IC on real data, it is
+reported as such, not re-tuned until it looks good.
+
+### 4.5 `ExplainTrace`: returned with every answer
+
+```json
+{
+  "plan_hash": "sha256:…",
+  "read_as": "Dividend payers · Mid cap · long term",
+  "profile": "dividend",
+  "tilts": [],
+  "horizon": "long",
+  "steps": [
+    {"step": "filter.size", "in": 154, "out": 41},
+    {"step": "eligibility.dividend_history", "in": 41, "out": 17,
+     "removed": {"no dividend in last 3 years": 20, "dividend history unavailable": 4}},
+    {"step": "score.profile.dividend", "in": 17, "out": 17}
+  ],
+  "concepts_ignored": [{"text": "best", "why": "a ranking word, not a filter"}],
+  "concepts_unavailable": []
+}
+```
+
+`plan_hash` is stored with the result and joins the existing decision audit
+trail (A4), so a filtered answer can be replayed.
+
+---
+
+## 5. Concept catalogue
+
+Status: **EXISTS** = works today · **NEW** = to build · **BLOCKED** = needs data or a decision.
+
+### 5.1 Universe filters (`kind="filter"`)
+
+| id | Triggers (examples) | Rule | Data | Status |
+|---|---|---|---|---|
+| `filter.sector` | chemical, pharma, banks, IT, auto | universe `sector` ∈ values | universe | **EXISTS** |
+| `filter.industry` | specialty chemicals, agrochem, EV, defence | company tags ∩ values (tag needs a verbatim quote) | `company_tags` | **EXISTS**, tags not yet populated (G9) |
+| `filter.size` | large cap, mid tier, midcap, small companies | band of live market cap vs AMFI cut-offs (rank 100 / 250); **also selects that band's own profile and gates (§5.7.1)** | market cap + 2 stored cut-offs | **NEW** (G6) |
+| `filter.listing_age` | startup, new age, recently listed, IPO, new listing | listed within `years` (default 5) | **listing date** | **BLOCKED** until a real source is confirmed (§9) |
+| `filter.ownership` | PSU, government, MNC | company tags `psu` / `mnc_subsidiary` with quote | `company_tags` | **NEW** (tagging) |
+| `filter.index` | Nifty 50, Sensex stocks | point-in-time index membership | constituent history | **BLOCKED** (D-10) |
+| `filter.price` | under ₹500, below 100 rupees | last price ≤ user's number | price | **NEW**, trivial |
+
+### 5.2 Numeric constraints (`kind="constraint"`), all **EXISTS** in `services/themes.py`
+
+debt/equity, P/E (absolute and vs sector), ROCE, revenue growth, market cap in
+₹, 6-month return. The user states the number, or a direction ("low debt" =
+lowest tercile within the filtered set; that rule already exists).
+
+### 5.3 Presets (`kind="preset"`): each is its own eligibility + scoring profile
+
+At most **one** preset per plan (§7.2).
+
+#### `preset.beginner` · triggers: beginner, safe, starter, first time, low risk
+- **Eligibility:**
+  - size ∈ {large, mid}, or large/mid tags if `filter.size` is unavailable, with a label
+  - GARCH volatility forecast below the filtered-set median (`advanced.fit_garch`, `risk.forecast_volatility`)
+  - Amihud illiquidity percentile ≤ 50 (`signals.amihud_illiquidity`, `illiquidity_percentile`)
+  - no forensic veto (`factors.forensic_vetoes`)
+  - Altman Z not in the distress zone (`forensics.altman_z_score`)
+  - not under surveillance or in a circuit band (`ScripStatus.blocked`)
+  - Kalman beta ≤ 1.2 (`views.kalman_beta`)
+- **Profile `beginner`:** quality 0.40 · low_vol 0.35 · value 0.15 · momentum 0.10
+- **Research asks:** anything a first-time investor would regret not knowing (governance, pledges, pending litigation, cyclicality)
+- **Read as:** "Beginner-safe: large/mid cap, below-median volatility, liquid, clean books"
+- **Status:** NEW. Every input already exists
+
+#### `preset.dividend` · triggers: dividend, income, yield, passive income
+- **Eligibility:** paid a dividend in each of the last 3 financial years. **Unknown history is `None` and excluded as "dividend history unavailable". It is never treated as "pays nothing".** A confirmed zero is a real 0
+- **New features (`algo/dividend.py`):**
+  - `trailing_yield` = dividends in the trailing 12 months ÷ price
+  - `payout_ratio` = DPS ÷ EPS
+  - `fcf_coverage` = FCF ÷ dividends paid
+  - `consistency` = years paid out of the last 5
+  - `dps_growth_3y`
+- **Profile `dividend`:** trailing_yield 0.35 · fcf_coverage 0.25 · consistency 0.20 · dps_growth_3y 0.10 · quality 0.10
+- **Flags:** payout ratio above 100% ("paying more than it earns"), yield in the top 2% of the set ("yield trap?")
+- **Research asks:** is the dividend at risk of a cut; is there a one-off special dividend inflating the yield
+- **Data:** dividend history from the adapter. **Verify** that yfinance returns it for NSE names; if not, BLOCKED
+- **Status:** NEW
+
+#### `preset.startup` · triggers: startup, new age, new-age tech, next big thing, IPO stocks
+- **Eligibility:** `filter.listing_age` (≤ 5 years) + at least 60 sessions of history. **This concept overrides the 210-bar minimum** (`services/cycle.py:176`), otherwise every recent listing is dropped before ranking
+- **Short-history indicators:** the default `compute_all` needs about 200 bars (EMA200). The startup path uses a short-history set (EMA20/50, RSI, ATR, realised vol, return since listing). EMA200 is `None`, never back-filled
+- **New features (`algo/new_listing.py`):**
+  - `rev_growth_yoy`, `rev_cagr_since_listing`
+  - `gross_margin_trend` (slope over available quarters)
+  - `cash_runway_quarters` = cash ÷ quarterly operating burn (`None` if profitable: "not burning")
+  - `dilution` = % change in share count since listing
+  - `return_since_listing`
+  - `lockin_expiry_near` (flag, if the IPO date and lock-in rule are known)
+- **Profile `startup`:** rev_growth 0.35 · gross_margin_trend 0.20 · cash_runway 0.20 · momentum_since_listing 0.15 · (−)dilution 0.10
+- **Not used:** P/E and ROCE, which are meaningless when losses are normal
+- **Research asks:** path to profitability, cash needs, promoter or VC selling after lock-in, competitive moat
+- **Read as:** "Recently listed (last 5 years), ranked for growth and cash runway"
+- **Status:** BLOCKED on the listing-date source, then NEW. The largest item in this file
+
+#### `preset.turnaround` (advanced) · triggers: turnaround, recovery, comeback
+- **Eligibility:** Piotroski F-score up ≥ 2 year on year, or Altman Z moving out of distress
+- **Profile:** piotroski_delta 0.35 · z_delta 0.25 · CUSUM upward break 0.20 (`signals.cusum_break`) · momentum 0.20
+- **Status:** NEW, after the four above
+
+### 5.4 Tilts (`kind="tilt"`): change the weights, not who is eligible
+
+The base is `factors.WEIGHTS` (**EXISTS**: momentum 0.35, quality 0.15,
+value 0.15, low_vol 0.15, growth 0.20).
+
+| id | Triggers | Profile weights | Extra features |
+|---|---|---|---|
+| `tilt.growth` | growth, fast growing, high growth | growth 0.50 · momentum 0.20 · quality 0.20 · value 0.10 | — |
+| `tilt.value` | value, cheap, undervalued | value 0.50 · quality 0.30 · momentum 0.20 | Piotroski < 4 is a flag: "possible value trap" |
+| `tilt.momentum` | momentum, trending, strong stocks, breakout | momentum 0.60 · quality 0.20 · low_vol 0.20 | ADX, `sector_relative_strength`, `factor_momentum` |
+| `tilt.quality` | quality, strong business, compounders | quality 0.60 · low_vol 0.20 · value 0.20 | gross profitability, accruals, Piotroski |
+| `tilt.defensive` | defensive, stable, low volatility | low_vol 0.60 · quality 0.30 · value 0.10 | GARCH, max drawdown |
+| `tilt.contrarian` (advanced) | oversold, beaten down, mean reversion | uses `hurst_band` (mean-reverting only, corrected bands), `mean_reversion_half_life`, RSI | swing horizon only |
+| `tilt.breakout` (advanced) | breakout, near highs | `patterns.support_resistance`, ADX > 22, volume ratio | swing horizon only |
+
+Two tilts combine by averaging their weight vectors ("growth at a reasonable
+price" = growth + value). A maximum of two are allowed; a third is reported in
+`ignored`.
+
+### 5.5 Horizons (`kind="horizon"`)
+
+| id | Triggers | Effect |
+|---|---|---|
+| `horizon.swing` | default, short term, weeks | the current funnel; momentum multiplier 1.0 |
+| `horizon.positional` | 1–3 months, medium term | momentum × 0.8, quality × 1.2 |
+| `horizon.long` | long term, years, SIP, retirement | momentum × 0.5, quality × 1.5, value × 1.3, forensic weight up; technical tilts disallowed |
+| `horizon.intraday` | today, intraday, scalping | **refused:** "daily data only; intraday is not supported", with no fallback ranking |
+
+Multipliers are applied to the profile weights, then re-normalised.
+
+### 5.6 Things that are never concepts
+
+| The user says | Handling |
+|---|---|
+| best, top, good, strong (alone), invest, stocks, companies, shares | ranking words, stripped. **Never a name filter** (fixes CHOLAFIN) |
+| a real company name ("Tata Chemicals") | whole-word match on a company's full name (≥ 2 words, or an exact ticker). That is the only name matching |
+| penny stocks | `ignored`: "not supported by policy: very illiquid, manipulation risk" |
+| ESG, halal, green | `ignored`: "no data source for this" (until one exists) |
+| "stocks that will double", "guaranteed" | `ignored`: "no measurable definition"; normal ranking shown in closest matches |
+
+### 5.7 Every concept has its own algorithm stack, basic and advanced
+
+Startup is not the only concept with its own algorithm. **Every** concept that
+can be primary (a preset, a size band, a sector) has its own stack:
+
+- **Basic:** transparent ratios and rules a user can check by hand.
+- **Advanced:** the statistical, forensic and ML algorithms from §6.
+- **Profile:** declared weights over the sleeves.
+- **Gates:** safety rules specific to that group.
+
+Weights are **declared priors**. The paper cited shows the *emphasis*
+(for example, quality matters more in small caps). It does not supply the
+numbers. Stage 6 measures whether each profile works.
+
+#### 5.7.1 Size bands: their own profiles, not just a filter
+
+When a size band is the primary concept (no preset), its profile ranks the
+list. "Top 10 mid tier" is ranked the way mid caps should be judged, not with
+the one-size default.
+
+| | **Large cap** (`size.large`) | **Mid cap** (`size.mid`) | **Small cap** (`size.small`) |
+|---|---|---|---|
+| **What matters** | Quality, valuation discipline, trend | Growth runway **with** quality; liquidity starts to matter | Avoiding junk first; growth second (Asness et al. 2018, *Size Matters, If You Control Your Junk*) |
+| **Basic** | ROCE, P/E vs sector, debt/equity, 6/12-month return, dividend yield | 3-year revenue growth, ROCE, debt/equity, P/E vs sector, 6/12-month return, promoter pledge | revenue growth, ROCE, debt/equity, interest coverage, promoter pledge, 6-month return |
+| **Advanced** | gross profitability (Novy-Marx 2013), Piotroski F, `kalman_beta`, GARCH volatility, `sector_relative_strength`, SUE / earnings drift, HMM regime weights | gross profitability, Piotroski F, accruals ratio, Beneish veto, GARCH volatility, `sector_relative_strength`, SUE / drift, `factor_momentum`, `amihud_illiquidity` | Beneish M, Altman Z, accruals ratio, Piotroski F, `amihud_illiquidity`, `cusum_break` / `downside_break`, `idiosyncratic_volatility`, GARCH |
+| **Profile weights** | quality 0.30 · momentum 0.25 · value 0.20 · low_vol 0.15 · growth 0.10 | growth 0.30 · quality 0.30 · momentum 0.20 · value 0.10 · low_vol 0.10 | quality 0.40 · growth 0.25 · value 0.15 · momentum 0.15 · low_vol 0.05 |
+| **Extra gates** | none beyond the always-on gates | Amihud illiquidity percentile ≤ 70 | Amihud percentile ≤ 50; Beneish **and** Altman must both be measurable (unmeasured = "insufficient data" row, not a pass); promoter pledge > 25% = AVOID with the reason |
+| **Research asks** | competitive position, capital allocation | can growth continue; governance; promoter pledges | promoter background, related-party dealings, auditor changes, liquidity of the stock |
+
+#### 5.7.2 Sectors: the same sleeve, different metrics
+
+Some metrics are **wrong** for some sectors, not merely weak:
+- debt/equity and ROCE are meaningless for a bank, because debt is its raw
+  material;
+- P/E misleads at the top of a commodity cycle, because earnings peak exactly
+  when the stock is most expensive.
+
+So a sector changes **which metric fills each sleeve**. The weights still come
+from the primary profile.
+
+| Sector group | Value sleeve | Quality sleeve | Growth sleeve | Excluded metrics | Advanced / research-only |
+|---|---|---|---|---|---|
+| **Banks, NBFCs, insurance** | P/B vs sector | ROE, ROA | loan / AUM growth, if available | debt/equity, ROCE, gross profitability | NIM, GNPA/NNPA, CASA, credit cost: **verify availability**; if unavailable, research questions only, never a score |
+| **IT / services** | P/E vs sector, EV/EBIT | EBIT margin level and stability (std over 8 quarters), FCF ÷ PAT | revenue growth, constant-currency if available | — | deal wins, attrition (research) |
+| **Pharma / healthcare** | P/E vs sector | gross margin, ROCE, R&D ÷ sales if available | revenue growth | — | USFDA observations, warning letters (research) |
+| **Cyclicals** (metals, commodity chemicals, cement, auto) | EV/EBITDA vs its **own 5-year median** (not P/E) | margin vs its own cycle average, interest coverage | volume growth, if available | raw P/E | capacity utilisation, input-cost trend (research) |
+| **Specialty chemicals** | P/E vs sector | ROCE, gross profitability, asset turnover | revenue growth | — | customer concentration, capex cycle (research) |
+| **Utilities, infra, power** | dividend yield, P/B | interest coverage, debt ÷ EBITDA | capacity addition, if available | — | regulatory changes (research) |
+| **FMCG / consumer staples** | P/E vs its **own 5-year median** (staples trade at a permanent premium, so vs sector is the wrong comparison) | ROCE, gross margin stability, FCF ÷ PAT | volume growth, if available, else revenue growth | — | rural demand, input costs, distribution reach (research) |
+| **Consumer durables / discretionary** | P/E vs sector | ROCE, inventory turnover, working-capital days | revenue growth | — | demand cycle, same-store sales for retail (research) |
+| **Capital goods / industrials / defence** | P/E vs sector | ROCE, working-capital days, operating cash ÷ EBITDA | revenue growth | — | order book ÷ sales, order inflow (research: rarely in vendor data) |
+| **Energy (oil & gas)** | EV/EBITDA vs own 5-year median (cyclical) | net debt ÷ EBITDA, interest coverage | — | raw P/E | refining / marketing margins, government pricing (research) |
+| **Telecom** | EV/EBITDA | net debt ÷ EBITDA, FCF | revenue growth | P/E (depreciation-heavy, often loss-making) | ARPU, subscriber adds, spectrum dues (research) |
+| **Realty** | P/B | net debt ÷ equity, operating cash flow | revenue growth (lumpy, so a 3-year average) | P/E (revenue recognition is lumpy) | pre-sales / bookings, land bank (research) |
+| **Everything else** | the default sleeves (`algo/factors.compute`) | | | | |
+
+**Every sector in the universe is mapped** (`adapters/universe.py::_CORE`, 154
+names, checked 2026-09-29):
+
+| Universe sector | Group |
+|---|---|
+| Banking | Banks, NBFCs, insurance |
+| Financials | Banks, NBFCs, insurance (NBFC / insurer). **Holding companies** in it: tag `holding_co` → operating metrics dropped, research asks about the discount to NAV |
+| IT | IT / services |
+| Pharma | Pharma / healthcare |
+| Chemicals | Specialty chemicals, unless tagged `commodity_chemicals` → Cyclicals |
+| Metals | Cyclicals |
+| Auto | Cyclicals (volumes follow the cycle) |
+| Energy | Energy (oil & gas) |
+| Power | Utilities, infra, power |
+| Infra | Utilities, infra, power; cement names tagged `cement` → Cyclicals |
+| FMCG | FMCG / consumer staples |
+| Consumer Durables | Consumer durables / discretionary |
+| Capital Goods | Capital goods / industrials / defence |
+| Telecom | Telecom (3 names: always "ranked within 3", never a Top 10) |
+| Realty | Realty |
+
+A new sector added to the universe without a mapping falls back to the default
+sleeves, and a test fails until someone maps it deliberately (the same pattern
+as `PUBLIC_ROUTES`).
+
+Each sector mapping is a dict in `algo/profiles.py`
+(`SECTOR_SLEEVES[group][sleeve] = [feature ids]`). The universe `sector` maps
+to a group through a fixed table. A sector with no mapping uses the default and
+says so in the trace.
+
+#### 5.7.3 How the profile is chosen (precedence)
+
+```
+weights  = preset profile        if a preset is present
+         else size profile       if a size band is present
+         else default            (factors.WEIGHTS)
+weights  = blend(weights, tilts) (max 2 tilts, §5.4)
+weights  = apply_horizon(weights, horizon)   (§5.5)
+sleeves  = SECTOR_SLEEVES[group] for each symbol's own sector (§5.7.2)
+gates    = always-on ∪ preset gates ∪ size gates
+```
+
+Example: "long-term mid-cap chemical growth stocks" uses the `size.mid`
+weights, blended with `tilt.growth`, adjusted by `horizon.long`. Each stock's
+sleeves are filled with the specialty- or commodity-chemical metrics, and the
+mid-cap gates apply.
+
+---
+
+## 5b. Scoring mechanics: exact, the same for every profile
+
+Precision comes from doing the same arithmetic the same way every time. This
+is how one profile score is computed. It lives in `algo/profiles.py::score`.
+
+1. **Point in time.** Every feature uses only data available at the run's
+   `as_of`. The backtest applies the same rule. The existing look-ahead tests
+   extend to every new feature.
+2. **Missing is `None`.** A feature that couldn't be measured is `None`, never
+   0 and never imputed at ranking time. (Training imputation, A10, is a
+   separate path.)
+3. **Coverage rule per request.** A feature is used only if it's measured for
+   at least **70%** of the eligible set. Otherwise it's dropped for this
+   request, its weight is redistributed proportionally within its sleeve, and
+   the trace says so: "dividend growth dropped: measured for 9 of 17".
+4. **Winsorise, then standardise, within the eligible set.**
+   - **At least 20 names:** clip at the 2.5th and 97.5th percentiles, then
+     z-score.
+   - **15–19 names:** use percentile ranks instead of z-scores, which are
+     robust at small n.
+   - **Several sectors:** when the set spans at least 2 sectors with at least 5
+     names each, standardise **within sector** (sector-neutral, as
+     `factors.compute` already does). Otherwise standardise across the whole set.
+5. **Direction.** Each feature declares `higher_is_better`, and the router
+   flips the sign where needed. Never infer direction from data.
+6. **Sleeve score** = weighted mean of its available features' standardised
+   values. Weights within a sleeve are declared in `algo/profiles.py`.
+7. **Profile score** = Σ (sleeve weight × sleeve score) over the sleeves
+   available for that symbol, ÷ Σ available sleeve weights.
+   - **Under 60% of the profile's weight available:** the symbol is not ranked.
+     Its row shows "insufficient data: scored on 2 of 5 sleeves".
+   - **Otherwise:** it's ranked, with a flag "scored on 4 of 5 sleeves".
+8. **Regime.** The existing regime weighting (`regime_hmm.regime_weights`,
+   rule vote) multiplies sleeve weights exactly as it does today, and is shown
+   in the trace.
+9. **Ordering.** Sort by profile score descending. Ties are broken by lower
+   Amihud illiquidity, then by symbol ascending, so the order is fully
+   deterministic.
+10. **Gates after scoring.** A vetoed stock keeps its rank position and shows
+    AVOID with the reason (P-9). Gates never re-order the list.
+11. **Precision.** Compute in float64 and round only for display (1 decimal).
+    Store the unrounded score.
+12. **Accuracy is measured, not assumed.**
+    - **IC:** each profile's Spearman IC at its own horizon, BH-corrected
+      across **all profiles × horizons together** (`algo/ic.py`).
+    - **Inverted profiles:** a negative IC is reported as "inverted", which is
+      the louder finding.
+    - **Quintile check:** the quintile spread (`ic.quantile_spread`) confirms
+      the IC isn't driven by one extreme name.
+
+**Constants to put in `algo/profiles.py` with a comment each:**
+`COVERAGE_MIN = 0.70`, `WINSOR = (0.025, 0.975)`, `Z_MIN_N = 20`,
+`RANK_MIN_N = 15`, `SLEEVE_WEIGHT_MIN = 0.60`, `SECTOR_NEUTRAL_MIN = (2, 5)`.
+These are **policy bounds, not fitted values**. Changing one needs a written
+reason, never "the mock looked better".
+
+---
+
+## 6. Algorithm registry: every existing algorithm, basic to advanced
+
+All of these **EXIST** (inventory 2026-09-29). The router may only use a
+registered `Step`. Adding an algorithm means registering it, with a test.
+
+| Tier | Layer | Algorithms (module) | Used by |
+|---|---|---|---|
+| 0 | **Data hygiene** | corporate-action adjustment (`data/corporate_actions.adjusted_history`), tick gate (`data/ingest_quality`), readiness + staleness (`publication.assess_readiness`), trading calendar (`domain/constants`) | every pipeline, always on |
+| 1 | **Indicators** | `ema`, `rsi`, `macd`, `atr`, `adx`, `bollinger`, `vwap`, `realised_vol` (`compute/indicators`) | all profiles; short-history subset for startup |
+| 2 | **Patterns + regime** | `find_pivots`, `support_resistance`, `patterns.detect`; `regime.classify`; HMM `regime_hmm.fit_cached`, `regime_weights` | breakout tilt; regime weighting of every profile |
+| 3 | **Factors** | five sector-neutral sleeves + `gross_profitability` (`algo/factors.compute`) | base of every profile |
+| 4 | **Forensics** | `piotroski_f_score`, `altman_z_score`, `beneish_m_score`, `accruals_ratio`, `standardised_unexpected_earnings`, `earnings_drift_signal` (`algo/forensics`) | vetoes (all), quality, value-trap flag, turnaround, beginner |
+| 5 | **Statistical signals** | `amihud_illiquidity`, `hurst_exponent`/`hurst_band`, `mean_reversion_half_life`, `cusum_break`, `downside_break`, `factor_momentum`, `sector_relative_strength` (`algo/signals`); `leadlag.build_network` | liquidity (beginner), contrarian, momentum, turnaround |
+| 6 | **ML ranking** | logistic ranker + isotonic calibration (`algo/ranker`), GBDT (`algo/gbdt`), LTR metrics `ndcg`/`precision_at_k` (`algo/ltr`) | default profile ordering (§7.5); evaluation |
+| 7 | **Risk + portfolio** | GARCH (`advanced.fit_garch`), `forecast_volatility`, `historical_var`, `parametric_var`, `max_drawdown`, `size_position`, `correlation_matrix`, `diversify`, `gap_risk_haircut`; HRP (`portfolio.hrp_weights`), Black-Litterman, `kalman_beta`, `idiosyncratic_volatility` (`algo/views`) | defensive, beginner, levels and sizing on every row |
+| 8 | **Validation** | `information_coefficient`, `benjamini_hochberg`, `ic_decay`, `quantile_spread` (`algo/ic`); `purged_walk_forward` (`algo/training`); `population_stability_index`, `detect_drift` (`algo/mlops`); `expected_calibration_error` | Stage 6: does each profile predict anything |
+
+**New algorithms this design adds (all deterministic):**
+
+| Module | Functions | For |
+|---|---|---|
+| `algo/dividend.py` | `trailing_yield`, `payout_ratio`, `fcf_coverage`, `dividend_consistency`, `dps_growth` | `preset.dividend` |
+| `algo/new_listing.py` | `revenue_cagr`, `gross_margin_trend`, `cash_runway_quarters`, `dilution`, `return_since_listing` | `preset.startup` |
+| `compute/indicators.py` | `short_history_indicator_set` (no EMA200; `None`, not back-filled) | `preset.startup` |
+| `algo/profiles.py` | `PROFILES`, `score(profile, features)`, `blend(tilts)`, `apply_horizon` | the router |
+| `algo/forensics.py` | `piotroski_delta`, `altman_delta` | `preset.turnaround` |
+
+---
+
+## 7. The router: deterministic rules
+
+`services/query_router.py::route(plan: QueryPlan, data: DataAvailability) -> Pipeline`.
+A pure function: same plan + same data availability → same pipeline, byte for
+byte.
+
+### 7.1 Order of operations
+1. **Validate:** drop unknown concept ids and invalid params → `ignored`.
+2. **Refusals first:** `horizon.intraday` → return a refusal pipeline.
+3. **Data check:** for each concept, `concept.requires ⊆ data.available`. If
+   not, the concept is `unavailable`, with the reason (e.g. "size needs
+   market-cap cut-offs"). A filter that is unavailable empties the main list
+   and closest matches relaxes it; that behaviour **EXISTS**.
+4. **Filters:** AND of every filter and constraint.
+5. **Preset:** at most one (§7.2). It supplies extra eligibility rules and the
+   profile.
+6. **Profile:** preset profile, else `default` (`factors.WEIGHTS`); then
+   tilts (§5.4), then horizon multipliers (§5.5), then re-normalise.
+7. **Eligibility:** the default data rules (history, tradable, not suspended),
+   with `min_history_bars` from the preset if it sets one.
+8. **Minimum set size:** fewer than 15 eligible → "ranked within N" label,
+   never "Top 10". This **EXISTS**.
+9. **Gates:** always on, not removable by any concept: forensic veto,
+   surveillance/circuit, readiness, kill switch.
+10. **Research questions** = union of the concepts' questions.
+11. **Trace + `read_as` + `plan_hash`.**
+
+### 7.2 Conflicts
+
+| Conflict | Rule | Shown as |
+|---|---|---|
+| two presets ("safe dividend") | the first-named is primary; the second's **eligibility** still applies, its profile doesn't | "Beginner-safe · dividend payers" |
+| preset vs explicit filter ("beginner small cap") | the explicit filter wins for size; every **safety** rule of the preset stays | "Beginner-safe (small cap by your request; size rule overridden)" |
+| filters that jointly empty the set ("startup beginner") | no special case: AND, then closest matches relaxes one concept at a time (**EXISTS**) | "No recent listing passes the beginner-safety rules. Closest: …" |
+| more than 2 tilts | first two by position in the text | the third in `ignored` |
+| technical tilt + long horizon | tilt dropped | `ignored`: "breakout is a short-term signal" |
+
+### 7.3 Data availability
+
+`DataAvailability` is computed once per request from the stored run and the
+adapter's capabilities, for example `{"market_cap", "dividends", "listing_date": False, …}`.
+The router never assumes a field exists.
+
+### 7.4 Determinism guarantee
+
+`plan_hash = sha256(canonical_json(plan))`, `pipeline_hash =
+sha256(canonical_json(pipeline))`. Both are stored. The golden tests (§11)
+assert the pipeline for each golden plan.
+
+### 7.5 What orders the list (verify before building)
+
+Today candidate mode orders by the **ranker's probability** (`algo/ranker`,
+trained on the default target). A profile that changes factor weights would
+**not** change that order.
+
+- **Rule:** under a preset or tilt, order by the **profile score**. Show the
+  ranker probability as a column, not as the order.
+- **Under `default`,** keep today's ranker order.
+- **Verify first:** read `ranker.rank` to confirm how the factor composite and
+  the ML probability combine, and write the finding here before implementing.
+
+**Finding (H1, measured 2026-09-29, mock data, ML weight 0.0):**
+
+`ranker.rank` computes `blended = 0.65 * technical_score + 0.35 * (factor_composite * 1.5)`
+(± a regime adjustment), calibrates it, and blends in the ML probability only at the model's
+stage weight (0.0 until a model is promoted past shadow). The composite uses the fixed default
+`factors.WEIGHTS`.
+
+| Set | n | Spearman(final order, technical score) | Spearman(final order, factor composite) | technical range | composite range |
+|---|---|---|---|---|---|
+| Chemicals | 33 | **0.989** | 0.670 | -4.55 … 6.08 | -0.93 … 0.80 |
+| 150 mixed | 150 | **0.994** | 0.728 | -4.55 … 6.68 | -1.15 … 1.07 |
+
+**Consequence:** today's order is, to a first approximation, the technical trend score. The
+composite's contribution is bounded by roughly +/-0.5 against a technical spread of about +/-4,
+and its 0.67-0.73 correlation with the order is largely the momentum sleeve agreeing with the
+technical score. So a profile that reweights the factor sleeves (dividend, beginner, mid cap,
+growth...) would change **almost nothing** if it were fed through `rank` as it stands. §7.5's rule
+stands and is now evidence-backed: **under a preset, size profile or tilt, the list is ordered by
+the profile score (§5b), and the ranker probability is shown as a column only.** Under `default`,
+today's order is kept, and the technical dominance is documented rather than hidden.
+
+---
+
+## 8. Where the LLM is used
+
+### 8.1 Stage 1: intent reader (**EXISTS**, extended)
+- **Prompt:** the catalogue's `id`, `kind`, `triggers` and param schemas, plus
+  the sector and tag vocabularies. The instruction: "return a QueryPlan; use
+  only these ids; never name companies or tickers; put anything you can't map
+  in `ignored`".
+- **Accept any valid plan**, including size-only or preset-only ones. Today a
+  reading without a sector is thrown away (`query_reader.py:217`, task H3).
+- **Ambiguity:** the model may return up to two `alternatives`. The UI shows
+  "Read as: startups · did you mean: small caps?". The model's confidence is
+  **not** used for anything.
+- **Fallback:** the keyword parser uses the same `triggers` lists, so both
+  paths share one vocabulary.
+- **Hinglish, typos ("mid tire"):** the LLM handles these. Also add common
+  misspellings to `triggers` for the fallback.
+
+### 8.2 Stage 4: research (**EXISTS**, extended)
+- **Agentic tool use is allowed here:** `web_search`, `fetch_document` (SSRF
+  guard on), news, and filings when available. Keep a maximum of tool calls per
+  candidate (setting `research_max_tool_calls`, proposed 6).
+- **Questions come from the plan** (§5.3). For example, a dividend candidate
+  is asked about dividend-cut risk.
+- **Output** is the existing cited APPROVE / FLAG / REJECT.
+- **A reject can also be "doesn't match the request"** ("this is a holding
+  company, not a chemical maker"), with a citation.
+
+### 8.3 Offline: company tagging (**EXISTS**, not yet run)
+Industry, PSU and MNC tags from each company's own description, with a verbatim
+quote. Run once, stored, and re-run when the universe changes.
+
+### 8.4 The LLM never
+Picks an algorithm, sets a weight, invents a threshold, names a ticker,
+produces a score, or changes the order.
+
+---
+
+## 9. Data sources to confirm
+
+| Need | Candidate source | Check | If it fails |
+|---|---|---|---|
+| Size cut-offs | AMFI half-yearly list (rank 100 / 250 values only) | personal-use decision recorded (G6) | size stays unavailable |
+| Dividend history | yfinance `Ticker.dividends` | returns NSE history for 10 known payers and 10 known non-payers | `preset.dividend` BLOCKED |
+| Listing date | yfinance `firstTradeDate…` field; NSE equity list `DATE OF LISTING` | the field is present **and correct** for 10 known recent IPOs; check NSE's terms | `preset.startup` BLOCKED, with no guessing from history length. A long history gap is not a listing date |
+| Share count history | yfinance `get_shares_full` / balance sheet | exists for recent listings | `dilution` = `None`; the profile drops that weight and says so |
+| Filings | exchange announcements | licensing | research uses web + news only, and says so |
+
+---
+
+## 10. Response contract (additions to today's `/api/picks/filtered`)
+
+```json
+{
+  "read_as": "Dividend payers · Mid cap · long term",
+  "alternatives": ["Dividend payers · all sizes"],
+  "concepts_applied": ["preset.dividend", "filter.size", "horizon.long"],
+  "concepts_ignored": [{"text": "best", "why": "ranking word"}],
+  "concepts_unavailable": [{"id": "filter.size", "why": "no market-cap cut-offs"}],
+  "profile": {"id": "dividend", "weights": {"trailing_yield": 0.35}},
+  "trace": {},
+  "rows": [], "closest_matches": [], "meta": {}
+}
+```
+
+The UI (G10) shows `read_as` with one-click correction, the profile name
+("Ranked for: dividend income"), and a collapsible "How this was ranked" panel
+built from `trace`.
+
+---
+
+## 11. Tests
+
+| Test | Proves |
+|---|---|
+| **Golden plans:** ~30 real user-style queries → expected `QueryPlan` (keyword path) and expected `Pipeline` | Stage 1 fallback and the router are stable. List below |
+| **Router determinism:** same plan twice → identical `pipeline_hash` | no hidden state |
+| **The LLM can't choose algorithms:** a model reading containing `algorithm`, `weights`, `threshold` or a ticker → all dropped into `ignored` | §8.4 |
+| **CHOLAFIN:** "top 10 startups to invest" never returns a company because its name contains a query word | §5.6 |
+| **Per-profile null:** on a random-walk universe, each profile's IC is not significant after BH | profiles don't manufacture signal |
+| **Published constants:** size bands 1–100 / 101–250 / 251+ (SEBI circular SEBI/HO/IMD/DF3/CIR/P/2017/114) | transcription errors |
+| **Refusal:** a concept whose data is missing → `unavailable` with a reason, main list empty, closest matches shown | "always answer, never widen silently" |
+| **`None` ≠ 0:** unknown dividend history is excluded as unavailable, not ranked as a zero yield | honesty rule |
+| **Startup history override:** a 90-session listing is eligible under `preset.startup` and not under `default` | §5.3 |
+| **Safety floor:** a forensic-veto stock is AVOID under every preset and tilt, including beginner | §7.1 step 9 |
+| **Profile ordering:** under `preset.dividend` the order follows the dividend score, not the ranker probability | §7.5 |
+| **Intraday refusal** | §5.5 |
+
+**Golden query set (start with these, grow to ~30):**
+
+| Query | Expected plan |
+|---|---|
+| top 10 startups to invest | `preset.startup` (unavailable until listing date) · ignored: top, invest |
+| top 10 mid tier companies | `filter.size{mid}` |
+| mid tire companies | `filter.size{mid}` (typo trigger) |
+| best dividend stocks | `preset.dividend` |
+| safe stocks for beginners | `preset.beginner` |
+| top 10 new age tech companies | `preset.startup` + `filter.sector{IT}` |
+| top 10 chemical companies | `filter.sector{Chemicals}` |
+| low debt pharma | `filter.sector{Pharma}` + constraint debt low |
+| PSU banks for the long term | `filter.sector{Banks}` + `filter.ownership{psu}` + `horizon.long` |
+| momentum stocks | `tilt.momentum` |
+| cheap quality stocks | `tilt.value` + `tilt.quality` |
+| safe dividend stocks | `preset.beginner` (primary) + dividend eligibility |
+| beginner small cap | `preset.beginner` + `filter.size{small}` (conflict rule) |
+| intraday stocks for today | `horizon.intraday` → refused |
+| penny stocks | ignored (policy) |
+| stocks under 500 rupees | `filter.price{max: 500}` |
+| Tata Chemicals | company name match (single stock view) |
+
+---
+
+## 12. Implementation tasks (also in `TRACKER.md` §H)
+
+In order. Each is one commit, with the usual method: trace, failing behavioural
+test, implement, prove the caller, update the tracker with what was and wasn't
+done.
+
+| # | ID | Task | Files | Depends | Done when |
+|---|---|---|---|---|---|
+| 1 | H1 | **Verify §7.5**: how `ranker.rank` orders candidates; write the finding into this doc | `algo/ranker.py` | — | finding recorded |
+| 2 | H2 | Ranking words stripped; name matching whole-word, full name only (**replaces G3**) | `services/themes.py`, `query_reader.py` | — | CHOLAFIN test |
+| 3 | H3 | Accept size-only / preset-only / tilt-only LLM readings (**replaces G4**) | `query_reader.py:217` | — | "top 10 mid tier companies" read as `filter.size{mid}` by the LLM |
+| 4 | H4 | `QueryPlan` + `Concept` + catalogue skeleton, with the existing concepts ported (sector, industry, constraints, size, horizon) | new `domain/concepts.py`; `query_reader.py` returns a plan | H3 | old tests pass, golden set v1 passes |
+| 5 | H5 | `algo/profiles.py`: scoring mechanics §5b (coverage, winsorise, z/rank, sector-neutral, sleeve and profile score, deterministic ties) | new | H1 | tests for each numbered rule in §5b, including the coverage drop and the "scored on k of n sleeves" refusal |
+| 5a | H5a | Default + 5 tilts + horizon multipliers as profiles | `algo/profiles.py` | H5 | weights sum to 1; per-profile null test |
+| 5b | H5b | **Size profiles** `size.large` / `size.mid` / `size.small` with their gates (§5.7.1) | `algo/profiles.py`, catalogue | H5, H9 for classification | "top 10 mid tier" is ordered by the mid-cap profile; small-cap junk gate test (unmeasured Beneish = insufficient data, not a pass) |
+| 5c | H5c | **Sector sleeve definitions** `SECTOR_SLEEVES` (§5.7.2): banks without D/E or ROCE, cyclicals on EV/EBITDA vs own 5-year median, and so on. Verify each feature's data availability first | `algo/profiles.py`, `algo/factors.py` | H5 | "a bank is never scored on debt/equity"; "a cyclical at peak earnings is not ranked cheap on P/E"; unavailable bank metrics → research-only, never a score |
+| 6 | H6 | Router: `services/query_router.py`, rules §7.1–7.4, trace, hashes | new | H4, H5 | determinism + conflict tests |
+| 7 | H7 | Wire router into `/api/picks/filtered`; candidate mode takes a `profile` and orders by it | `filtered_routes.py`, `cycle.py` | H6 | profile-ordering test; `LOAD_BEARING` entries |
+| 8 | H8 | `preset.beginner` (all inputs exist) | `domain/concepts.py` | H7 | safety-floor + beginner tests |
+| 9 | H9 | Size bands with AMFI cut-offs (**= G6**) | reference file, `query_reader.SizeBands` | decision | mid tier returns mid caps |
+| 10 | H10 | Verify the dividend data source (§9); then `algo/dividend.py` + `preset.dividend` | new | H7 | `None ≠ 0` test, or BLOCKED with evidence |
+| 11 | H11 | Verify the listing-date source (§9); record the result | adapter | — | source confirmed or BLOCKED with evidence |
+| 12 | H12 | `short_history_indicator_set` + startup history override | `compute/indicators.py`, `cycle.py` | H11 | history-override test |
+| 13 | H13 | `algo/new_listing.py` + `preset.startup` | new | H12 | startup golden queries |
+| 14 | H14 | `filter.ownership` (PSU/MNC) via company tags; `filter.price` | tags, catalogue | G9 | PSU golden query |
+| 15 | H15 | Research questions per concept; tool-call cap; "doesn't match the request" reject | `agents/research_verdict.py` | G7 | cited mismatch reject test |
+| 16 | H16 | Response contract §10 + UI "Read as / Ranked for / How this was ranked" (**with G10**) | route, `Picks.tsx` | H7 | checked in the running app |
+| 17 | H17 | Advanced: `tilt.contrarian`, `tilt.breakout`, `preset.turnaround` | catalogue, `algo/forensics.py` | H7 | null tests (Hurst bands!) |
+| 18 | H18 | Golden set to ~30 + real-model run of every golden query, results recorded good or bad (**extends G12**) | tests, tracker | all | recorded |
+| 19 | H19 | Stage 6: IC per profile with BH, in the research-effect report | `services/research_effect.py`, `algo/ic.py` | H7 | says "cannot tell yet" honestly on thin data |
+
+---
+
+## 13. Open decisions for the owner
+
+1. **Startup = "listed within 5 years".** Is 5 the right number? Should it also
+   require revenue growth?
+2. **Beginner rules:** is Kalman beta ≤ 1.2 and below-median volatility the
+   right strictness?
+3. **Profile weights** in §5.3–5.4 are declared starting priors, not fitted.
+   Accept them as the starting point, knowing Stage 6 may show some profiles
+   don't work.
+4. **Penny stocks:** refuse by policy (proposed), or support with a warning?
+5. **FinBERT (§14.6)** is a trained model that outputs a number. `CLAUDE.md`
+   reserves numbers for algorithms. Is a version-pinned classifier an
+   "algorithm" here? It needs an explicit yes before it's built.
+6. **Size and sector profile weights** (§5.7) are declared priors as well.
+   Accept them as a starting point, or change them now, before any
+   measurement. Don't change them after looking at results on the mock.
+6. **Small-cap pledge veto at 25%:** strict enough?
