@@ -93,6 +93,7 @@ class QueryReading:
     intent: themes.QueryIntent
     source: str = "keywords"                       # "llm" | "keywords"
     ignored: list[str] = field(default_factory=list)
+    sources: dict[str, str] = field(default_factory=dict)   # field -> "llm" | "keywords"
 
     @classmethod
     def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
@@ -134,6 +135,7 @@ class QueryReading:
     def to_dict(self) -> dict:
         return {"text": self.read_as, "query": self.text, "source": self.source,
                 "filters": self.filters.to_dict(), "ignored": self.ignored,
+                "sources": self.sources,
                 "constraints": [c.describe() for c in self.intent.constraints]}
 
 
@@ -192,6 +194,7 @@ async def read_query(
     sectors_vocab = sorted({u["sector"] for u in universe if u.get("sector")})
     filters = Filters(size=size_words)
     source = "keywords"
+    sources: dict[str, str] = {}          # which of the two readers supplied each field
 
     factory = _default_llm if llm_factory is _DEFAULT else llm_factory
     llm = factory() if factory is not None else None
@@ -226,16 +229,32 @@ async def read_query(
             if horizon is not None and horizon not in HORIZONS:
                 ignored.append(f"horizon '{horizon}' is not supported")
                 horizon = None
-            if sectors or industries:
-                filters.sectors, filters.industries = sectors, industries
-                filters.size = size or size_words
-                filters.horizon = horizon or filters.horizon
+            # ANY valid field is a reading (a size alone, a horizon alone): the model may
+            # understand what the keyword parser cannot ("mid tire"). Each field then takes the
+            # model's value, or falls back to the words for the fields the model left empty.
+            if sectors or industries or size or horizon:
                 source = "llm"
+                filters.industries = industries
+                if sectors:
+                    filters.sectors, sources["sectors"] = sectors, "llm"
+                if size_words:
+                    # An explicit phrase in the text ("mid cap") beats the model's guess.
+                    if size and size != size_words:
+                        ignored.append(
+                            f"the model read size '{size}' but the query says '{size_words}': "
+                            "the words in the query were used (model reading overridden)")
+                elif size:
+                    filters.size, sources["size"] = size, "llm"
+                if horizon:
+                    filters.horizon, sources["horizon"] = horizon, "llm"
 
-    if source == "keywords":
-        filters.sectors = list(intent.sectors)
+    if not filters.sectors and intent.sectors:
+        filters.sectors, sources["sectors"] = list(intent.sectors), "keywords"
+    if size_words:
+        sources["size"] = "keywords"
     intent = dataclasses.replace(intent, sectors=[])   # sectors live in `filters` from here on
-    return QueryReading(text=text, filters=filters, intent=intent, source=source, ignored=ignored)
+    return QueryReading(text=text, filters=filters, intent=intent, source=source,
+                        ignored=ignored, sources=sources)
 
 
 # --------------------------------------------------------------------------- resolving
@@ -258,8 +277,10 @@ async def resolve_reading(
     # (wrong) name filters.
     if not (f.sectors or f.industries or f.size or reading.intent.names
             or reading.intent.constraints) and not drop:
-        return Eligible([], "query", "nothing in that query could be turned into a filter "
-                        "(no sector, industry, size, company or financial measure understood)")
+        return Eligible(
+            [], emptied_by="query",
+            reason="nothing in that query could be turned into a filter "
+                   "(no sector, industry, size, company or financial measure understood)")
 
     def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
         return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped)

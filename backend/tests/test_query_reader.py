@@ -198,3 +198,49 @@ def test_the_closest_options_list_each_single_relaxation_that_helps():
     c = _closest(_read("chemical mid cap with low debt"), size_of=bands,
                  fundamentals={f"CHM{i}": {"debt_equity": float(i)} for i in range(8)})
     assert {o["dropped"] for o in c.options} >= {"size"}
+
+
+# ------------------------------------------- readings without a sector (H3)
+
+
+def test_a_size_only_llm_reading_is_accepted():
+    """The reading was thrown away unless it named a sector, so a size the keyword parser could
+    not see ('mid tire': a typo) was lost."""
+    r = _read("mid tire companies", _LLM({"size": "mid"}))
+    assert r.filters.size == "mid" and r.filters.sectors == [] and r.source == "llm"
+    assert r.sources["size"] == "llm"
+
+
+def test_a_size_from_the_model_and_a_sector_from_the_words_are_combined():
+    r = _read("chemical mid tire", _LLM({"size": "mid"}))
+    assert r.filters.sectors == ["Chemicals"] and r.filters.size == "mid"
+    assert r.sources == {"sectors": "keywords", "size": "llm"}
+
+
+def test_an_explicit_size_phrase_in_the_query_beats_the_models_guess():
+    """'mid cap' is unambiguous text; the model contradicting it is overridden and it says so."""
+    r = _read("mid cap chemical", _LLM({"size": "large", "sectors": ["Chemicals"]}))
+    assert r.filters.size == "mid" and r.sources["size"] == "keywords"
+    assert any("large" in note and "overridden" in note for note in r.ignored)
+
+
+def test_a_horizon_only_reading_is_accepted_and_selects_nothing():
+    """It is a true reading of what was asked, and honestly nothing to filter on."""
+    r = _read("stocks for the long term", _LLM({"horizon": "positional"}))
+    assert r.filters.horizon == "positional" and r.source == "llm"
+    assert _resolve_plain(r).symbols == [] and _resolve_plain(r).emptied_by == "query"
+
+
+def test_an_empty_or_invalid_model_reading_still_falls_back_to_the_words():
+    for reply in ({}, {"sectors": ["TCS"]}, {"size": "huge"}, {"horizon": "someday"}):
+        r = _read("chemical", _LLM(reply))
+        assert r.source == "keywords" and r.filters.sectors == ["Chemicals"], reply
+
+
+def test_an_invalid_size_is_reported_not_silently_dropped():
+    r = _read("chemical", _LLM({"size": "huge", "sectors": ["Chemicals"]}))
+    assert any("huge" in note for note in r.ignored) and r.filters.size is None
+
+
+def _resolve_plain(reading):
+    return asyncio.run(resolve_reading(reading, UNIVERSE, {}, size_of=SizeBands(), tags={}))
