@@ -429,7 +429,12 @@ async def _dispatch(notes) -> None:
     dispatcher: Dispatcher = STATE["dispatcher"]
     store = STATE["store"]
     for note in notes:
-        await store.save_notification(note, dedup_key=note.trigger_type, state_hash="")
+        # Recording is bookkeeping; delivery is the point. If the database that would
+        # log an alert is the thing that is down, the alert still goes out.
+        try:
+            await store.save_notification(note, dedup_key=note.trigger_type, state_hash="")
+        except Exception as exc:
+            log.error("could not record notification %s (delivering anyway): %s", note.id, exc)
         results = await dispatcher.dispatch(note)
 
         # N-12: a CRITICAL alert nobody received must not simply disappear.
@@ -516,10 +521,25 @@ async def trigger_cycle(
 
     record_cycle(result)
     store = STATE["store"]
-    await store.save_run(result)
 
+    # The analysis is already computed. Losing the database now must not throw it
+    # away (it used to: a bare 500 and `last_cycle` never set) - serve it and say
+    # plainly that it was not saved.
+    persistence: dict[str, Any] = {"saved": True, "error": None}
+    try:
+        await store.save_run(result)
+    except Exception as exc:
+        log.error("could not save run %s: %s", result.run_id, exc)
+        persistence = {"saved": False, "error": str(exc)}
+    result.agent_stats["persistence"] = persistence
     STATE["last_cycle"] = result.model_dump(mode="json")
-    await STATE["portfolio"].track_picks(result.picks)           # FR-508 paper book
+
+    try:
+        await STATE["portfolio"].track_picks(result.picks)       # FR-508 paper book
+    except Exception as exc:
+        log.error("could not track picks in the paper book: %s", exc)
+        persistence.update(saved=False, error=persistence["error"] or str(exc))
+        STATE["last_cycle"]["agent_stats"]["persistence"] = persistence
 
     await _dispatch(notifier.evaluate_picks(result.picks))
     # A regime nobody measured (data outage) must not read as a regime flip.
