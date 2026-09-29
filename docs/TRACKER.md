@@ -16,11 +16,11 @@ exercises the path through that caller, not just the module.
 | A3 | AG-3 prompt versioning/registry | MED | TODO | | | `PromptRegistry` unwired; AG-6 depends on it |
 | A4 | AG-6 deterministic replay of a decision | HIGH | TODO | | | Depends on A3 + a consumer; may split |
 | A5 | AG-11 research dossier into the cycle | MED | TODO | | | Cycle has zero references to "dossier"; may split, dossiers live in in-process STATE |
-| A6 | N-3 channel registration | HIGH | STALE | `api/app.py:118-149` registers InApp/WebPush/Email/Telegram | none dedicated | Register says "only InApp wired" — false. Conditional on config keys. Adding a guard test only |
+| A6 | N-3 channel registration | HIGH | DONE-VERIFIED | `api/app.py:118-149` registers InApp/WebPush/Email/Telegram at startup | `test_channel_registration.py`: configured → registered; unconfigured → absent | **STALE** in the register ("only InApp wired" was false). Only a guard test was missing; it passed immediately, as expected for a guard. |
 | A7 | sue/drift `0.0` vs `None` | MED | DONE-VERIFIED | `cycle.py` → `standardised_unexpected_earnings` → `factors.forensic_screen` → `run_forensics` → `earnings_drift_signal` → `evidence.build` | `test_forensics.py`: too-little-history refusal, measured-zero null, missing actual/expected, unassessed≠no-drift, evidence pack omits unmeasured SUE | SUE is `None` when unmeasurable; `EarningsDrift.direction='unassessed'`, `strength=None`. Two old tests asserted `== 0.0` and were rewritten (they encoded the bug). **Not done:** no frontend consumer exists, so no UI change. |
 | A8 | DB-13a set `alphadesk.user_id` GUC per request | MED | TODO | | | Nothing calls `set_config` (grep-verified) |
 | A9 | DB-13b `FORCE ROW LEVEL SECURITY` | MED | TODO | | | Needs new migration 006; Postgres unavailable → cannot verify behaviourally |
-| A10 | `MLRanker.predict` uses `r.get(name, 0.0)` | MED | TODO | | | Found 2026-09-29; same 0.0-vs-None class as A7 |
+| A10 | `MLRanker.predict` fabricated `0.0` for unmeasured inputs | MED | DONE-VERIFIED | `ranker.rank` → `MLRanker.predict` (medians persisted in `champion.json` by `RankerTrainer._maybe_promote`) | `test_ranker_model_wiring.py`: no-factors → refuses, imputes training median not 0, no-medians → refuses | `_features` emits `None` for vix/breadth/days_to_results/sentiment/factor sleeves; >34% unmeasured → None (policy bound, not fitted). 3 older serving tests passed no factors and were given real ones. Old champions without medians refuse any row with a gap. **Not done:** vix/breadth/days_to_results are still never supplied at serving, so they are always imputed - see C7. |
 | A11 | B-1 entry slippage / no-chase rule (`entry_fill`) | MED | TODO | | | Found 2026-09-29: `entry_fill` has test-only callers, GAPS §9.1 calls B-1 'DONE and wired' but only the exit half is. Backtest enters at decision-day close. Wiring changes backtest numbers and the entry==last-close test, so kept separate |
 
 ## B. Correctness and honesty
@@ -48,6 +48,7 @@ exercises the path through that caller, not just the module.
 | C4 | F-3 notification-preferences UI | HIGH | TODO | | | |
 | C5 | F-5 error/loading/empty/offline/stale states | MED | TODO | | | |
 | C6 | F-6 auth-expiry UX | MED | TODO | | | |
+| C7 | Training rows have no production writer | HIGH | TODO | | | Found 2026-09-29: nothing in `services/`, `cli_extra.py` or the store writes a `features` dict onto an outcome (grep-verified). The trainer can only be fed synthetic rows in tests. Prerequisite for C1 (a retrain trigger needs something to retrain on) |
 
 ## D. Hardening
 

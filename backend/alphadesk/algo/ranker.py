@@ -40,6 +40,11 @@ class RankedCandidate:
     model_weight: float = 0.0
 
 
+# Above this share of unmeasured inputs the model is extrapolating from its
+# own medians, not scoring the stock. A policy bound, not a fitted number.
+MAX_UNMEASURED_FRACTION = 0.34
+
+
 class MLRanker:
     """Serves whichever model won the bake-off, at the weight its stage allows.
 
@@ -54,6 +59,8 @@ class MLRanker:
         self.model_dir = model_dir or settings.model_dir
         self.model = None
         self.features: list[str] = []
+        self.medians: dict[str, float] = {}
+        self.unmeasured_skipped = 0
         self.stage = mlops.Stage.FACTOR_ONLY
         self.weight = 0.0
         self.load_error: str | None = None
@@ -74,6 +81,7 @@ class MLRanker:
         score, not take the cycle down with it.
         """
         self.model, self.features, self.load_error = None, [], None
+        self.medians, self.unmeasured_skipped = {}, 0
         self.stage, self.weight = mlops.Stage.FACTOR_ONLY, 0.0
 
         try:
@@ -85,6 +93,7 @@ class MLRanker:
             loop = mlops.MLOpsLoop(self.model_dir)
             self.model = model
             self.features = trainer.champion_features()
+            self.medians = trainer.champion_medians()
             self.stage = loop.state.stage
             self.weight = loop.state.blend_weight
             log.info(
@@ -98,21 +107,46 @@ class MLRanker:
             log.warning("could not load the ranker model (%s) - using factors only", exc)
             return False
 
-    def predict(self, rows: list[dict[str, float]]) -> list[float]:
-        """P(hits +2R before -1R) for each row, in the model's own column order."""
+    def predict(self, rows: list[dict[str, float | None]]) -> list[float | None]:
+        """P(hits +2R before -1R) for each row, in the model's own column order.
+
+        An input that is missing or None was not measured. It is imputed with
+        the training median (never 0.0, which is a specific claim), and a row
+        with too many such inputs - or any, when the model recorded no medians -
+        yields None: "cannot say", and the caller falls back to the factors.
+        """
         if not self.available or not rows:
             return []
-        matrix = np.array(
-            [[float(r.get(name, 0.0)) for name in self.features] for r in rows],
-            dtype=float,
-        )
-        return [float(p) for p in self.model.predict_proba(matrix)]
+
+        out: list[float | None] = [None] * len(rows)
+        usable: list[int] = []
+        matrix: list[list[float]] = []
+        for i, row in enumerate(rows):
+            values, unmeasured = [], 0
+            for name in self.features:
+                v = row.get(name)
+                if v is None:
+                    unmeasured += 1
+                    v = self.medians.get(name)
+                values.append(v)
+            too_many = unmeasured / max(len(self.features), 1) > MAX_UNMEASURED_FRACTION
+            if None in values or too_many:
+                self.unmeasured_skipped += 1
+                continue
+            usable.append(i)
+            matrix.append([float(v) for v in values])
+
+        if matrix:
+            for i, p in zip(usable, self.model.predict_proba(np.array(matrix, dtype=float))):
+                out[i] = float(p)
+        return out
 
     def to_dict(self) -> dict:
         return {
             "available": self.available, "influencing": self.influencing,
             "stage": str(self.stage), "weight": self.weight,
             "features": len(self.features), "error": self.load_error,
+            "unmeasured_skipped": self.unmeasured_skipped,
         }
 
 
@@ -195,7 +229,7 @@ def _calibrate(raw: float) -> float:
 def _features(
     symbol: str, ind: IndicatorSet, fac: FactorScores | None,
     drivers: dict[str, float], regime: Regime,
-) -> dict[str, float]:
+) -> dict[str, float | None]:
     """Build one serving row using the training feature names.
 
     Named explicitly rather than passed through as `drivers`: the training rows
@@ -213,18 +247,21 @@ def _features(
         "dist_from_52w_high": ind.dist_from_52w_high,
         "realised_vol": ind.realised_vol,
         "atr_pct": (ind.atr14 / ind.close * 100) if ind.close else 0.0,
-        "factor_composite": fac.composite if fac else 0.0,
+        # None = not measured here. `MLRanker.predict` imputes or refuses; a
+        # 0.0 would be a specific reading, and factor sleeves of 0.0 mean "average".
+        "factor_composite": fac.composite if fac else None,
         # The factor sleeves stand in for the raw fundamentals: they are the
         # sector-neutralised versions of exactly those quantities, and unlike
         # the raw ratios they are on a comparable scale across the universe.
-        "pe_rel_sector": fac.value if fac else 0.0,
-        "roce": fac.quality if fac else 0.0,
-        "debt_equity": fac.low_vol if fac else 0.0,
-        "rev_growth": fac.growth if fac else 0.0,
-        "sentiment_7d": drivers.get("sentiment", 0.0),
-        "vix": 0.0,
-        "breadth": 0.0,
-        "days_to_results": 0.0,
+        "pe_rel_sector": fac.value if fac else None,
+        "roce": fac.quality if fac else None,
+        "debt_equity": fac.low_vol if fac else None,
+        "rev_growth": fac.growth if fac else None,
+        "sentiment_7d": drivers.get("sentiment"),
+        # Not available at this call site. Previously hard-coded 0.0.
+        "vix": None,
+        "breadth": None,
+        "days_to_results": None,
     }
 
 

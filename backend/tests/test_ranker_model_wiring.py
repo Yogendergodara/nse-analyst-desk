@@ -15,7 +15,10 @@ import pytest
 
 from alphadesk.algo import gbdt, mlops, ranker
 from alphadesk.algo.training import FEATURES, MIN_TRAINING_SAMPLES, RankerTrainer
-from alphadesk.domain.types import IndicatorSet, Regime
+from alphadesk.domain.types import FactorScores, IndicatorSet, Regime
+
+FACTORS = {"TEST": FactorScores(symbol="TEST", momentum=0.4, quality=0.3, value=-0.2,
+                                low_vol=0.1, growth=0.2, composite=0.25)}
 
 
 @pytest.fixture(scope="module")
@@ -268,7 +271,7 @@ def test_a_shadow_model_is_scored_but_never_acted_on(trained):
     assert ranker._ML.available
     assert not ranker._ML.influencing, "a shadow model must not move a ranking"
 
-    out = ranker.rank(["TEST"], {"TEST": _indicators()}, {}, {"TEST": []}, Regime.NEUTRAL)
+    out = ranker.rank(["TEST"], {"TEST": _indicators()}, FACTORS, {"TEST": []}, Regime.NEUTRAL)
 
     assert out[0].model_probability is not None, "shadow means logged, not ignored"
     assert out[0].probability == out[0].factor_probability
@@ -285,7 +288,7 @@ def test_a_champion_model_actually_moves_the_ranking(trained):
     ranker._ML = ranker.MLRanker(str(tmp_path))
     ranker._ML.load()
 
-    out = ranker.rank(["TEST"], {"TEST": _indicators()}, {}, {"TEST": []}, Regime.NEUTRAL)
+    out = ranker.rank(["TEST"], {"TEST": _indicators()}, FACTORS, {"TEST": []}, Regime.NEUTRAL)
     candidate = out[0]
 
     assert ranker._ML.influencing
@@ -305,7 +308,7 @@ def test_a_candidate_model_is_blended_not_trusted(trained):
     ranker._ML.load()
 
     candidate = ranker.rank(
-        ["TEST"], {"TEST": _indicators()}, {}, {"TEST": []}, Regime.NEUTRAL
+        ["TEST"], {"TEST": _indicators()}, FACTORS, {"TEST": []}, Regime.NEUTRAL
     )[0]
 
     weight = candidate.model_weight
@@ -334,10 +337,61 @@ def test_a_model_that_throws_at_serving_time_does_not_stop_the_cycle(tmp_path):
     ml = ranker.MLRanker(str(tmp_path))
     ml.model = _Exploding()
     ml.features = FEATURES
+    ml.medians = {f: 0.0 for f in FEATURES}     # so the model really is reached
     ml.weight = 1.0
     ranker._ML = ml
 
-    out = ranker.rank(["TEST"], {"TEST": _indicators()}, {}, {"TEST": []}, Regime.NEUTRAL)
+    out = ranker.rank(["TEST"], {"TEST": _indicators()}, FACTORS, {"TEST": []}, Regime.NEUTRAL)
 
     assert out and out[0].probability == out[0].factor_probability
     assert out[0].model_probability is None
+
+
+# --------------------------------------------------- unmeasured features (A10)
+
+
+def test_a_stock_with_no_factor_data_is_not_scored_on_zeros(trained):
+    """Five of the model's inputs are factor sleeves. With no factors, serving
+    used to fill them with 0.0 - a specific, fabricated reading - and score the
+    stock anyway. It must say it cannot, and fall back to the factor score."""
+    _, _, tmp_path = trained
+    loop = mlops.MLOpsLoop(tmp_path)
+    loop.state.stage = mlops.Stage.CHAMPION
+    loop._save_state()
+
+    ranker._ML = ranker.MLRanker(str(tmp_path))
+    ranker._ML.load()
+    out = ranker.rank(["TEST"], {"TEST": _indicators()}, {}, {"TEST": []}, Regime.NEUTRAL)
+
+    assert out[0].model_probability is None
+    assert out[0].probability == out[0].factor_probability
+    assert ranker._ML.unmeasured_skipped == 1
+
+
+def test_an_unmeasured_input_is_imputed_with_the_training_median_not_zero(trained):
+    _, _, tmp_path = trained
+    ml = ranker.MLRanker(str(tmp_path))
+    assert ml.load()
+
+    seen = {}
+
+    class _Spy:
+        def predict_proba(self, X):
+            seen["row"] = dict(zip(ml.features, X[0]))
+            return [0.5]
+
+    ml.model = _Spy()
+    ranker._ML = ml
+    ranker.rank(["TEST"], {"TEST": _indicators()}, FACTORS, {"TEST": []}, Regime.NEUTRAL)
+
+    medians = json.loads((tmp_path / "champion.json").read_text())["feature_medians"]
+    assert "vix" in seen["row"], "the champion should have been trained on vix"
+    assert seen["row"]["vix"] == pytest.approx(medians["vix"])
+    assert seen["row"]["vix"] != 0.0
+
+
+def test_a_model_with_no_recorded_medians_refuses_rather_than_guess():
+    """A champion trained before medians were persisted cannot impute honestly."""
+    ml = ranker.MLRanker()
+    ml.model, ml.features, ml.medians = object(), ["rsi14", "vix"], {}
+    assert ml.predict([{"rsi14": 50.0, "vix": None}]) == [None]

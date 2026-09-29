@@ -386,7 +386,8 @@ class RankerTrainer:
         report.implementation = winner
         report.model_comparison = {k: round(v, 4) for k, v in candidates.items()}
         report.declined = sorted(declined)
-        report.promoted = self._maybe_promote(final, names, report, y)
+        medians = dict(zip(names, np.median(X, axis=0).tolist())) if len(X) else {}
+        report.promoted = self._maybe_promote(final, names, report, y, medians)
         return report
 
     # ------------------------------------------------------------ bake-off
@@ -433,7 +434,8 @@ class RankerTrainer:
 
     def _maybe_promote(self, model, names: list[str],
                        report: TrainingReport,
-                       y: np.ndarray | None = None) -> bool:
+                       y: np.ndarray | None = None,
+                       medians: dict[str, float] | None = None) -> bool:
         champion_path = self.model_dir / "champion.json"
         champion_auc = None
         if champion_path.exists():
@@ -473,6 +475,9 @@ class RankerTrainer:
             "trained_at": datetime.now(timezone.utc).isoformat(),
             "implementation": report.implementation,
             "features": names,
+            # What serving imputes for an input it could not measure. Persisted
+            # with the model because it is a property of the training data.
+            "feature_medians": medians or {},
             "mean_auc": report.mean_auc,
             "mean_brier": report.mean_brier,
             "model_comparison": report.model_comparison,
@@ -521,6 +526,12 @@ class RankerTrainer:
         model.mu = np.array(blob["mu"])
         model.sigma = np.array(blob["sigma"])
         return model
+
+    def champion_medians(self) -> dict[str, float]:
+        path = self.model_dir / "champion.json"
+        if not path.exists():
+            return {}
+        return json.loads(path.read_text()).get("feature_medians", {})
 
     def champion_features(self) -> list[str]:
         path = self.model_dir / "champion.json"
