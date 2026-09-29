@@ -484,7 +484,18 @@ produces"* (parity; no silent drift between the two paths).
 
 **Fix:** fetch the longest window once and slice it.
 
-### S-3 · Earnings fetched one by one, on the event loop
+### S-3 · Earnings fetched one by one, on the event loop — DONE 2026-09-29
+
+**Result (yfinance, real network, 50 symbols, cold process; `scripts/stage2_fetch_timings.py`):**
+
+| | before | after |
+|---|---|---|
+| Earnings fetch | **44.2 s** (sequential) | **8.0 s** (10 at a time) |
+| Fundamentals / financials (already concurrent) | 2.1 s / 2.5 s | 2.9 s / 3.9 s (network noise) |
+| Main cycle `stage2_rank` | 42.3 s | 8.0 s |
+| Main cycle total | 51.3 s | 23.6 s |
+
+Caveats: one real-network run each, so an order of magnitude; `market_state` moved from 6.7 s to 13.1 s between the runs, which is Yahoo's latency, not code. The main cycle now returns 10 picks instead of 0, but that is the F-R3 daily-bar fix, not S-3. Earnings still cost 8 s for 50 symbols because `EARNINGS_CONCURRENCY = 10`; raising it trades speed for rate-limit risk and was not tuned. `services/cycle.py::fetch_earnings` is the change; the loop is now bounded, off the event loop, keeps original symbol order downstream, logs and skips a failing symbol, and omits an empty report.
 
 **Where:** `services/cycle.py:279-295`. This is a plain `for` loop calling
 `adapter.earnings` synchronously, and it blocks the whole server.

@@ -77,6 +77,35 @@ class Stopwatch:
 
 MAX_LISTED_UNAVAILABLE = 50
 
+# Bounds the earnings fetch: enough to overlap network latency, few enough not to get a
+# vendor to rate-limit us (the same figure the yfinance stream uses).
+EARNINGS_CONCURRENCY = 10
+
+
+async def fetch_earnings(adapter, symbols: list[str]) -> dict[str, dict]:
+    """Earnings reports for `symbols`, fetched concurrently and off the event loop.
+
+    This was a plain loop of blocking calls inside an async function: 44 s for 50
+    symbols on real data (S-3), with every other request stalled behind it. A symbol
+    that fails is logged and skipped; an empty report (the vendor had nothing) is
+    omitted rather than stored as a measurement.
+    """
+    if not hasattr(adapter, "earnings"):
+        return {}
+
+    gate = asyncio.Semaphore(EARNINGS_CONCURRENCY)
+
+    async def one(symbol: str):
+        async with gate:
+            try:
+                return await asyncio.to_thread(adapter.earnings, symbol)
+            except Exception as exc:
+                log.warning("earnings unavailable for %s: %s", symbol, exc)
+                return None
+
+    reports = await asyncio.gather(*[one(s) for s in symbols])
+    return {s: r for s, r in zip(symbols, reports) if r}
+
 
 def _unavailable_summary(rows: list[dict], considered: int) -> dict:
     return {
@@ -324,26 +353,20 @@ async def run_cycle(
     # PEAD needs a magnitude, not just a date. SUE measures the surprise in
     # the company's own historical standard deviations, which is the only way
     # a Rs 2 beat is comparable across a steady utility and a volatile smallcap.
-    earnings: dict[str, dict] = {}
+    earnings = await fetch_earnings(adapter, screened_symbols)
     surprises: dict[str, float] = {}      # only symbols where SUE was measurable
-    if hasattr(adapter, "earnings"):
-        for symbol in screened_symbols:
-            try:
-                report = adapter.earnings(symbol)
-            except Exception as exc:
-                log.warning("earnings unavailable for %s: %s", symbol, exc)
-                continue
-            if not report:
-                continue
-            earnings[symbol] = report
-            sue = forensics_mod.standardised_unexpected_earnings(
-                report.get("actual"), report.get("expected"),
-                report.get("surprise_history", []),
-            )
-            if sue is not None:
-                surprises[symbol] = sue
-            if report.get("results_date"):
-                results_dates[symbol] = report["results_date"]
+    for symbol in screened_symbols:       # original order, whatever order the fetches finished in
+        report = earnings.get(symbol)
+        if not report:
+            continue
+        sue = forensics_mod.standardised_unexpected_earnings(
+            report.get("actual"), report.get("expected"),
+            report.get("surprise_history", []),
+        )
+        if sue is not None:
+            surprises[symbol] = sue
+        if report.get("results_date"):
+            results_dates[symbol] = report["results_date"]
 
     forensics = factors.forensic_screen(
         screened_symbols, financials, prior_financials, results_dates, surprises

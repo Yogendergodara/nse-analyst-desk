@@ -91,7 +91,8 @@ Plan and results live in [`NEXT_FIXES.md`](NEXT_FIXES.md). The LLM key still ret
 | F-P1 | P-1 filtered Top 10 endpoint | HIGH | TODO | | | |
 | F-P4 | P-4 real market-cap bands | HIGH | TODO | | | `themes.py:138-139` maps mid cap to `<=` (verify with a test first) |
 | F-P6 | P-6 no global lock for reads | HIGH | TODO | | | |
-| F-S2S7 | S-2 … S-7 slow steps | MEDIUM | TODO | | | S-3 (sync earnings loop) is the likely main lever on real data |
+| F-S3 | S-3 earnings fetched sequentially on the event loop | MEDIUM | DONE-VERIFIED | `cycle.run_cycle` → `cycle.fetch_earnings` (bounded by `EARNINGS_CONCURRENCY`) | `test_earnings_fetch.py` (8): calls overlap, bound respected, event loop keeps ticking, one failure costs one symbol, empty report omitted, identical to the sequential answer, and through the cycle | **Measured on yfinance, 50 symbols: earnings 44.2 s → 8.0 s; stage2_rank 42.3 s → 8.0 s; main cycle 51.3 s → 23.6 s** (one run each; network noise). Concurrency 10 is untuned. `scripts/stage2_fetch_timings.py` is the measurement tool. |
+| F-S2S7 | S-2, S-4 … S-7 remaining slow steps | MEDIUM | TODO | | | S-3 was the main lever; re-measure before doing the rest |
 | F-P5 | P-5 starter preset | MEDIUM | TODO | | | confirm meaning first |
 | F-P7 | P-7 small sectors, more real tickers | MEDIUM | TODO | | | 3 current tickers unservable (LTIM, GMRINFRA, TATAMOTORS) |
 | F-P8 | P-8 Picks page filter controls | MEDIUM | TODO | | | |
