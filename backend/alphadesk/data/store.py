@@ -125,6 +125,10 @@ class Store(Protocol):
     async def delete_push_subscription(self, user_id: str) -> None: ...
     async def save_escalation(self, row: dict) -> None: ...
     async def get_escalations(self) -> list[dict]: ...
+    async def save_company_tag(self, row: dict) -> None: ...
+    async def get_company_tags(self) -> list[dict]: ...
+    async def save_research_verdicts(self, rows: list[dict]) -> None: ...
+    async def get_research_verdicts(self, since: datetime | None = None) -> list[dict]: ...
 
     # ---- agent memory / learned weights
     async def save_agent_accuracy(self, rows: list[dict]) -> int: ...
@@ -161,6 +165,8 @@ class MemoryStore:
         self.run_order: list[str] = []
         self.agent_outputs: list[dict] = []
         self.escalations: dict[str, dict] = {}
+        self.company_tags: dict[str, dict] = {}
+        self.research_verdicts: list[dict] = []
         self.recommendations: list[dict] = []
         self.outcomes: dict[tuple[str, str], dict] = {}
         self.positions: dict[str, Position] = {}
@@ -390,6 +396,21 @@ class MemoryStore:
 
     async def save_escalation(self, row: dict) -> None:
         self.escalations[row["notification_id"]] = dict(row)
+
+    async def save_company_tag(self, row: dict) -> None:
+        self.company_tags[row["symbol"]] = dict(row)
+
+    async def get_company_tags(self) -> list[dict]:
+        return [dict(r) for r in self.company_tags.values()]
+
+    async def save_research_verdicts(self, rows: list[dict]) -> None:
+        self.research_verdicts.extend(dict(r) for r in rows)
+
+    async def get_research_verdicts(self, since: datetime | None = None) -> list[dict]:
+        rows = [dict(r) for r in self.research_verdicts]
+        if since is not None:
+            rows = [r for r in rows if _as_dt(r["decided_at"]) >= since]
+        return rows
 
     async def get_escalations(self) -> list[dict]:
         return sorted((dict(r) for r in self.escalations.values()), key=lambda r: r["at"])
@@ -1268,6 +1289,65 @@ class PostgresStore:
                 row["notification_id"], row["user_id"], row["severity"],
                 json.dumps(row["attempted"]), row["at"], bool(row["acknowledged"]),
             )
+
+    async def save_company_tag(self, row: dict) -> None:
+        async with self.pool.acquire() as c:
+            await c.execute(
+                """INSERT INTO company_tags (symbol, tags, quote, source, tagged_at)
+                   VALUES ($1,$2,$3,$4,$5)
+                   ON CONFLICT (symbol) DO UPDATE SET tags = EXCLUDED.tags,
+                     quote = EXCLUDED.quote, source = EXCLUDED.source,
+                     tagged_at = EXCLUDED.tagged_at""",
+                row["symbol"], json.dumps(row["tags"]), row["quote"], row["source"],
+                _as_dt(row["tagged_at"]) or _now(),
+            )
+
+    async def get_company_tags(self) -> list[dict]:
+        async with self.pool.acquire() as c:
+            rows = await c.fetch("SELECT symbol, tags, quote, source, tagged_at FROM company_tags")
+        return [
+            {**dict(r), "tags": json.loads(r["tags"]) if isinstance(r["tags"], str) else r["tags"]}
+            for r in rows
+        ]
+
+    async def save_research_verdicts(self, rows: list[dict]) -> None:
+        if not rows:
+            return
+        async with self.pool.acquire() as c:
+            await c.executemany(
+                """INSERT INTO research_verdicts
+                     (id, request_id, symbol, algo_rank, probability, action, verdict, summary,
+                      concerns, uncited, model, prompt_version, reading, reading_text,
+                      decided_at, cached)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)""",
+                [
+                    (uuid.uuid4(), r["request_id"], r["symbol"], r["algo_rank"], r["probability"],
+                     r["action"], r["verdict"], r["summary"], json.dumps(r["concerns"]),
+                     json.dumps(r["uncited"]), r["model"], r["prompt_version"], r["reading"],
+                     r["reading_text"], _as_dt(r["decided_at"]), bool(r["cached"]))
+                    for r in rows
+                ],
+            )
+
+    async def get_research_verdicts(self, since: datetime | None = None) -> list[dict]:
+        async with self.pool.acquire() as c:
+            rows = await c.fetch(
+                """SELECT request_id, symbol, algo_rank, probability, action, verdict, summary,
+                          concerns, uncited, model, prompt_version, reading, reading_text,
+                          decided_at, cached
+                   FROM research_verdicts
+                   WHERE ($1::timestamptz IS NULL OR decided_at >= $1) ORDER BY decided_at""",
+                since,
+            )
+        out = []
+        for r in rows:
+            row = dict(r)
+            for key in ("concerns", "uncited"):
+                if isinstance(row[key], str):
+                    row[key] = json.loads(row[key])
+            row["probability"] = float(row["probability"]) if row["probability"] is not None else None
+            out.append(row)
+        return out
 
     async def get_escalations(self) -> list[dict]:
         async with self.pool.acquire() as c:

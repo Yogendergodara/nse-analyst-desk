@@ -365,6 +365,10 @@ class MockNSEAdapter:
             "sector_pe": 28.0,
         }
 
+    def business_summary(self, symbol: str) -> str | None:
+        """The synthetic universe has no company descriptions, so nothing can be tagged."""
+        return None
+
     def news(self, symbol: str) -> list[dict]:
         r = random.Random(stable_hash(symbol) % 99991)
         templates = [

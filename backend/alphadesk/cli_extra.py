@@ -25,6 +25,7 @@ def register(app: typer.Typer) -> None:
     app.command()(research)
     app.command()(mcp)
     app.command()(nightly)
+    app.command()(tag_companies)
     app.command()(purge)
     app.command("erase-user")(erase_user)
     app.command("legal-hold")(legal_hold)
@@ -91,6 +92,28 @@ def learn(window: int = 90) -> None:
             t.add_row(r["agent"], r["regime"], str(r["n"]),
                       f"{r['hit_rate']:.3f}", f"{r['brier']:.3f}", f"{r['weight']:.3f}")
         console.print(t)
+
+    asyncio.run(run())
+
+
+def tag_companies() -> None:
+    """Tag each company's industries from its own business description (P-9).
+
+    Run once, then only for new names: tagged companies are skipped. A tag needs a verbatim
+    quote from the disclosure; without one the company is left untagged. The mock adapter
+    has no descriptions, so this only does anything against a real adapter.
+    """
+    from alphadesk.data.company_tags import CompanyTagger, CompanyTags, tag_universe
+    from alphadesk.data.store import get_store
+
+    async def run() -> None:
+        store = await get_store(settings.database_url)
+        adapter = get_adapter(settings.market_adapter, settings.universe_size)
+        tags = CompanyTags(store)
+        await tags.load()
+        symbols = [u["symbol"] for u in adapter.universe()]
+        counts = await tag_universe(adapter, CompanyTagger(), tags, symbols)
+        console.print(f"company tags: {counts}")
 
     asyncio.run(run())
 

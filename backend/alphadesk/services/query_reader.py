@@ -1,0 +1,325 @@
+"""Stage 1 and 2 of the filtered Top 10: read the query, resolve it on the real universe (P-9).
+
+The LLM's only job here is to turn words into filters, and the filters are drawn from a
+fixed vocabulary - the sectors this universe actually has, the size bands, the industry
+tags already on file - so a reading cannot contain a ticker or invent a sector. Anything
+outside the vocabulary is discarded and reported. If the model is down or says nothing
+usable, the deterministic keyword parser (`themes.parse_query`) answers instead.
+
+Resolving is plain filtering over the real universe. When nothing matches, `closest_matches`
+relaxes one filter at a time and reports the nearest real matches for a *separate,
+labelled* section - never mixed into the main list, and never the whole universe.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from alphadesk.agents.contracts import register_prompt
+from alphadesk.services import themes
+from alphadesk.services.filtered_top import Closest, Eligible
+
+log = logging.getLogger(__name__)
+
+SIZES = ("large", "mid", "small")
+HORIZONS = ("intraday", "swing", "positional")
+MAX_CLOSEST_SYMBOLS = 30
+
+# Phrases that name a size band. Taken out of the text BEFORE the keyword parser sees it:
+# `themes.py` maps "mid cap" to `market_cap <=`, which reads "at most", so a mid-cap
+# query included small caps, and words like "tier" became name filters.
+_SIZE_PHRASES: dict[str, list[str]] = {
+    "large": ["large cap", "large-cap", "largecap", "large caps", "large company",
+              "large companies", "large firms", "big cap", "big companies", "big company",
+              "top tier", "large tier", "large stocks", "big stocks"],
+    "mid": ["mid cap", "mid-cap", "midcap", "mid caps", "mid tier", "mid-tier", "midtier",
+            "middle tier", "medium cap", "medium companies", "mid companies", "mid company",
+            "mid stocks", "medium company"],
+    "small": ["small cap", "small-cap", "smallcap", "small caps", "small company",
+              "small companies", "small firms", "small stocks", "tiny companies"],
+}
+_SIZE_LABEL = {"large": "Large cap", "mid": "Mid cap", "small": "Small cap"}
+
+QUERY_READER_SYSTEM = """You turn a user's request for stocks into filters. You do not name
+stocks, tickers or companies, and you do not rank anything.
+
+Use ONLY these vocabularies, exactly as written:
+- sectors: the list given
+- industries: the list given (may be empty)
+- size: "large", "mid", "small" or null
+- horizon: "intraday", "swing", "positional" or null
+
+Leave a field empty if the request does not ask for it. Reply with ONE JSON object:
+{"sectors": [], "industries": [], "size": null, "horizon": null}"""
+
+register_prompt("query_reader", QUERY_READER_SYSTEM)
+
+
+class SizeBands:
+    """Classifies a symbol as large / mid / small cap.
+
+    The published AMFI rule ranks companies against the *whole listed market*, and no
+    such ranking is available here. Ranking against our own 154-name universe and calling
+    it AMFI would be an invented band, so the default reports itself unavailable and a
+    size query says so (NEXT_FIXES P-4).
+    """
+
+    available = False
+
+    def band_of(self, symbol: str) -> str | None:
+        return None
+
+
+@dataclass
+class Filters:
+    sectors: list[str] = field(default_factory=list)
+    industries: list[str] = field(default_factory=list)
+    size: str | None = None
+    horizon: str = "swing"
+
+    def to_dict(self) -> dict:
+        return {"sectors": self.sectors, "industries": self.industries,
+                "size": self.size, "horizon": self.horizon}
+
+
+@dataclass
+class QueryReading:
+    text: str
+    filters: Filters
+    intent: themes.QueryIntent
+    source: str = "keywords"                       # "llm" | "keywords"
+    ignored: list[str] = field(default_factory=list)
+
+    @classmethod
+    def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
+        return cls(text=text, filters=Filters(list(sectors), list(industries), size),
+                   intent=themes.QueryIntent(query=text), source="keywords")
+
+    def describe(self, without: str | None = None) -> str:
+        parts: list[str] = []
+        f = self.filters
+        if without != "sector":
+            parts += [*f.sectors, *f.industries]
+        if f.size and without != "size":
+            parts.append(_SIZE_LABEL[f.size])
+        if without != "keywords" and self.intent.keywords:
+            parts.append("name: " + ", ".join(self.intent.keywords))
+        parts += [c.describe() for c in self.intent.constraints if c.describe() != without]
+        return " · ".join(parts) if parts else "no filter understood"
+
+    @property
+    def read_as(self) -> str:
+        return self.describe()
+
+    @property
+    def signature(self) -> str:
+        f = self.filters
+        return "|".join([
+            ",".join(sorted(s.lower() for s in f.sectors)),
+            ",".join(sorted(s.lower() for s in f.industries)),
+            f.size or "", f.horizon,
+            ",".join(sorted(c.describe() for c in self.intent.constraints)),
+            ",".join(sorted(self.intent.keywords)),
+        ])
+
+    def to_dict(self) -> dict:
+        return {"text": self.read_as, "query": self.text, "source": self.source,
+                "filters": self.filters.to_dict(), "ignored": self.ignored,
+                "constraints": [c.describe() for c in self.intent.constraints]}
+
+
+# ---------------------------------------------------------------------------- reading
+
+_DEFAULT = object()
+
+
+def _default_llm():
+    from alphadesk.agents.base import get_llm
+
+    return get_llm("chief")
+
+
+def _extract_size(text: str) -> tuple[str | None, str]:
+    """(band, text with the size phrase removed)."""
+    lowered = text.lower()
+    for band, phrases in _SIZE_PHRASES.items():
+        for phrase in sorted(phrases, key=len, reverse=True):
+            pattern = rf"(?<![a-z]){re.escape(phrase)}(?![a-z])"
+            if re.search(pattern, lowered):
+                return band, re.sub(pattern, " ", lowered)
+    return None, lowered
+
+
+def _canonical(values: Any, vocabulary: list[str], label: str, ignored: list[str]) -> list[str]:
+    """Keep only values that are in the vocabulary (case-insensitive), report the rest."""
+    lookup = {v.lower(): v for v in vocabulary}
+    kept: list[str] = []
+    for value in values if isinstance(values, list) else []:
+        match = lookup.get(str(value).strip().lower())
+        if match:
+            if match not in kept:
+                kept.append(match)
+        else:
+            ignored.append(f"{label} '{value}' is not in the vocabulary")
+    return kept
+
+
+async def read_query(
+    text: str, universe: list[dict], llm_factory: Callable[[], Any] | None | object = _DEFAULT,
+    tag_vocabulary: list[str] | tuple[str, ...] = (),
+) -> QueryReading:
+    """Read `text` into filters. `llm_factory=None` means no model (keyword parser only)."""
+    size_words, stripped = _extract_size(text)
+    intent = themes.parse_query(stripped)
+    ignored: list[str] = []
+
+    sectors_vocab = sorted({u["sector"] for u in universe if u.get("sector")})
+    filters = Filters(size=size_words)
+    source = "keywords"
+
+    factory = _default_llm if llm_factory is _DEFAULT else llm_factory
+    llm = factory() if factory is not None else None
+    if llm is not None and getattr(llm, "enabled", False):
+        from alphadesk.config import settings
+
+        user = (
+            f"REQUEST: {text}\n"
+            f"sectors: {sectors_vocab}\n"
+            f"industries: {sorted(tag_vocabulary)}\n"
+        )
+        try:
+            data, _ms = await llm.complete_json(
+                system=QUERY_READER_SYSTEM, user=user, model=settings.chief_model, max_tokens=200,
+            )
+        except Exception as exc:                 # a broken model must never block a query
+            ignored.append(f"query understanding unavailable ({exc}); used the keyword parser")
+            data = None
+
+        if isinstance(data, dict):
+            for key in data:
+                if key not in ("sectors", "industries", "size", "horizon"):
+                    ignored.append(
+                        f"field '{key}' ({data[key]!r}) is not something a reading may contain")
+            sectors = _canonical(data.get("sectors"), sectors_vocab, "sector", ignored)
+            industries = _canonical(data.get("industries"), list(tag_vocabulary), "industry", ignored)
+            size = data.get("size")
+            if size is not None and size not in SIZES:
+                ignored.append(f"size '{size}' is not a size band")
+                size = None
+            horizon = data.get("horizon")
+            if horizon is not None and horizon not in HORIZONS:
+                ignored.append(f"horizon '{horizon}' is not supported")
+                horizon = None
+            if sectors or industries:
+                filters.sectors, filters.industries = sectors, industries
+                filters.size = size or size_words
+                filters.horizon = horizon or filters.horizon
+                # Name words are the keyword parser's way of saying what the model has
+                # just said properly; keeping them would filter on the word "agrochemicals".
+                intent = dataclasses.replace(intent, keywords=[])
+                source = "llm"
+
+    if source == "keywords":
+        filters.sectors = list(intent.sectors)
+    intent = dataclasses.replace(intent, sectors=[])   # sectors live in `filters` from here on
+    return QueryReading(text=text, filters=filters, intent=intent, source=source, ignored=ignored)
+
+
+# --------------------------------------------------------------------------- resolving
+
+
+async def resolve_reading(
+    reading: QueryReading, universe: list[dict], fundamentals: dict[str, dict],
+    size_of: SizeBands | None = None, tags: dict[str, list[str]] | None = None,
+    drop: frozenset[str] | set[str] = frozenset(),
+) -> Eligible:
+    """The real names that satisfy every filter in the reading. `drop` relaxes named filters."""
+    size_of = size_of or SizeBands()
+    tags = tags or {}
+    f = reading.filters
+    rows = list(universe)
+    dropped: dict[str, int] = {}
+
+    def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
+        return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped)
+
+    if (f.sectors or f.industries) and "sector" not in drop:
+        wanted_industries = set(f.industries)
+        before = len(rows)
+        rows = [
+            r for r in rows
+            if r.get("sector") in f.sectors or (wanted_industries & set(tags.get(r["symbol"], [])))
+        ]
+        dropped["sector"] = before - len(rows)
+        if not rows:
+            return result([], "sector", "no covered company is in that sector or industry")
+
+    if f.size and "size" not in drop:
+        if not size_of.available:
+            return result([], "size", (
+                f"a {f.size}-cap filter needs a market-cap classification, and none is available "
+                "here (the AMFI ranking covers the whole listed market)"))
+        before = len(rows)
+        rows = [r for r in rows if size_of.band_of(r["symbol"]) == f.size]
+        dropped["size"] = before - len(rows)
+        if not rows:
+            return result([], "size", f"no covered company is classified {f.size} cap")
+
+    intent = reading.intent
+    constraints = [c for c in intent.constraints if c.describe() not in drop]
+    keywords = [] if "keywords" in drop else intent.keywords
+    if keywords or constraints:
+        narrowed = dataclasses.replace(intent, sectors=[], keywords=list(keywords),
+                                       constraints=constraints, unmatched=[])
+        resolution = themes.resolve(narrowed, rows, fundamentals)
+        dropped.update(resolution.dropped)
+        keep = set(resolution.symbols)
+        rows = [r for r in rows if r["symbol"] in keep]
+        if not rows:
+            worst = max(resolution.dropped, key=resolution.dropped.get) if resolution.dropped else "keywords"
+            return result([], worst, resolution.reason)
+
+    return result([r["symbol"] for r in rows])
+
+
+async def closest_matches(
+    reading: QueryReading, universe: list[dict], fundamentals: dict[str, dict],
+    size_of: SizeBands | None = None, tags: dict[str, list[str]] | None = None,
+) -> Closest | None:
+    """The nearest real matches when the exact query matches nothing.
+
+    Relaxes ONE filter at a time and keeps each relaxation that returns anything. A query
+    with a single filter has nothing to relax - relaxing it would return the whole
+    universe, which is the outcome this exists to avoid - so it has no closest matches.
+    """
+    f, intent = reading.filters, reading.intent
+    active: list[str] = []
+    if f.sectors or f.industries:
+        active.append("sector")
+    if f.size:
+        active.append("size")
+    if intent.keywords:
+        active.append("keywords")
+    active += [c.describe() for c in intent.constraints]
+    if len(active) < 2:
+        return None
+
+    options = []
+    for name in active:
+        eligible = await resolve_reading(reading, universe, fundamentals, size_of, tags,
+                                         drop=frozenset({name}))
+        if eligible.symbols:
+            options.append({
+                "dropped": name,
+                "label": f"{reading.describe(without=name)} (any {name})",
+                "count": len(eligible.symbols),
+                "symbols": eligible.symbols[:MAX_CLOSEST_SYMBOLS],
+            })
+    if not options:
+        return None
+    options.sort(key=lambda o: o["count"])
+    return Closest(emptied_by=options[0]["dropped"], options=options)

@@ -721,6 +721,14 @@ class YFinanceNSEAdapter:
 
     # ------------------------------------------------------------------- news
 
+    def business_summary(self, symbol: str) -> str | None:
+        """The company's own description of its business, for industry tagging.
+
+        None when Yahoo has none - never a placeholder string a tagger could quote.
+        """
+        text = self._info(symbol).get("longBusinessSummary")
+        return text.strip() if isinstance(text, str) and text.strip() else None
+
     def news(self, symbol: str) -> list[dict]:
         """Real headlines, verified to be about this company.
 

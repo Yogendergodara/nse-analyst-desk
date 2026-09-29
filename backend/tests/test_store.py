@@ -495,3 +495,36 @@ async def test_a_decision_audit_round_trips_through_save_run(kind):
     finally:
         if close:
             await close.close()
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+async def test_company_tags_and_research_verdicts_round_trip(kind):
+    """P-9: tags are a stored lookup and every research verdict is kept for later measurement."""
+    store, close = await _make_store(kind)
+    try:
+        await store.save_company_tag({
+            "symbol": "AARTIIND", "tags": ["specialty chemicals"], "quote": "x" * 30,
+            "source": "business_summary", "tagged_at": _now().isoformat(),
+        })
+        await store.save_company_tag({          # a re-tag replaces, it does not duplicate
+            "symbol": "AARTIIND", "tags": ["agrochemicals"], "quote": "y" * 30,
+            "source": "business_summary", "tagged_at": _now().isoformat(),
+        })
+        tags = [t for t in await store.get_company_tags() if t["symbol"] == "AARTIIND"]
+        assert len(tags) == 1 and list(tags[0]["tags"]) == ["agrochemicals"]
+
+        row = {
+            "request_id": "req-1", "symbol": "TCS", "algo_rank": 3, "probability": 0.61,
+            "action": "ACCUMULATE", "verdict": "reject", "summary": "s",
+            "concerns": [{"claim": "c", "cites": ["d1"]}], "uncited": [], "model": "m",
+            "prompt_version": "v", "reading": "chem|mid", "reading_text": "Chemicals",
+            "decided_at": _now().isoformat(), "cached": False,
+        }
+        await store.save_research_verdicts([row])
+        saved = [r for r in await store.get_research_verdicts() if r["request_id"] == "req-1"]
+        assert len(saved) == 1 and saved[0]["verdict"] == "reject" and saved[0]["algo_rank"] == 3
+        assert saved[0]["concerns"][0]["cites"] == ["d1"]
+        assert await store.get_research_verdicts(since=_now() + timedelta(days=1)) == []
+    finally:
+        if close:
+            await close.close()
