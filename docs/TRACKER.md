@@ -76,6 +76,27 @@ exercises the path through that caller, not just the module.
 | E3 | Scrip-master / venue-master feed (D-10…D-15) | BLOCKED | Needs a real feed; `set_tradability()` cannot be wired safely without it |
 | E4 | Market-data licensing (L-9) | BLOCKED | Legal review of vendor terms |
 
+## F. NEXT_FIXES.md (started 2026-09-29)
+
+Plan and results live in [`NEXT_FIXES.md`](NEXT_FIXES.md). The LLM key still returns 401
+(provider mistral), so anything that needs a live model is unverified until a key is added.
+
+| ID | Item | Priority | Status | Caller/wiring proof | Test | Notes |
+|---|---|---|---|---|---|---|
+| F-S0 | S-0 baseline timings | HIGH | DONE-VERIFIED | \`backend/scripts/baseline_timings.py\` (a measurement tool, not product code) | ran on mock x3 and yfinance x1; numbers in NEXT_FIXES.md | LLM-off baseline only; a with-LLM baseline is BLOCKED on the key. yfinance is a single run. Found: real-data cycles return **0 picks, not degraded**; `stage2_rank` is 42 s of 51 s; 3 universe tickers are unservable. |
+| F-P9 | P-9 filtered Top 10 (LLM reads query → algo ranks → LLM research with backfill) | HIGHEST | TODO | | | Waiting on the LLM key for verification. The 0-picks finding above must be traced first. |
+| F-P2 | P-2 sector query ranks the whole sector | HIGH | TODO | | | |
+| F-S1 | S-1 score once, serve filters from the stored run | HIGH | TODO | | | |
+| F-P1 | P-1 filtered Top 10 endpoint | HIGH | TODO | | | |
+| F-P4 | P-4 real market-cap bands | HIGH | TODO | | | `themes.py:138-139` maps mid cap to `<=` (verify with a test first) |
+| F-P6 | P-6 no global lock for reads | HIGH | TODO | | | |
+| F-S2S7 | S-2 … S-7 slow steps | MEDIUM | TODO | | | S-3 (sync earnings loop) is the likely main lever on real data |
+| F-P5 | P-5 starter preset | MEDIUM | TODO | | | confirm meaning first |
+| F-P7 | P-7 small sectors, more real tickers | MEDIUM | TODO | | | 3 current tickers unservable (LTIM, GMRINFRA, TATAMOTORS) |
+| F-P8 | P-8 Picks page filter controls | MEDIUM | TODO | | | |
+
+---
+
 ## Other stale register lines (noted, not worked)
 
 - §14 "this is not a git repository" — it is (2 commits).
