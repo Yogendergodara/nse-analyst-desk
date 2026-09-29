@@ -478,7 +478,9 @@ the critic, every time.
 calls."* Also: *"Filtered scores match what a full cycle on that subset
 produces"* (parity; no silent drift between the two paths).
 
-### S-2 · Price history downloaded twice
+### S-2 · Price history downloaded twice — DONE 2026-09-29 (with S-7)
+
+**Done:** the history cache holds one entry per symbol - the longest window fetched so far; a shorter request is a slice of it, a longer one replaces it, and a name with no data is remembered as empty (`YFinanceNSEAdapter._daily`). `as_of` still cuts after slicing. **Measured:** see S-7. The index history (`^NSEI`) keeps its own per-window key; not changed.
 
 **Where:** yfinance cache key is `f"{symbol}:{days}"`
 (`adapters/yfinance_nse.py:359`). `_query_metrics` asks for 180 days
@@ -527,7 +529,20 @@ the whole universe.
 **Fix:** a TTL matching the adapter's own; warm it at startup in the
 background; better, derive it from the stored run in S-1.
 
-### S-7 · One network call per stock
+### S-7 · One network call per stock — DONE 2026-09-29 (with S-2)
+
+**Done:** `YahooClient.history_batch` (one `yf.download`, grouped by ticker, all-NaN column = no data) and `YFinanceNSEAdapter.prefetch_history` (chunks of `BATCH_SIZE = 50`, best effort: a failed chunk or a name the batch did not return is left uncached and fetched singly by `history()`, so nothing is invented for a lost name). `services/cycle.py` calls it once before the per-symbol fan-out.
+
+**Measured (real Yahoo, 154-name universe, LLM off, one fresh process per run, two runs after; `scripts/baseline_timings.py yfinance`):**
+
+| | after S-3 (before this) | after S-2/S-7 |
+|---|---|---|
+| Main cycle total | 23.6 s | **16.2 s / 17.8 s** |
+| `stage2_rank` | 8.0 s | 7.9 s / 7.1 s (unchanged - not history) |
+| `market_state` | 13.1 s (noisy) | 5.7 s / 9.6 s |
+| First themed query after restart | ~21-27 s | **22.6 s (unchanged)** |
+
+Honest reading: about a third off the main cycle, from the history walk. The variance between the two runs (16.2 vs 17.8 s) and versus the earlier baseline (Yahoo latency moved `market_state` 13.1 s to 5.7 s between runs) is as large as some of the effect, so treat it as 'faster, roughly 6-7 s', not a precise figure. The first query after a restart did **not** improve: it is the fundamentals/info walk (S-6), which this does not touch. Not measured: the per-symbol fallback under a real batch failure (hermetic test only). The run also showed the three unservable tickers (LTIM, GMRINFRA, TATAMOTORS) still 404 - P-7.
 
 **Where:** `adapters/yfinance_nse.py:154`. Uses `yf.Ticker` per symbol.
 

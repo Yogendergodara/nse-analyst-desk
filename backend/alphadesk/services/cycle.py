@@ -237,6 +237,12 @@ async def run_cycle(
     # length of every cycle, one symbol at a time - and this is the spine
     # every recommendation goes through. Concurrent and off-thread instead:
     # a real reduction in wall-clock time, not just a relocation of the block.
+    # S-7: warm the history cache with batched downloads first (~10 requests, not ~500). Adapters
+    # without a batch path (the mock) simply lack the method; a name the batch loses is fetched
+    # singly by the calls below.
+    if hasattr(adapter, "prefetch_history"):
+        await asyncio.to_thread(adapter.prefetch_history, tradable_symbols, 400)
+
     fetched = await asyncio.gather(
         *[
             asyncio.to_thread(lambda symbol=symbol: ca_mod.adjusted_history(adapter, symbol, 400))

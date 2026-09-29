@@ -63,6 +63,9 @@ NSE_SUFFIX = ".NS"
 #: times in one cycle. Daily bars do not change intraday, so a long TTL is
 #: correct rather than merely convenient.
 HISTORY_TTL_SECONDS = 3600.0
+# Names per batched download. Large enough that a 500-name universe is ~10 requests, small enough
+# that one bad ticker or a throttled chunk costs 50 names' worth of fallback, not the universe's.
+BATCH_SIZE = 50
 INFO_TTL_SECONDS = 6 * 3600.0
 QUOTE_TTL_SECONDS = 20.0
 #: Intraday bars change every bar close, unlike a daily one - a hint of the
@@ -160,6 +163,25 @@ class YahooClient:
         return self._ticker(yahoo_symbol).history(
             period=f"{max(days + 15, 30)}d", interval="1d", auto_adjust=False
         )
+
+    def history_batch(self, yahoo_symbols: list[str], days: int) -> dict[str, pd.DataFrame]:
+        """One request for many names. A name Yahoo had nothing for is absent from the result
+        (an all-NaN column is 'no data', never a frame of NaNs)."""
+        raw = self._yf.download(
+            list(yahoo_symbols), period=f"{max(days + 15, 30)}d", interval="1d",
+            auto_adjust=False, group_by="ticker", threads=True, progress=False,
+        )
+        out: dict[str, pd.DataFrame] = {}
+        if raw is None or not isinstance(raw, pd.DataFrame) or raw.empty:
+            return out
+        if not isinstance(raw.columns, pd.MultiIndex):
+            # A single ticker comes back flat.
+            return {yahoo_symbols[0]: raw} if len(yahoo_symbols) == 1 and raw["Close"].notna().any() else out
+        for ticker in raw.columns.get_level_values(0).unique():
+            frame = raw[ticker].dropna(how="all")
+            if not frame.empty and "Close" in frame.columns and frame["Close"].notna().any():
+                out[str(ticker)] = frame
+        return out
 
     def intraday_history(self, yahoo_symbol: str, days: int, interval: str) -> pd.DataFrame:
         return self._ticker(yahoo_symbol).history(
@@ -358,19 +380,54 @@ class YFinanceNSEAdapter:
         One unknown ticker must not take down a 500-name cycle, and the callers
         already treat a short frame as "cannot say".
         """
-        key = f"{symbol}:{days}"
-        hit, cached = self._history_cache.get(key)
-        if not hit:
-            cached = self._fetch_history(symbol, days)
-            self._history_cache.put(key, cached)
-
-        frame = cached
+        frame = self._daily(symbol, days)
         if frame.empty:
             return frame.copy()
         if as_of is not None:
             cutoff = as_of if as_of.tzinfo else as_of.replace(tzinfo=IST)
             frame = frame[frame.index <= cutoff]
         return frame.tail(days).copy()
+
+    def _daily(self, symbol: str, days: int) -> pd.DataFrame:
+        """The symbol's daily frame covering at least `days` bars, fetched at most once per TTL.
+
+        One entry per symbol holding the longest window fetched so far: a shorter request is a slice
+        of it (5, 25, 180 and 400 bars of one stock used to be four Yahoo requests), a longer one
+        replaces it. A name Yahoo had nothing for is remembered as empty for the same reason.
+        """
+        hit, entry = self._history_cache.get(symbol)
+        if hit and entry[0] >= days:
+            return entry[1]
+        frame = self._fetch_history(symbol, days)
+        self._history_cache.put(symbol, (days, frame))
+        return frame
+
+    def prefetch_history(self, symbols: list[str], days: int) -> None:
+        """Warm the history cache with batched downloads (a 500-name universe is ~10 requests, not
+        500). Best effort: a chunk that fails, and any name a chunk did not return, is left uncached,
+        so `history()` fetches it singly exactly as before. Nothing is fabricated for a lost name."""
+        batch = getattr(self._client, "history_batch", None)
+        if batch is None:
+            return
+        todo = []
+        for symbol in symbols:
+            hit, entry = self._history_cache.get(symbol)
+            if not (hit and entry[0] >= days):
+                todo.append(symbol)
+        for start in range(0, len(todo), BATCH_SIZE):
+            chunk = todo[start:start + BATCH_SIZE]
+            try:
+                frames = batch([self.yahoo_symbol(s) for s in chunk], days)
+            except Exception as exc:
+                log.warning("batched history failed for %d names (%s): falling back to single", len(chunk), exc)
+                continue
+            for symbol in chunk:
+                raw = frames.get(self.yahoo_symbol(symbol))
+                if raw is None:
+                    continue
+                parsed = self._parse_history(symbol, lambda raw=raw: raw)
+                if not parsed.empty:
+                    self._history_cache.put(symbol, (days, parsed))
 
     def intraday(self, symbol: str, interval: str = "5m", days: int = 5) -> pd.DataFrame:
         """Sub-daily OHLCV — the "is this actually live" view a daily chart
