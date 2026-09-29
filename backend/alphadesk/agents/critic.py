@@ -14,6 +14,7 @@ import logging
 from dataclasses import dataclass, field
 
 from alphadesk.agents.base import LLMUnavailable, get_llm
+from alphadesk.agents.contracts import register_prompt
 from alphadesk.config import settings
 from alphadesk.domain.types import AgentVerdict, IndicatorSet, RiskProfile, ScripStatus
 
@@ -37,6 +38,8 @@ Return ONE JSON object:
 
 `penalty` is how many conviction points to remove. Be strict but proportionate:
 reserve serious/20+ for a genuine flaw, not for ordinary uncertainty."""
+
+register_prompt("critic", CRITIC_SYSTEM)     # AG-3
 
 
 @dataclass

@@ -69,6 +69,7 @@ class Store(Protocol):
     async def get_run(self, run_id: str) -> dict | None: ...
     async def latest_run(self) -> dict | None: ...
     async def save_agent_outputs(self, run_id: str, verdicts: list[AgentVerdict]) -> int: ...
+    async def get_decisions(self, symbol: str, run_id: str | None = None) -> list[dict]: ...
     async def get_recommendations(
         self, symbol: str | None = None, since: datetime | None = None, limit: int = 200
     ) -> list[dict]: ...
@@ -217,8 +218,12 @@ class MemoryStore:
     # ---------------------------------------------------------------- runs
 
     async def save_run(self, result: CycleResult) -> None:
+        first_save = result.run_id not in self.runs
         self.runs[result.run_id] = result.model_dump(mode="json")
         self.run_order.append(result.run_id)
+        if first_save:
+            for record in result.decision_audit:
+                self.agent_outputs.append({"run_id": result.run_id, **record})
         for pick in result.picks:
             self.recommendations.append(
                 {
@@ -240,6 +245,13 @@ class MemoryStore:
         for v in verdicts:
             self.agent_outputs.append({"run_id": run_id, **v.model_dump(mode="json")})
         return len(verdicts)
+
+    async def get_decisions(self, symbol: str, run_id: str | None = None) -> list[dict]:
+        rows = [r for r in self.agent_outputs
+                if r.get("symbol") == symbol and r.get("evidence_hash")]
+        if run_id is None and rows:
+            run_id = rows[-1]["run_id"]          # appended in run order
+        return sorted((r for r in rows if r["run_id"] == run_id), key=lambda r: r["agent"])
 
     async def get_recommendations(
         self, symbol: str | None = None, since: datetime | None = None, limit: int = 200
@@ -650,7 +662,7 @@ class PostgresStore:
     async def save_run(self, result: CycleResult) -> None:
         async with self.pool.acquire() as c:
             async with c.transaction():
-                await c.execute(
+                inserted = await c.execute(
                     """INSERT INTO analysis_runs
                          (run_id, started_at, finished_at, universe, horizon, candidate_count,
                           market_regime, status, degraded, degraded_reason, stage_timings,
@@ -680,6 +692,58 @@ class PostgresStore:
                         pick.veto_reason, pick.generated_by, result.regime.value,
                         result.finished_at,
                     )
+                # Only on the first save of a run: the run insert is idempotent
+                # (ON CONFLICT DO NOTHING), and re-saving must not duplicate audit rows.
+                if inserted.endswith(" 1"):
+                    await self._insert_decision_audit(c, result)
+
+    async def _insert_decision_audit(self, c: Any, result: CycleResult) -> None:
+        if not result.decision_audit:
+            return
+        await c.executemany(
+            """INSERT INTO agent_outputs
+                 (id, run_id, symbol, agent, score, confidence, stance, abstain,
+                  payload, evidence, rejected_claims, latency_ms, model, agent_version,
+                  source, payload_schema_version, evidence_hash, prompt_version,
+                  prompt_checksum)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)""",
+            [
+                (uuid.uuid4(), uuid.UUID(result.run_id), r["symbol"], r["agent"], r["score"],
+                 r["confidence"], r["stance"], bool(r["verdict"].get("abstain", False)),
+                 json.dumps(r["verdict"]), json.dumps(r["evidence"]),
+                 json.dumps(r["verdict"].get("rejected_claims", [])),
+                 int(r["verdict"].get("latency_ms", 0)), r["model"],
+                 r["verdict"].get("agent_version", ""), r["source"], r["schema_version"],
+                 r["evidence_hash"], r["prompt_version"], r["prompt_checksum"])
+                for r in result.decision_audit
+            ],
+        )
+
+    async def get_decisions(self, symbol: str, run_id: str | None = None) -> list[dict]:
+        def _json(value: Any) -> Any:
+            return json.loads(value) if isinstance(value, str) else value
+
+        async with self.pool.acquire() as c:
+            rows = await c.fetch(
+                """SELECT a.run_id, a.symbol, a.agent, a.score, a.confidence, a.stance,
+                          a.source, a.model, a.evidence_hash, a.prompt_version,
+                          a.prompt_checksum, a.payload_schema_version AS schema_version,
+                          a.payload AS verdict, a.evidence
+                   FROM agent_outputs a
+                   WHERE a.symbol = $1 AND a.evidence_hash IS NOT NULL
+                     AND a.run_id = COALESCE($2::uuid, (
+                         SELECT b.run_id FROM agent_outputs b
+                         JOIN analysis_runs r ON r.run_id = b.run_id
+                         WHERE b.symbol = $1 AND b.evidence_hash IS NOT NULL
+                         ORDER BY r.started_at DESC LIMIT 1))
+                   ORDER BY a.agent""",
+                symbol, uuid.UUID(run_id) if run_id else None,
+            )
+        return [
+            {**dict(r), "run_id": str(r["run_id"]), "score": float(r["score"]),
+             "verdict": _json(r["verdict"]), "evidence": _json(r["evidence"])}
+            for r in rows
+        ]
 
     async def get_run(self, run_id: str) -> dict | None:
         async with self.pool.acquire() as c:

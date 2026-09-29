@@ -42,6 +42,7 @@ from alphadesk.domain.types import (
     Recommendation,
     ScripStatus,
 )
+from alphadesk.services import replay
 
 log = logging.getLogger(__name__)
 
@@ -597,6 +598,7 @@ async def run_cycle(
         picks=picks,
         allocation=allocation.to_dict() if allocation else {},
         withheld=withheld,
+        decision_audit=replay.build_audit(packs, fanout.verdicts),
         kill_switch=KILL_SWITCH.to_dict(),
         degraded=degraded,
         degraded_reason=(

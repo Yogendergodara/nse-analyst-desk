@@ -111,3 +111,16 @@ ABSOLUTE RULES:
 - Output ONE valid JSON object only:
 {"thesis": "<2-3 sentences>", "invalidation": "<one specific condition>",
  "confidence_note": "<one sentence on what would change your mind>"}"""
+
+
+# AG-3: every prompt in use is versioned, so a decision can name the exact text
+# that produced it. Registered here, at the one place the text is defined.
+def _register_all() -> None:
+    from alphadesk.agents.contracts import register_prompt
+
+    for agent in ANALYST_PROMPTS:
+        register_prompt(f"analyst:{agent}", analyst_system(agent))
+    register_prompt("chief", CHIEF_SYSTEM)
+
+
+_register_all()

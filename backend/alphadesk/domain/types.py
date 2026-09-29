@@ -286,6 +286,10 @@ class CycleResult(BaseModel):
     kill_switch: dict[str, Any] = Field(default_factory=dict)
     # How the picks were sized as one book: weights, scaling and diagnostics.
     allocation: dict[str, Any] = Field(default_factory=dict)
+    # Every analyst decision with the evidence it saw (GAPS AG-6), persisted by
+    # `Store.save_run`. Excluded from serialisation: it is an audit record, large,
+    # and must not ride along in every API response.
+    decision_audit: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
 
 
 # --------------------------------------------------------------------------- portfolio

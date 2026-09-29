@@ -450,3 +450,40 @@ def test_backends_implement_the_same_signature_as_the_protocol():
                 )
 
     assert not problems, "Store protocol drift:\n  " + "\n  ".join(problems)
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+async def test_a_decision_audit_round_trips_through_save_run(kind):
+    """AG-6: `agent_outputs` had no writer for the life of the schema. What an
+    analyst saw must come back from the store exactly as it went in."""
+    import uuid
+
+    store, close = await _make_store(kind)
+    try:
+        record = {
+            "symbol": "TCS", "agent": "technical", "score": 61.0, "confidence": 0.5,
+            "stance": "neutral", "source": "algo", "model": "algo",
+            "evidence_hash": "abc123", "prompt_version": "", "prompt_checksum": "",
+            "schema_version": "2.0",
+            "verdict": {"agent": "technical", "symbol": "TCS", "score": 61.0,
+                        "key_points": [], "abstain": False, "latency_ms": 0,
+                        "rejected_claims": [], "agent_version": "1.0.0"},
+            "evidence": {"symbol": "TCS", "facts": [{"id": "f1", "metric": "rsi14"}]},
+        }
+        run_id = str(uuid.uuid4())
+        result = CycleResult(
+            run_id=run_id, started_at=_now(), finished_at=_now(), regime=Regime.NEUTRAL,
+            universe_size=1, screened=1, ranked=1, picks=[], decision_audit=[record],
+        )
+        await store.save_run(result)
+
+        rows = await store.get_decisions("TCS")
+        assert [r["agent"] for r in rows] == ["technical"]
+        assert str(rows[0]["run_id"]) == run_id
+        assert rows[0]["evidence_hash"] == "abc123"
+        assert rows[0]["evidence"]["facts"][0]["metric"] == "rsi14"
+        assert rows[0]["verdict"]["agent"] == "technical"
+        assert await store.get_decisions("ZZNEVER") == []
+    finally:
+        if close:
+            await close.close()

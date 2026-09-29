@@ -20,7 +20,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from alphadesk.api import auth_routes, notify_routes
+from alphadesk.api import auth_routes, decision_routes, notify_routes
 from alphadesk.api.contracts import IdempotencyStore
 from alphadesk.api.middleware import (
     IdempotencyMiddleware, RateLimitMiddleware, VersionMiddleware,
@@ -227,6 +227,7 @@ app.add_middleware(
 )
 app.include_router(auth_routes.router)
 app.include_router(notify_routes.router)
+app.include_router(decision_routes.router)
 
 # Contract enforcement. Defined in api/contracts.py and, until now, called by
 # nothing - a rate limit that is declared and unenforced reads as a control in

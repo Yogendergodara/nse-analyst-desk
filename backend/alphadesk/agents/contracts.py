@@ -166,6 +166,27 @@ class PromptRegistry:
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
 
+PROMPTS = PromptRegistry()
+
+
+def register_prompt(agent: str, body: str, note: str = "") -> PromptVersion:
+    """Register `body` as `agent`'s active prompt in the process-wide registry.
+
+    The version *is* the content checksum, so there is nothing to remember to
+    bump: any edit is automatically a new version, and re-registering unchanged
+    text (a module reload) is a no-op rather than a duplicate history entry.
+    """
+    probe = PromptVersion(agent=agent, version="", body=body,
+                          created_at=datetime.now(timezone.utc))
+    version = probe.checksum
+    existing = PROMPTS.get(agent, version)
+    if existing is not None:
+        if PROMPTS.active(agent) is not existing:
+            PROMPTS.rollback(agent, version)
+        return existing
+    return PROMPTS.register(agent, body, version=version, note=note)
+
+
 # ===========================================================================
 # AG-4 / AG-5: timeouts and circuit breakers
 # ===========================================================================

@@ -32,6 +32,9 @@ LOAD_BEARING = {
     "data/lifecycle.py": "suspended and delisted symbols must not be recommended",
     "data/ingest_quality.py": "tick validation - unwired, a zero price reaches the indicators",
     "data/retention.py": "the retention policy and right-to-erasure",
+    "services/replay.py": "the decision audit trail - unwired, no decision is stored or replayable",
+    "agents/contracts.py": "prompt registry, schema migration, circuit breaker, memory provenance",
+    "api/decision_routes.py": "the replay endpoint - unwired, stored decisions cannot be read back",
     "algo/signals.py": (
         "the persistence gate on every EXIT and ADD - without it the verdict "
         "reads levels only, and sells every dip that would have recovered"

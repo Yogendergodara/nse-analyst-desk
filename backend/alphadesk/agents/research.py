@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
+from alphadesk.agents.contracts import register_prompt
+
 log = logging.getLogger(__name__)
 
 DEFAULT_TTL_DAYS = 30
@@ -349,6 +351,8 @@ Return ONE JSON object:
  "bull_case": [{"claim": "...", "cites": ["d1"]}],
  "bear_case": [{"claim": "...", "cites": ["d2"]}],
  "red_flags": [{"claim": "...", "cites": ["d3"]}]}"""
+
+register_prompt("research", RESEARCH_SYSTEM)     # AG-3
 
 
 # --------------------------------------------------------------------- diffing
