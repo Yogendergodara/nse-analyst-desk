@@ -1,0 +1,197 @@
+"""Research verdicts: approve, flag or reject a candidate the algorithm ranked (P-9).
+
+The rule (CLAUDE.md): the LLM may approve, flag or reject a ranked candidate, with cited
+evidence, and a reject without a valid citation becomes a flag. It never produces a
+score, a conviction, the order, or a ticker. This module is the enforcement:
+`enforce_verdict` reads whatever the model returned and keeps only what it can prove.
+
+Not verified against a real model: whether real rejections are good. What is verified,
+with no model at all, is that a bad or lying reply cannot remove a stock.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from alphadesk.agents.contracts import register_prompt
+from alphadesk.agents.research import Document, DocumentProvider
+
+log = logging.getLogger(__name__)
+
+VERDICTS = ("approve", "flag", "reject")
+MAX_DOCUMENTS = 8
+DOC_EXCERPT_CHARS = 600
+
+
+@dataclass
+class Concern:
+    claim: str
+    cites: list[str]
+
+    def to_dict(self) -> dict:
+        return {"claim": self.claim, "cites": list(self.cites)}
+
+
+@dataclass
+class Verdict:
+    symbol: str
+    verdict: str                         # approve | flag | reject | unavailable
+    summary: str = ""
+    concerns: list[Concern] = field(default_factory=list)      # cited: these count
+    uncited: list[str] = field(default_factory=list)           # kept, visibly unverified
+    matches_query: bool | None = None
+    downgraded_from: str | None = None
+    algo_view: str = ""                  # how the model says it addressed the algorithm's reasons
+    model: str = ""
+    prompt_version: str = ""
+    sources: list[dict] = field(default_factory=list)          # documents the model was shown
+    cached: bool = False
+
+    def to_dict(self) -> dict:
+        return {
+            "verdict": self.verdict, "summary": self.summary,
+            "concerns": [c.to_dict() for c in self.concerns], "uncited": list(self.uncited),
+            "matches_query": self.matches_query, "downgraded_from": self.downgraded_from,
+            "algo_view": self.algo_view, "model": self.model,
+            "prompt_version": self.prompt_version, "sources": list(self.sources),
+            "cached": self.cached,
+        }
+
+
+def enforce_verdict(raw: Any, documents: dict[str, Document], symbol: str = "") -> Verdict:
+    """Turn a model reply into a Verdict, keeping only what is evidenced.
+
+    * an unparseable reply is `unavailable` - never an approval;
+    * a concern counts only if it cites at least one document that was really provided;
+    * a reject with no counted concern becomes a flag (`downgraded_from="reject"`);
+    * any other key the model supplies (score, rank, symbols...) is ignored.
+    """
+    if not isinstance(raw, dict) or raw.get("verdict") not in VERDICTS:
+        return Verdict(symbol=symbol, verdict="unavailable",
+                       summary="the research reply could not be read")
+
+    concerns: list[Concern] = []
+    uncited: list[str] = []
+    for item in raw.get("concerns") or []:
+        if not isinstance(item, dict) or not str(item.get("claim", "")).strip():
+            continue
+        claim = str(item["claim"]).strip()
+        cites = [c for c in (item.get("cites") or []) if isinstance(c, str) and c in documents]
+        if cites:
+            concerns.append(Concern(claim, cites))
+        else:
+            uncited.append(claim)
+
+    matches = raw.get("matches_query")
+    verdict = raw["verdict"]
+    downgraded = None
+    if verdict == "reject" and not concerns:
+        verdict, downgraded = "flag", "reject"
+
+    return Verdict(
+        symbol=symbol, verdict=verdict, summary=str(raw.get("summary", ""))[:600],
+        concerns=concerns, uncited=uncited,
+        matches_query=matches if isinstance(matches, bool) else None,
+        downgraded_from=downgraded, algo_view=str(raw.get("algo_view", ""))[:400],
+    )
+
+
+VERDICT_SYSTEM = """You are an equity research analyst checking ONE candidate that a
+quantitative model has already ranked. You do not rank, score, size or pick anything.
+
+You are given: the user's request as understood, the model's own facts about the
+candidate, and a numbered set of source documents. Decide:
+
+- "approve": nothing in the documents undermines including it.
+- "flag": a real concern worth showing next to it; it stays in.
+- "reject": a specific, evidenced reason to exclude it (governance, fraud, litigation,
+  a filing, or that it is not actually what the request asked for).
+
+Rules:
+- Every concern must cite the document ids that support it. A reject with no valid
+  citation will be discarded and treated as a flag.
+- Use only the documents. No outside knowledge.
+- Say how you weighed the model's facts (algo_view). Do not ignore them.
+- Set matches_query false only if the documents show it is not what was asked for.
+
+Reply with ONE JSON object only:
+{"verdict": "approve"|"flag"|"reject", "summary": "<1-2 sentences>",
+ "matches_query": true|false,
+ "concerns": [{"claim": "<specific>", "cites": ["d1"]}],
+ "algo_view": "<one sentence>"}"""
+
+register_prompt("research_verdict", VERDICT_SYSTEM)
+
+
+def _render(candidate, reading_text: str, documents: list[Document]) -> str:
+    lines = [
+        f"REQUEST AS UNDERSTOOD: {reading_text}",
+        f"CANDIDATE: {candidate.symbol} - {candidate.name} ({candidate.sector})",
+        "MODEL FACTS (arithmetic, not opinion):",
+        f"  algorithmic rank {candidate.algo_rank}, probability {candidate.probability:.2f}, "
+        f"label {candidate.action}, conviction "
+        f"{'not computed' if candidate.conviction is None else f'{candidate.conviction:.0f}'}",
+        f"  reason: {candidate.reason}",
+        "DOCUMENTS:",
+    ]
+    for d in documents:
+        lines.append(f"[{d.id}] {d.source} · {d.published_at:%Y-%m-%d} · {d.title}")
+        lines.append(f"    {d.text[:DOC_EXCERPT_CHARS]}")
+    return "\n".join(lines)
+
+
+class ResearchVerdictAgent:
+    """Fetches source material for a candidate and asks the model for a verdict.
+
+    `llm_factory` is injectable so the loop around it is tested with no model.
+    """
+
+    def __init__(self, provider: DocumentProvider,
+                 llm_factory: Callable[[], Any] | None = None) -> None:
+        self.provider = provider
+        self._llm_factory = llm_factory
+
+    def _llm(self):
+        if self._llm_factory is not None:
+            return self._llm_factory()
+        from alphadesk.agents.base import get_llm
+
+        return get_llm("chief")
+
+    async def judge(self, candidate, reading_text: str) -> Verdict:
+        from alphadesk.agents import contracts
+        from alphadesk.agents.base import LLMUnavailable
+        from alphadesk.config import settings
+
+        symbol = candidate.symbol
+        documents = list(self.provider.fetch(symbol, limit=MAX_DOCUMENTS))[:MAX_DOCUMENTS]
+        if not documents:
+            return Verdict(symbol=symbol, verdict="unavailable",
+                           summary="no source material to research")
+
+        llm = self._llm()
+        if not llm.enabled:
+            return Verdict(symbol=symbol, verdict="unavailable", summary="research model is off")
+
+        prompt = contracts.PROMPTS.active("research_verdict")
+        try:
+            data, _ms = await llm.complete_json(
+                system=VERDICT_SYSTEM, user=_render(candidate, reading_text, documents),
+                model=settings.chief_model, max_tokens=700,
+            )
+        except (LLMUnavailable, ValueError, KeyError) as exc:
+            log.warning("research on %s failed: %s", symbol, exc)
+            return Verdict(symbol=symbol, verdict="unavailable", summary="research call failed")
+        except Exception as exc:                 # a broken model must not stop the request
+            log.warning("research on %s crashed: %s", symbol, exc)
+            return Verdict(symbol=symbol, verdict="unavailable", summary="research call failed")
+
+        verdict = enforce_verdict(data, {d.id: d for d in documents}, symbol=symbol)
+        verdict.model = settings.chief_model
+        verdict.prompt_version = prompt.version if prompt else ""
+        verdict.sources = [
+            {"id": d.id, "source": d.source, "title": d.title, "url": d.url} for d in documents
+        ]
+        return verdict

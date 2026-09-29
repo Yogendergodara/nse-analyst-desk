@@ -1,0 +1,330 @@
+"""The filtered Top 10: read the query, rank, research with backfill (P-9).
+
+    1. an LLM reads the query into filters over the REAL universe (never tickers)
+    2. the algorithm filters and ranks - a queue in rank order
+    3. an LLM researches candidates and approves, flags or rejects, with citations;
+       a rejected candidate is replaced by the next in the queue, until enough have
+       passed or the queue, the candidate cap or the time budget runs out
+    4. the list is the passed names in ALGORITHM order; research decides in or out,
+       never the order
+
+Every LLM step is a seam in `Deps`, so all of this loop's rules - queue, backfill,
+labels, cache, storage, budget, always-a-result - are tested with fakes. What the seams
+do with a real model is a separate claim and is recorded as not verified.
+
+Nothing here writes a published run, tracks a position or touches the accuracy record:
+a user's filter is a query result, not the desk's view (NEXT_FIXES P-3).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Awaitable, Callable
+
+from alphadesk.agents.research_verdict import Verdict
+
+BUYABLE = ("BUY", "ACCUMULATE")
+
+
+@dataclass
+class Candidate:
+    """One eligible name, ranked by the algorithm. Every field is arithmetic or a gate
+    result; none of it comes from a model."""
+
+    symbol: str
+    name: str
+    sector: str
+    algo_rank: int
+    probability: float
+    action: str
+    conviction: float | None = None
+    reason: str = ""
+    blocked_by: str | None = None
+    levels: dict = field(default_factory=dict)
+
+
+@dataclass
+class Eligible:
+    symbols: list[str]
+    reason: str = ""
+    emptied_by: str | None = None
+    dropped: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class Closest:
+    """The nearest real matches when the exact query matches nothing."""
+
+    emptied_by: str
+    options: list[dict]
+
+
+@dataclass
+class RankOutcome:
+    candidates: list[Candidate]
+    unrankable: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class FilteredTopConfig:
+    target: int = 10
+    spare: int = 2
+    max_candidates: int = 30
+    time_budget_s: float = 90.0
+    concurrency: int = 6
+    min_rankable: int = 15
+
+
+class VerdictCache:
+    """Verdicts keyed by (symbol, the reading of the query): the same stock answers a
+    different question differently. Unavailable verdicts are never cached, and an
+    expired one is a miss."""
+
+    def __init__(self, ttl_seconds: float = 24 * 3600, clock: Callable[[], float] = time.monotonic):
+        self.ttl, self._clock = ttl_seconds, clock
+        self._items: dict[tuple[str, str], tuple[float, Verdict]] = {}
+
+    def get(self, symbol: str, signature: str) -> Verdict | None:
+        hit = self._items.get((symbol, signature))
+        if hit is None:
+            return None
+        stored_at, verdict = hit
+        if self._clock() - stored_at >= self.ttl:
+            del self._items[(symbol, signature)]
+            return None
+        return verdict
+
+    def put(self, symbol: str, signature: str, verdict: Verdict) -> None:
+        if verdict.verdict != "unavailable":
+            self._items[(symbol, signature)] = (self._clock(), verdict)
+
+
+@dataclass
+class Deps:
+    read: Callable[[str], Awaitable[Any]]
+    resolve: Callable[[Any], Awaitable[Eligible]]
+    closest: Callable[[Any], Awaitable[Closest | None]]
+    rank: Callable[[list[str]], Awaitable[RankOutcome]]
+    research: Callable[[Candidate, Any], Awaitable[Verdict]]
+    cache: VerdictCache
+    save_verdicts: Callable[[list[dict]], Awaitable[None]] | None = None
+
+
+class FilteredTop:
+    def __init__(self, query: str, reading: Any, config: FilteredTopConfig, deps: Deps,
+                 clock: Callable[[], float]) -> None:
+        self.query, self.reading, self.config, self.deps, self.clock = (
+            query, reading, config, deps, clock)
+        self.request_id = str(uuid.uuid4())
+        self.status = "ok"
+        self.eligible = 0
+        self.queue: list[Candidate] = []
+        self.unrankable: list[dict] = []
+        self.passed: list[tuple[Candidate, Verdict]] = []
+        self.rejected: list[tuple[Candidate, Verdict]] = []
+        self.researched = 0
+        self.cache_hits = 0
+        self.no_match_reason = ""
+        self.emptied_by: str | None = None
+        self.closest: Closest | None = None
+        self._started = clock()
+
+    # ------------------------------------------------------------------ the loop
+
+    async def advance(self, use_budget: bool = True) -> None:
+        cfg = self.config
+        first = True
+        while (len(self.passed) < cfg.target and self.queue
+               and self.researched < cfg.max_candidates):
+            # The first batch always runs: an answer with no research at all would be
+            # the empty page this exists to prevent.
+            if not first and use_budget and self.clock() - self._started > cfg.time_budget_s:
+                self.status = "partial"
+                return
+            slots = cfg.target - len(self.passed)
+            take = min(slots + cfg.spare, len(self.queue), cfg.max_candidates - self.researched)
+            batch = [self.queue.pop(0) for _ in range(take)]
+            verdicts = await self._research(batch)
+            for candidate, verdict in zip(batch, verdicts):        # queue (algorithm) order
+                (self.rejected if verdict.verdict == "reject" else self.passed).append(
+                    (candidate, verdict))
+            self.researched += len(batch)
+            first = False
+        self.status = "ok"
+
+    async def resume(self) -> "FilteredTop":
+        """Finish a partial run: same request, no time budget."""
+        await self.advance(use_budget=False)
+        return self
+
+    async def _research(self, batch: list[Candidate]) -> list[Verdict]:
+        gate = asyncio.Semaphore(self.config.concurrency)
+        signature = self.reading.signature
+
+        async def one(candidate: Candidate) -> tuple[Verdict, bool]:
+            cached = self.deps.cache.get(candidate.symbol, signature)
+            if cached is not None:
+                return cached, True
+            async with gate:
+                verdict = await self.deps.research(candidate, self.reading)
+            # Defence in depth: whatever produced this, a reject carries a cited concern
+            # or it is not a reject.
+            if verdict.verdict == "reject" and not any(c.cites for c in verdict.concerns):
+                verdict.verdict, verdict.downgraded_from = "flag", "reject"
+            self.deps.cache.put(candidate.symbol, signature, verdict)
+            return verdict, False
+
+        results = await asyncio.gather(*[one(c) for c in batch])
+        self.cache_hits += sum(1 for _, hit in results if hit)
+
+        if self.deps.save_verdicts is not None:
+            now = datetime.now(timezone.utc).isoformat()
+            await self.deps.save_verdicts([
+                {
+                    "request_id": self.request_id, "symbol": c.symbol, "algo_rank": c.algo_rank,
+                    "probability": c.probability, "action": c.action, "verdict": v.verdict,
+                    "summary": v.summary, "concerns": [x.to_dict() for x in v.concerns],
+                    "uncited": list(v.uncited), "model": v.model, "prompt_version": v.prompt_version,
+                    "reading": signature, "reading_text": self.reading.read_as,
+                    "decided_at": now, "cached": hit,
+                }
+                for c, (v, hit) in zip(batch, results)
+            ])
+
+        out = []
+        for verdict, hit in results:
+            if hit:
+                verdict = _copy_cached(verdict)
+            out.append(verdict)
+        return out
+
+    # ------------------------------------------------------------------ the answer
+
+    @property
+    def rows(self) -> list[tuple[Candidate, Verdict]]:
+        return sorted(self.passed, key=lambda cv: cv[0].algo_rank)[: self.config.target]
+
+    def _research_available(self) -> bool | None:
+        verdicts = [v for _, v in self.passed + self.rejected]
+        if not verdicts:
+            return None
+        return any(v.verdict != "unavailable" for v in verdicts)
+
+    def _label(self) -> str:
+        cfg, read_as, n = self.config, self.reading.read_as, len(self.rows)
+        if self.status == "no_exact_match":
+            return f"No exact match for {read_as}"
+
+        if self.eligible < cfg.min_rankable:
+            if n == self.eligible:
+                label = f"All {self.eligible} ranked within {read_as}"
+            else:
+                label = (f"{n} of {self.eligible} passed research · "
+                         f"ranked within {self.eligible} {read_as}")
+        elif n == cfg.target:
+            label = f"Top {cfg.target} · {read_as}"
+        else:
+            label = f"{n} passed of {self.researched} researched · {read_as}"
+
+        if self._research_available() is False:
+            label += " · research unavailable"
+        if self.status == "partial":
+            label += f" · {self._pending()} still being researched"
+        return label
+
+    def _pending(self) -> int:
+        return max(self.config.target - len(self.passed), 0) if self.status == "partial" else 0
+
+    def _message(self) -> str:
+        read_as = self.reading.read_as
+        if self.status == "no_exact_match":
+            base = (f"No stock in the covered universe matches {read_as}. "
+                    f"{self.no_match_reason}".strip())
+            if self.emptied_by:
+                base += f" The filter that emptied the list: {self.emptied_by}."
+            if self.closest and self.closest.options:
+                base += " The nearest real matches are listed separately below; they do not satisfy the query."
+            return base
+        parts = [f"{len(self.rows)} names matching {read_as}, in the algorithm's order."]
+        if self.rejected:
+            parts.append(f"{len(self.rejected)} rejected on cited evidence and replaced.")
+        if self._research_available() is False:
+            parts.append("Research was unavailable, so nothing was reviewed.")
+        if self.unrankable:
+            parts.append(f"{len(self.unrankable)} matching names could not be ranked (listed separately).")
+        return " ".join(parts)
+
+    def to_dict(self) -> dict:
+        rows = self.rows
+        return {
+            "query": self.query,
+            "request_id": self.request_id,
+            "status": self.status,
+            "label": self._label(),
+            "message": self._message(),
+            "read_as": self.reading.to_dict(),
+            "rows": [
+                {
+                    "rank": i, "algo_rank": c.algo_rank, "symbol": c.symbol, "name": c.name,
+                    "sector": c.sector, "action": c.action, "conviction": c.conviction,
+                    "reason": c.reason, "probability": c.probability, "levels": c.levels,
+                    "research": v.to_dict(),
+                }
+                for i, (c, v) in enumerate(rows, start=1)
+            ],
+            "rejected": [
+                {"symbol": c.symbol, "algo_rank": c.algo_rank, "name": c.name,
+                 "reason": v.summary, "concerns": [x.to_dict() for x in v.concerns]}
+                for c, v in sorted(self.rejected, key=lambda cv: cv[0].algo_rank)
+            ],
+            "unrankable": self.unrankable,
+            "closest": {
+                "emptied_by": self.closest.emptied_by if self.closest else self.emptied_by,
+                "options": self.closest.options if self.closest else [],
+            },
+            "meta": {
+                "eligible": self.eligible, "researched": self.researched,
+                "passed": len(self.passed), "rejected": len(self.rejected),
+                "buyable_now": sum(1 for c, _ in rows if c.action in BUYABLE),
+                "pending": self._pending(), "cache_hits": self.cache_hits,
+                "research_available": self._research_available(),
+                "target": self.config.target,
+            },
+        }
+
+
+def _copy_cached(verdict: Verdict) -> Verdict:
+    import copy
+
+    duplicate = copy.copy(verdict)
+    duplicate.cached = True
+    return duplicate
+
+
+async def run_filtered_top(
+    query: str, deps: Deps, config: FilteredTopConfig | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> FilteredTop:
+    """Read, resolve, rank, research with backfill. Always returns an answer."""
+    config = config or FilteredTopConfig()
+    reading = await deps.read(query)
+    run = FilteredTop(query, reading, config, deps, clock)
+
+    eligible = await deps.resolve(reading)
+    if not eligible.symbols:
+        run.status = "no_exact_match"
+        run.no_match_reason = eligible.reason
+        run.emptied_by = eligible.emptied_by
+        run.closest = await deps.closest(reading)
+        return run
+
+    run.eligible = len(eligible.symbols)
+    ranked = await deps.rank(eligible.symbols)
+    run.unrankable = ranked.unrankable
+    run.queue = sorted(ranked.candidates, key=lambda c: c.algo_rank)
+    await run.advance()
+    return run
