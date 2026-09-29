@@ -133,7 +133,7 @@ H-series replaces G5.** G6 = H9.
 | ID | Item | Priority | Status | Caller/wiring proof | Test | Notes |
 |---|---|---|---|---|---|---|
 | H1 | Verify how `ranker.rank` orders candidates (QUERY_ROUTING §7.5); record the finding | HIGHEST | DONE-VERIFIED | measured with `ranker.rank` on the mock universe (script not kept: 15 lines, in the finding) | none - a measurement, recorded in QUERY_ROUTING.md §7.5 | Final order vs technical score: Spearman **0.99** (n=33 chemicals, n=150 mixed); vs factor composite **0.67-0.73**; ML weight 0.0. A profile that reweights factor sleeves would not change today's order, so profile ordering (§5b) must replace it under a preset/size/tilt. Measured on MOCK data only - the real-data share may differ, though the formula's scales (technical ±4, composite ±0.5) are data-independent. |
-| H2 | Ranking words stripped; company-name match whole-word and full-name only (CHOLAFIN bug) | HIGH | TODO | | "startups to invest" never returns a name-substring match | replaces G3 |
+| H2 | Ranking words stripped; name matching whole-word, full name only (replaces G3) | HIGH | DONE-VERIFIED | `themes.company_matches` / `strip_company_phrases`, called by `query_reader.read_query` and `themes.understand`; leftover words go to `intent.ignored` and `reading.ignored` ("Ignored: X (why)") | `test_name_matching.py` (27): CHOLAFIN, 10 generic words each never select a company whose name contains them, partial names/substrings don't match, full name / exact ticker do, 2-letter ticker doesn't, a named company is not also a sector filter, unknown words reported | The keyword parser no longer produces name filters at all (`QueryIntent.keywords` removed). **Found while fixing:** a reading with no filters resolved to the WHOLE universe (the leftover-word filter had been hiding it); `resolve_reading` now returns nothing with a reason. **Behaviour change:** a lone word like 'tata' no longer selects the Tata group - only a full name ('tata motors') or ticker does (per the design). 'long', 'short', 'term', 'today' are reported as ignored, not silently dropped. Frontend type updated (typecheck passes); the UI does not yet display the ignored words. |
 | H3 | Accept size-only / preset-only / tilt-only LLM readings (`query_reader.py:217`) | HIGH | TODO | | | replaces G4 |
 | H4 | `QueryPlan` + `Concept` + catalogue; port existing concepts | HIGH | TODO | | golden set v1 | |
 | H5 | Scoring mechanics (§5b): coverage, winsorise, z/rank, sector-neutral, sleeve/profile score, deterministic ties | HIGH | TODO | | one test per rule | |
@@ -154,6 +154,24 @@ H-series replaces G5.** G6 = H9.
 | H17 | Advanced: contrarian, breakout, turnaround | LOW | TODO | | null tests (Hurst bands) | |
 | H18 | Golden set to ~30 + real-model run of every golden query, recorded good or bad | HIGH | TODO | | | extends G12 |
 | H19 | Stage 6: IC per profile × horizon, BH-corrected, in the research-effect report | MEDIUM | TODO | | honest "cannot tell yet" | |
+| H20 | Remaining sector groups (FMCG, durables, capital goods, energy, telecom, realty) + all 15 universe sectors mapped; an unmapped sector fails a test (QUERY_ROUTING §5.7.2) | HIGH | TODO | | | |
+| H21 | N1 fuzzy trigger matching (Damerau-Levenshtein) in the keyword fallback | HIGH | TODO | | a typo never becomes a name filter | triggers only, never company names |
+| H22 | N7 Ledoit-Wolf shrinkage for `risk.correlation_matrix` (today plain sample `.corr()`) | HIGH | TODO | | positive-definite; shrinks toward 0 on random returns | |
+| H23 | N6 quality-minus-junk quality sleeve (Asness, Frazzini & Pedersen 2019) | HIGH | TODO | | per component + null | |
+| H24 | N3 residual momentum (Blitz, Huij & Martens 2011) | MEDIUM | TODO | | null; IC vs plain momentum | |
+| H25 | N5 52-week-high proximity (George & Hwang 2004) | MEDIUM | TODO | | published formula | |
+| H26 | N4 volatility-scaled momentum weight (Barroso & Santa-Clara 2015) | MEDIUM | TODO | | weights still sum to 1 | |
+| H27 | N10 bootstrap rank range on every row | MEDIUM | TODO | | narrow for a leader, wide for a near-tie | |
+| H28 | N16 IPO long-run disclosure + N17 lock-in expiry flag | MEDIUM | TODO | | | verify current SEBI ICDR lock-in periods before coding |
+| H29 | N2 semantic search: populate the existing pgvector columns; recall-only "possible match" | MEDIUM | TODO | | random text matches nothing | columns exist since migration 001, never filled |
+| H30 | N12 TreeSHAP for the GBDT ranker (GAPS M-10) | LOW | TODO | | contributions sum to output | |
+| H31 | N14 deflated Sharpe ratio per profile | MEDIUM | TODO | | published formula | |
+| H32 | N15 probability of backtest overfitting (CSCV) | MEDIUM | TODO | | PBO ≈ 0.5 on random profiles | |
+| H33 | N18 CAMELS-style bank sleeve | MEDIUM | TODO | | | data check first; unavailable → research-only |
+| H34 | N11 conformal intervals on the ML probability | LOW | TODO | | coverage ≈ nominal | gated on real outcomes |
+| H35 | N13 FinBERT sentiment, as an optional `[nlp]` extra with the lexicon as fallback (QUERY_ROUTING §14.6) | MEDIUM | TODO | | step 1: lexicon `None` rate on real headlines recorded; must beat the lexicon on IC to be adopted | **Owner approved 2026-09-29, conditional** (§14.6 conditions 1-7). Feeds the news analyst score, 15% of position health, and evidence packs |
+| H36 | N8 learning-to-rank per profile (LambdaMART) | LOW | TODO | | beats declared weights out of sample | gated on real outcomes |
+| H37 | N9 meta-labelling of research verdicts | LOW | TODO | | AUC vs 0.5 with SE | gated on ≥ 30 matured verdicts per group |
 
 ---
 

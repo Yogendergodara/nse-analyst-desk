@@ -101,8 +101,10 @@ def test_several_constraints_coexist():
     assert fields["rev_growth_yoy"] == ">="
 
 
-def test_leftover_words_become_name_keywords():
-    assert "tata" in th.parse_query("tata").keywords
+def test_leftover_words_are_reported_not_used_as_name_filters():
+    """They used to become name filters ('invest' selected Cholamandalam Investment)."""
+    intent = th.parse_query("tata")
+    assert "tata" in intent.unmatched and not hasattr(intent, "keywords")
 
 
 def test_an_empty_query_asks_for_nothing():
@@ -148,7 +150,7 @@ def test_only_symbols_from_the_real_universe_are_returned():
     ones that do not exist, and a recommendation for an unbuyable stock is
     worse than none."""
     known = {u["symbol"] for u in UNIVERSE}
-    for query in ("pharma", "low debt IT", "tata"):
+    for query in ("pharma", "low debt IT", "tata steel"):
         assert set(th.understand(query, UNIVERSE, FUNDAMENTALS).symbols) <= known
 
 
@@ -171,9 +173,9 @@ def test_an_impossible_constraint_says_which_filter_emptied_the_list():
 
 def test_a_theme_too_small_to_rank_is_not_called_a_top_ten():
     """Ten out of twelve is not a selection."""
-    found = th.understand("tata", UNIVERSE, FUNDAMENTALS)
+    found = th.understand("tata steel", UNIVERSE, FUNDAMENTALS)     # a named company: 1 match
 
-    assert not found.rankable
+    assert found.symbols == ["TATASTEEL"] and not found.rankable
     assert str(th.MIN_THEME_SIZE) in found.reason or "too few" in found.reason
 
 

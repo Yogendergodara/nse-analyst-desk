@@ -260,20 +260,26 @@ class Constraint:
 class QueryIntent:
     query: str
     sectors: list[str] = field(default_factory=list)
-    keywords: list[str] = field(default_factory=list)
+    # Companies the query NAMED, as symbols: a full company name (two or more whole words) or an
+    # exact ticker. This is the only way a word becomes a name filter (see `company_matches`).
+    names: list[str] = field(default_factory=list)
+    name_labels: list[str] = field(default_factory=list)
     constraints: list[Constraint] = field(default_factory=list)
+    # Words the parser did not understand. Reported, never used as a filter: leftover words used
+    # to become name filters, and "invest" selected Cholamandalam Investment and Finance.
     unmatched: list[str] = field(default_factory=list)
+    ignored: list[dict] = field(default_factory=list)      # [{"text", "why"}]
 
     @property
     def is_empty(self) -> bool:
-        return not (self.sectors or self.keywords or self.constraints)
+        return not (self.sectors or self.names or self.constraints)
 
     def describe(self) -> str:
         parts = []
         if self.sectors:
             parts.append(f"sector: {', '.join(self.sectors)}")
-        if self.keywords:
-            parts.append(f"name contains: {', '.join(self.keywords)}")
+        if self.names:
+            parts.append(f"company: {', '.join(self.name_labels or self.names)}")
         for constraint in self.constraints:
             parts.append(constraint.describe())
         return " · ".join(parts) if parts else "no filter understood"
@@ -282,7 +288,9 @@ class QueryIntent:
         return {
             "query": self.query,
             "sectors": self.sectors,
-            "keywords": self.keywords,
+            "names": self.names,
+            "name_labels": self.name_labels,
+            "ignored": self.ignored,
             "constraints": [
                 {"field": c.field, "operator": c.operator, "value": c.value,
                  "source": c.source, "describe": c.describe()}
@@ -365,6 +373,70 @@ def _direction(name: str, word: str, spec: dict, before: str, context: str) -> s
     return "<=" if spec["lower_is_better"] else ">="
 
 
+# Words that ask for a ranking or are filler. They are reported as ignored ("a ranking word") and
+# can never select a company - "best" is in "Best Agrolife" and "invest" is in "Cholamandalam
+# Investment", and neither says anything about which stocks the user wants.
+RANKING_WORDS = frozenset({
+    "best", "top", "good", "great", "strong", "nice", "better", "greatest", "leading",
+    "invest", "investing", "investment", "investments", "investor", "investors", "buy", "buying",
+    "stock", "stocks", "share", "shares", "company", "companies", "firm", "firms", "business",
+    "businesses", "name", "names", "pick", "picks", "list", "ideas", "idea", "recommend",
+    "recommended", "worth", "opportunity", "opportunities", "new", "age", "newage",
+})
+
+# Function words and connectives: silent, they carry no request at all.
+FUNCTION_WORDS = frozenset({
+    "the", "and", "for", "with", "that", "have", "has", "are", "was", "want", "you", "your",
+    "who", "what", "which", "any", "all", "can", "will", "not", "but", "from", "into", "than",
+    "then", "this", "these", "those", "some", "give", "show", "find", "tell", "please", "about",
+    "which", "where", "when", "how", "out", "get", "got", "too", "very", "more", "most", "less",
+    "like", "such", "also", "just", "only", "own", "over", "under", "below", "above",
+})   # NOT "long"/"short"/"term"/"today": a horizon word we cannot honour must be reported
+
+_LEGAL_SUFFIXES = frozenset({"ltd", "limited", "inc", "corp", "corporation", "co", "pvt", "private", "plc"})
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def company_matches(text: str, universe: list[dict]) -> list[dict]:
+    """Companies the text NAMES: a full name (two or more whole words) or an exact ticker.
+
+    Deliberately narrow. A name matches only when all of its words, in order, appear as whole
+    words in the query; a single word ("tata", "invest") is never a company. A ticker matches
+    only as a whole token of three or more letters that is not a ranking or function word.
+    """
+    words = _words(text)
+    padded = " " + " ".join(words) + " "
+    generic = RANKING_WORDS | FUNCTION_WORDS
+    found: list[dict] = []
+    for row in universe:
+        name_words = _words(row.get("name", ""))
+        while name_words and name_words[-1] in _LEGAL_SUFFIXES:
+            name_words.pop()
+        by_name = len(name_words) >= 2 and (" " + " ".join(name_words) + " ") in padded
+        symbol = row["symbol"].lower()
+        by_ticker = len(symbol) >= 3 and symbol not in generic and symbol in words
+        if by_name or by_ticker:
+            found.append(row)
+    return found
+
+
+def strip_company_phrases(text: str, matches: list[dict]) -> str:
+    """Remove the words that named a company, so 'Tata Chemicals' is not ALSO a chemicals filter."""
+    out = " " + (text or "").lower() + " "
+    for row in matches:
+        name_words = _words(row.get("name", ""))
+        while name_words and name_words[-1] in _LEGAL_SUFFIXES:
+            name_words.pop()
+        if len(name_words) >= 2:
+            out = re.sub(r"(?<![a-z0-9])" + r"[^a-z0-9]+".join(map(re.escape, name_words))
+                         + r"(?![a-z0-9])", " ", out)
+        out = re.sub(r"(?<![a-z0-9])" + re.escape(row["symbol"].lower()) + r"(?![a-z0-9])", " ", out)
+    return out
+
+
 def parse_query(query: str) -> QueryIntent:
     """Turn free text into a structured filter.
 
@@ -422,17 +494,20 @@ def parse_query(query: str) -> QueryIntent:
         )
         consumed.update(word.split())
 
-    # ---- leftover words become name keywords, so "tata" still works
-    stopwords = {
-        "the", "a", "an", "and", "or", "with", "in", "of", "for", "me", "show",
-        "find", "give", "top", "best", "stocks", "stock", "companies", "company",
-        "shares", "share", "list", "under", "over", "below", "above", "than",
-        "that", "have", "has", "are", "is", "want", "i", "we", "good", "buy",
-    } | consumed | LOW_WORDS | HIGH_WORDS | NEGATIONS
-
+    # ---- leftover words are REPORTED, never used as filters
+    silent = FUNCTION_WORDS | consumed | NEGATIONS
+    direction = LOW_WORDS | HIGH_WORDS
     for word in re.findall(r"[a-z]{3,}", text):
-        if word not in stopwords and word not in intent.keywords:
-            intent.keywords.append(word)
+        if word in silent or word in intent.unmatched:
+            continue
+        if word in direction and intent.constraints and word not in RANKING_WORDS:
+            continue          # steering a measure ("low debt"), not left over
+        if word in RANKING_WORDS and word in direction and intent.constraints:
+            continue          # "best growth": 'best' steered the measure it sits beside
+        intent.unmatched.append(word)
+        why = ("a ranking word, not a filter" if word in RANKING_WORDS
+               else "not something this universe can be filtered by")
+        intent.ignored.append({"text": word, "why": why})
 
     return intent
 
@@ -497,38 +572,12 @@ def resolve(
         rows = [r for r in rows if r.get("sector") in intent.sectors]
         dropped["sector"] = before - len(rows)
 
-    # ---- name keywords (any match, not all — a query is a description)
-    if intent.keywords and not rows:
-        pass
-    elif intent.keywords:
+    # ---- companies the query named (full name or exact ticker; AND with everything else)
+    if intent.names:
         before = len(rows)
-        matched = [
-            r for r in rows
-            if any(
-                k in r.get("name", "").lower() or k in r["symbol"].lower()
-                for k in intent.keywords
-            )
-        ]
-        if matched:
-            rows = matched
-            dropped["keywords"] = before - len(rows)
-        else:
-            # Keywords that match nothing are reported, not silently dropped.
-            intent.unmatched.extend(intent.keywords)
-
-            # If they were the *only* filter, there is nothing left holding the
-            # list together. Returning the whole universe here was the worst
-            # outcome available: "xyzzy nonsense" came back with all 502 names
-            # and was labelled a themed ranking.
-            if not intent.sectors and not intent.constraints:
-                result.reason = (
-                    "Nothing in that query matched a sector, a company or a "
-                    f"financial measure — {', '.join(intent.keywords)} is not "
-                    "something this universe can be filtered by. Try a sector "
-                    "(pharma, banking, auto) or a measure (debt, growth, PE, "
-                    "ROCE)."
-                )
-                return result
+        wanted = set(intent.names)
+        rows = [r for r in rows if r["symbol"] in wanted]
+        dropped["name"] = before - len(rows)
 
     # ---- numeric constraints
     for constraint in intent.constraints:
@@ -631,4 +680,9 @@ def understand(
     query: str, universe: list[dict], fundamentals: dict[str, dict] | None = None
 ) -> Resolution:
     """Parse and resolve in one call."""
-    return resolve(parse_query(query), universe, fundamentals)
+    named = company_matches(query, universe)
+    intent = parse_query(strip_company_phrases(query, named))
+    intent.query = query
+    intent.names = [r["symbol"] for r in named]
+    intent.name_labels = [r["name"] for r in named]
+    return resolve(intent, universe, fundamentals)

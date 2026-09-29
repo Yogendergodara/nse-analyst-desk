@@ -86,7 +86,7 @@ def test_size_words_become_a_size_filter_not_a_market_cap_constraint():
     r = _read("top 10 mid cap chemical")
     assert r.filters.size == "mid" and r.filters.sectors == ["Chemicals"]
     assert not [c for c in r.intent.constraints if c.field == "market_cap"]
-    assert "tier" not in r.intent.keywords and "mid" not in r.intent.keywords
+    assert "tier" not in r.intent.unmatched and "mid" not in r.intent.unmatched
 
 
 @pytest.mark.parametrize("phrase,band", [

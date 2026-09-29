@@ -202,7 +202,9 @@ export interface ThemeResolution {
   intent: {
     query: string
     sectors: string[]
-    keywords: string[]
+    names: string[]
+    name_labels: string[]
+    ignored: { text: string; why: string }[]
     constraints: { field: string; operator: string; value: number | null; describe: string }[]
     unmatched_terms: string[]
     summary: string

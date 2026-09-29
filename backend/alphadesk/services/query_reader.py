@@ -99,6 +99,11 @@ class QueryReading:
         return cls(text=text, filters=Filters(list(sectors), list(industries), size),
                    intent=themes.QueryIntent(query=text), source="keywords")
 
+    @property
+    def names(self) -> list[str]:
+        """Symbols of the companies the query named (full name or exact ticker)."""
+        return self.intent.names
+
     def describe(self, without: str | None = None) -> str:
         parts: list[str] = []
         f = self.filters
@@ -106,8 +111,8 @@ class QueryReading:
             parts += [*f.sectors, *f.industries]
         if f.size and without != "size":
             parts.append(_SIZE_LABEL[f.size])
-        if without != "keywords" and self.intent.keywords:
-            parts.append("name: " + ", ".join(self.intent.keywords))
+        if without != "name" and self.intent.names:
+            parts.append("company: " + ", ".join(self.intent.name_labels or self.intent.names))
         parts += [c.describe() for c in self.intent.constraints if c.describe() != without]
         return " · ".join(parts) if parts else "no filter understood"
 
@@ -123,7 +128,7 @@ class QueryReading:
             ",".join(sorted(s.lower() for s in f.industries)),
             f.size or "", f.horizon,
             ",".join(sorted(c.describe() for c in self.intent.constraints)),
-            ",".join(sorted(self.intent.keywords)),
+            ",".join(sorted(self.intent.names)),
         ])
 
     def to_dict(self) -> dict:
@@ -173,9 +178,16 @@ async def read_query(
     tag_vocabulary: list[str] | tuple[str, ...] = (),
 ) -> QueryReading:
     """Read `text` into filters. `llm_factory=None` means no model (keyword parser only)."""
-    size_words, stripped = _extract_size(text)
+    # Companies the query names come first, and their words are consumed: 'Tata Chemicals' is a
+    # company, not also a chemicals filter. Nothing else is ever matched against a name.
+    named = themes.company_matches(text, universe)
+    size_words, stripped = _extract_size(themes.strip_company_phrases(text, named))
     intent = themes.parse_query(stripped)
+    intent.names = [r["symbol"] for r in named]
+    intent.name_labels = [r["name"] for r in named]
     ignored: list[str] = []
+    for item in intent.ignored:
+        ignored.append(f"Ignored: {item['text']} ({item['why']})")
 
     sectors_vocab = sorted({u["sector"] for u in universe if u.get("sector")})
     filters = Filters(size=size_words)
@@ -218,9 +230,6 @@ async def read_query(
                 filters.sectors, filters.industries = sectors, industries
                 filters.size = size or size_words
                 filters.horizon = horizon or filters.horizon
-                # Name words are the keyword parser's way of saying what the model has
-                # just said properly; keeping them would filter on the word "agrochemicals".
-                intent = dataclasses.replace(intent, keywords=[])
                 source = "llm"
 
     if source == "keywords":
@@ -243,6 +252,14 @@ async def resolve_reading(
     f = reading.filters
     rows = list(universe)
     dropped: dict[str, int] = {}
+
+    # Nothing understood is nothing to select. Returning the whole universe here, labelled as an
+    # answer, is the worst outcome available - and leftover words used to hide it by becoming
+    # (wrong) name filters.
+    if not (f.sectors or f.industries or f.size or reading.intent.names
+            or reading.intent.constraints) and not drop:
+        return Eligible([], "query", "nothing in that query could be turned into a filter "
+                        "(no sector, industry, size, company or financial measure understood)")
 
     def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
         return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped)
@@ -270,17 +287,24 @@ async def resolve_reading(
             return result([], "size", f"no covered company is classified {f.size} cap")
 
     intent = reading.intent
+    if intent.names and "name" not in drop:
+        before = len(rows)
+        wanted = set(intent.names)
+        rows = [r for r in rows if r["symbol"] in wanted]
+        dropped["name"] = before - len(rows)
+        if not rows:
+            return result([], "name", "the company you named is not in that selection")
+
     constraints = [c for c in intent.constraints if c.describe() not in drop]
-    keywords = [] if "keywords" in drop else intent.keywords
-    if keywords or constraints:
-        narrowed = dataclasses.replace(intent, sectors=[], keywords=list(keywords),
-                                       constraints=constraints, unmatched=[])
+    if constraints:
+        narrowed = dataclasses.replace(intent, sectors=[], names=[], constraints=constraints,
+                                       unmatched=[], ignored=[])
         resolution = themes.resolve(narrowed, rows, fundamentals)
         dropped.update(resolution.dropped)
         keep = set(resolution.symbols)
         rows = [r for r in rows if r["symbol"] in keep]
         if not rows:
-            worst = max(resolution.dropped, key=resolution.dropped.get) if resolution.dropped else "keywords"
+            worst = max(resolution.dropped, key=resolution.dropped.get) if resolution.dropped else "constraints"
             return result([], worst, resolution.reason)
 
     return result([r["symbol"] for r in rows])
@@ -302,8 +326,8 @@ async def closest_matches(
         active.append("sector")
     if f.size:
         active.append("size")
-    if intent.keywords:
-        active.append("keywords")
+    if intent.names:
+        active.append("name")
     active += [c.describe() for c in intent.constraints]
     if len(active) < 2:
         return None
