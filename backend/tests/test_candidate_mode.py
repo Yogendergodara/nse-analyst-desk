@@ -187,3 +187,45 @@ def test_the_rules_that_do_not_apply_are_reported_not_hidden(adapter, chemicals)
     unflagged = [q for q in result.ranked_queue if not q["flags"]]
     assert result.ranked_queue and (flagged or unflagged)
     assert not any("screen score" in " ".join(q["flags"]) for q in result.ranked_queue)
+
+
+# ------------------------------------------------ the model is kept for research (cost)
+
+
+class _CountingLLM:
+    enabled = True
+
+    def __init__(self):
+        self.calls = 0
+
+    async def complete_json(self, **kw):
+        self.calls += 1
+        return {"stance": "neutral", "key_points": [], "risks": [], "thesis": "t",
+                "invalidation": "i", "confidence_note": "c"}, 1
+
+
+def test_candidate_mode_spends_no_model_calls_on_analysts_or_narratives(adapter, chemicals, monkeypatch):
+    """Their scores are already arithmetic. Five calls per name across a whole sector would
+    burn a rate-limited account before the research stage - the one place the model decides
+    anything - got a turn."""
+    from alphadesk.agents import analysts, chief
+
+    llm = _CountingLLM()
+    monkeypatch.setattr(analysts, "get_llm", lambda *a, **k: llm)
+    monkeypatch.setattr(chief, "get_llm", lambda *a, **k: llm)
+
+    result = asyncio.run(cycle.run_cycle(adapter, symbols=chemicals, candidate_limit=20))
+
+    assert result.ranked_queue and llm.calls == 0
+    assert result.agent_stats["candidate_mode"]["analysts"] == "algorithmic"
+
+
+def test_the_normal_cycle_still_uses_the_model_for_analyst_prose(adapter, monkeypatch):
+    """The control: the economy above is specific to candidate mode."""
+    from alphadesk.agents import analysts, chief
+
+    llm = _CountingLLM()
+    monkeypatch.setattr(analysts, "get_llm", lambda *a, **k: llm)
+    monkeypatch.setattr(chief, "get_llm", lambda *a, **k: llm)
+    asyncio.run(cycle.run_cycle(adapter))
+    assert llm.calls > 0

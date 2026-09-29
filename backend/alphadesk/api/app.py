@@ -22,7 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from alphadesk.api import auth_routes, decision_routes, notify_routes
+from alphadesk.api import auth_routes, decision_routes, filtered_routes, notify_routes
 from alphadesk.api.contracts import IdempotencyStore
 from alphadesk.api.middleware import (
     IdempotencyMiddleware, RateLimitMiddleware, VersionMiddleware,
@@ -44,6 +44,7 @@ from alphadesk.compute import patterns as pat_mod
 from alphadesk.config import settings
 from alphadesk.data.cache import get_bus, reset_bus
 from alphadesk.data.store import get_store, reset_store
+from alphadesk.data.company_tags import CompanyTags
 from alphadesk.domain.constants import calendar_status, market_status
 from alphadesk.notify.dispatcher import (
     ChannelPref, Dispatcher, EmailChannel, InAppChannel, WebhookChannel, WebPushChannel,
@@ -179,6 +180,10 @@ async def _startup() -> None:
     )
     STATE["digest_task"] = asyncio.create_task(STATE["digests"].run())
     STATE["escalations"] = EscalationLog(store)
+    STATE["company_tags"] = CompanyTags(store)
+    tagged = await STATE["company_tags"].load()
+    if tagged:
+        log.info("loaded industry tags for %d companies", tagged)
     restored = await STATE["escalations"].load()
     if restored:
         log.info("restored %d escalation record(s)", restored)
@@ -233,6 +238,7 @@ app.add_middleware(
 app.include_router(auth_routes.router)
 app.include_router(notify_routes.router)
 app.include_router(decision_routes.router)
+app.include_router(filtered_routes.router)
 
 # Contract enforcement. Defined in api/contracts.py and, until now, called by
 # nothing - a rate limit that is declared and unenforced reads as a control in
@@ -1263,30 +1269,12 @@ async def research_symbol(
     symbol: str, user: Annotated[Any, Depends(requires("research:run"))]
 ) -> dict:
     """On-demand deep research (FR-316). Slow lane - never blocks the cycle."""
-    from alphadesk.agents.research import Document, ResearchAgent
+    from alphadesk.agents.research import NewsDocumentProvider, ResearchAgent
 
     symbol = symbol.upper()
 
-    class _Provider:
-        def fetch(self, sym: str, limit: int = 12) -> list[Document]:
-            # A citation with no real, clickable source is worse than no
-            # citation - it looks verifiable and is not. `adapter.news()`
-            # already carries the real article URL; a fabricated
-            # nseindia.com/{sym}/{i} link here used to silently replace it,
-            # so every research citation pointed at a page that does not
-            # exist, even though the real one was one field away.
-            items = [item for item in adapter.news(sym) if item.get("url")][:limit]
-            return [
-                Document(
-                    id=f"d{i}", title=item["headline"], source=item["source"],
-                    url=item["url"],
-                    published_at=item["published_at"], text=item["headline"],
-                )
-                for i, item in enumerate(items, start=1)
-            ]
-
     with metrics.timer("alphadesk_research_ms", help="Research dossier latency"):
-        dossier = await ResearchAgent(_Provider()).research(symbol, trigger="on_demand")
+        dossier = await ResearchAgent(NewsDocumentProvider(adapter)).research(symbol, trigger="on_demand")
 
     STATE.setdefault("dossiers", {})[symbol] = dossier
     await _ws_broadcast("research.ready", {"symbol": symbol, "version": dossier.version})

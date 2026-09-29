@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from alphadesk.adapters.universe import name_of, sector_of
-from alphadesk.agents.chief import fuse, write_narrative
+from alphadesk.agents.chief import algo_narrative, fuse, write_narrative
 from alphadesk.agents.contracts import dossier_to_facts
 from alphadesk.agents.critic import critique
 from alphadesk.agents.orchestrator import fan_out
@@ -547,7 +547,7 @@ async def run_cycle(
             for agent in ["technical", "fundamental", "news", "macro", "risk"]
         }
 
-    fanout = await fan_out(packs, on_progress=on_progress)
+    fanout = await fan_out(packs, on_progress=on_progress, use_llm=not candidate_mode)
     sw.lap("stage3_analysts")
 
     # ---------------------------------------------------------- stage 4: decision
@@ -675,9 +675,13 @@ async def run_cycle(
                 "blocked_by": "sector_cap", "conviction": decision.conviction,
             })
             continue
-        thesis, invalidation, by = await write_narrative(
-            decision, fanout.verdicts.get(sym, []), rp, sym
-        )
+        if candidate_mode:
+            thesis, invalidation = algo_narrative(decision, fanout.verdicts.get(sym, []), rp)
+            by = "algo"
+        else:
+            thesis, invalidation, by = await write_narrative(
+                decision, fanout.verdicts.get(sym, []), rp, sym
+            )
 
         sector_counts[sector] = sector_counts.get(sector, 0) + 1
         picks.append(
@@ -794,7 +798,8 @@ async def run_cycle(
             "calendar": calendar,
             "candidate_mode": (
                 {"limit": candidate_limit, "not_analysed": len(screened) - len(ranked),
-                 "unranked": len(unranked)} if candidate_mode else None
+                 "unranked": len(unranked), "analysts": "algorithmic"}
+                if candidate_mode else None
             ),
             "data_unavailable": _unavailable_summary(data_unavailable, len(tradable_symbols)),
             "dossiers": {"used": dossier_used, "skipped": dossier_skipped},

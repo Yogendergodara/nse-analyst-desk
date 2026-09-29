@@ -1,0 +1,172 @@
+"""The filtered Top 10 endpoint (NEXT_FIXES P-9).
+
+    POST /api/picks/filtered   {"query": "top 10 chemical mid-tier"}
+    GET  /api/picks/filtered/{request_id}      (a partial answer, once research finishes)
+    GET  /api/research/effect                  (did research help? see services/research_effect)
+
+The route only wires the seams of `services/filtered_top.py` to the real universe, the
+cycle in candidate mode, the stored company tags and the research agent. It saves nothing
+as a published run, tracks no position and broadcasts no `picks.updated`: a user's filter
+is a query result, not the desk's view (P-3). It takes no cycle lock because it writes
+nothing a lock would protect (P-6).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections import OrderedDict
+from typing import Annotated, Any, Callable
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from alphadesk.api.deps import ApiError, CurrentUser, requires
+from alphadesk.config import settings
+from alphadesk.services import themes
+from alphadesk.services.filtered_top import (
+    Candidate, Deps, FilteredTop, FilteredTopConfig, RankOutcome, VerdictCache, run_filtered_top,
+)
+from alphadesk.services import query_reader as qr
+
+log = logging.getLogger(__name__)
+router = APIRouter(tags=["picks"])
+
+MAX_RUNS = 50
+
+# Seams the tests replace. QUERY_LLM_FACTORY: default = the real model; None = keyword parser
+# only. RESEARCH_AGENT_FACTORY: None = the real ResearchVerdictAgent.
+QUERY_LLM_FACTORY: Callable[[], Any] | None | object = qr._DEFAULT
+RESEARCH_AGENT_FACTORY: Callable[[], Any] | None = None
+VERDICT_CACHE = VerdictCache(ttl_seconds=settings.research_cache_ttl_h * 3600)
+
+
+class FilteredIn(BaseModel):
+    query: str = Field(min_length=2, max_length=200)
+
+
+def _app():
+    from alphadesk.api import app as app_module
+
+    return app_module
+
+
+def _config() -> FilteredTopConfig:
+    return FilteredTopConfig(
+        target=settings.final_picks, spare=settings.research_batch_spare,
+        max_candidates=settings.research_max_candidates,
+        time_budget_s=settings.research_time_budget_s,
+        concurrency=settings.research_concurrency, min_rankable=themes.MIN_THEME_SIZE,
+    )
+
+
+def _research_agent():
+    if RESEARCH_AGENT_FACTORY is not None:
+        return RESEARCH_AGENT_FACTORY()
+    from alphadesk.agents.research import NewsDocumentProvider
+    from alphadesk.agents.research_verdict import ResearchVerdictAgent
+
+    return ResearchVerdictAgent(NewsDocumentProvider(_app().adapter))
+
+
+async def _build_deps(config: FilteredTopConfig) -> Deps:
+    from alphadesk.services import cycle
+
+    app = _app()
+    state = app.STATE
+    adapter = app.adapter
+    universe = adapter.universe()
+    fundamentals = await app._query_metrics(universe)
+    tags = state.get("company_tags")
+    tag_index = tags.index() if tags is not None else {}
+    tag_vocabulary = tags.vocabulary() if tags is not None else []
+    size_of = state.get("size_bands") or qr.SizeBands()
+    agent = _research_agent()
+    store = state["store"]
+
+    async def read(text: str):
+        return await qr.read_query(text, universe, llm_factory=QUERY_LLM_FACTORY,
+                                   tag_vocabulary=tag_vocabulary)
+
+    async def resolve(reading):
+        return await qr.resolve_reading(reading, universe, fundamentals, size_of, tag_index)
+
+    async def closest(reading):
+        return await qr.closest_matches(reading, universe, fundamentals, size_of, tag_index)
+
+    async def rank(symbols: list[str]) -> RankOutcome:
+        result = await cycle.run_cycle(
+            adapter, store=store, symbols=symbols, dossiers=state.get("dossiers"),
+            candidate_limit=config.max_candidates,
+        )
+        candidates = [
+            Candidate(
+                symbol=q["symbol"], name=q["name"], sector=q["sector"], algo_rank=q["algo_rank"],
+                probability=q["probability"], action=q["action"], conviction=q["conviction"],
+                reason=q["reason"], blocked_by=q["blocked_by"], levels=q["levels"],
+                flags=q.get("flags", []),
+            )
+            for q in result.ranked_queue
+        ]
+        note = result.degraded_reason if (result.degraded and not candidates) else ""
+        return RankOutcome(candidates=candidates, unrankable=result.unranked, note=note or "")
+
+    async def research(candidate: Candidate, reading):
+        return await agent.judge(candidate, reading.read_as)
+
+    async def save(rows: list[dict]) -> None:
+        try:
+            await store.save_research_verdicts(rows)
+        except Exception as exc:               # recording is bookkeeping; the answer still goes out
+            log.error("could not store %d research verdicts: %s", len(rows), exc)
+
+    return Deps(read=read, resolve=resolve, closest=closest, rank=rank, research=research,
+                cache=VERDICT_CACHE, save_verdicts=save)
+
+
+async def _finish(run: FilteredTop) -> None:
+    try:
+        await run.resume()
+    except Exception as exc:
+        log.error("background research for %s failed: %s", run.request_id, exc)
+    await _app()._ws_broadcast("research.ready", {"request_id": run.request_id, "kind": "filtered"})
+
+
+@router.post("/api/picks/filtered")
+async def filtered_top(
+    body: FilteredIn, user: Annotated[Any, Depends(requires("analysis:run"))]
+) -> dict:
+    """Read the query, rank every eligible name, research with backfill. Always answers."""
+    state = _app().STATE
+    config = _config()
+    run = await run_filtered_top(body.query, await _build_deps(config), config)
+
+    runs: OrderedDict = state.setdefault("filtered_runs", OrderedDict())
+    runs[run.request_id] = run
+    while len(runs) > MAX_RUNS:
+        runs.popitem(last=False)
+
+    if run.status == "partial":
+        task = asyncio.create_task(_finish(run))
+        tasks: set = state.setdefault("filtered_tasks", set())
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
+    return run.to_dict()
+
+
+@router.get("/api/picks/filtered/{request_id}")
+async def filtered_top_result(request_id: str, user: CurrentUser) -> dict:
+    run = _app().STATE.get("filtered_runs", {}).get(request_id)
+    if run is None:
+        raise ApiError(404, "not_found", "no filtered result with that id (it may have expired)")
+    return run.to_dict()
+
+
+@router.get("/api/research/effect")
+async def research_effect(user: CurrentUser) -> dict:
+    """Have research verdicts, once matured, predicted anything? Says so when it cannot tell."""
+    from alphadesk.services.research_effect import research_effect_report
+
+    app = _app()
+    return await research_effect_report(app.STATE["store"], app.adapter)

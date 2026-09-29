@@ -72,6 +72,25 @@ class Document:
         return tier_of(self.source)
 
 
+class NewsDocumentProvider:
+    """Source documents from the market adapter's news feed.
+
+    A citation with no real, clickable source is worse than no citation - it looks
+    verifiable and is not - so an item without a URL is dropped rather than given one.
+    """
+
+    def __init__(self, adapter) -> None:
+        self.adapter = adapter
+
+    def fetch(self, symbol: str, limit: int = 12) -> list[Document]:
+        items = [i for i in self.adapter.news(symbol) if i.get("url")][:limit]
+        return [
+            Document(id=f"d{n}", title=i["headline"], source=i["source"], url=i["url"],
+                     published_at=i["published_at"], text=i["headline"])
+            for n, i in enumerate(items, start=1)
+        ]
+
+
 class DocumentProvider(Protocol):
     """The `research` MCP server implements this: filings, transcripts, news."""
 

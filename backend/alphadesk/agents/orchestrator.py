@@ -52,6 +52,7 @@ async def fan_out(
     packs: dict[str, dict[str, EvidencePack]],
     deadline: float | None = None,
     on_progress: ProgressFn = None,
+    use_llm: bool = True,
 ) -> FanOutResult:
     """Run all five analysts across all symbols in parallel under one deadline.
 
@@ -61,6 +62,16 @@ async def fan_out(
     deadline = deadline or settings.cycle_deadline_seconds
     started = time.perf_counter()
     result = FanOutResult()
+
+    if not use_llm:
+        # Scores are arithmetic either way; this only skips the model's prose. Used by
+        # candidate mode, which keeps the model for the research verdicts.
+        for symbol, by_agent in packs.items():
+            for agent, pack in by_agent.items():
+                result.verdicts.setdefault(symbol, []).append(algo_verdict(agent, pack))
+        result.completed = set(ANALYSTS)
+        result.elapsed_ms = (time.perf_counter() - started) * 1000
+        return result
     sem = asyncio.Semaphore(16)  # ORCH-10
     accepted = rejected = 0
 

@@ -45,6 +45,9 @@ class Candidate:
     reason: str = ""
     blocked_by: str | None = None
     levels: dict = field(default_factory=dict)
+    # Rules the normal funnel would have removed this name for (thin liquidity, price
+    # floor...). Here they annotate the row; they do not remove it.
+    flags: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -67,6 +70,7 @@ class Closest:
 class RankOutcome:
     candidates: list[Candidate]
     unrankable: list[dict] = field(default_factory=list)
+    note: str = ""       # why nothing could be ranked (data outage, calendar...), if so
 
 
 @dataclass
@@ -129,6 +133,7 @@ class FilteredTop:
         self.researched = 0
         self.cache_hits = 0
         self.no_match_reason = ""
+        self.rank_note = ""
         self.emptied_by: str | None = None
         self.closest: Closest | None = None
         self._started = clock()
@@ -219,6 +224,9 @@ class FilteredTop:
         if self.status == "no_exact_match":
             return f"No exact match for {read_as}"
 
+        if self.rank_note and not self.passed and not self.rejected:
+            return f"{self.eligible} matched {read_as}; none could be ranked"
+
         if self.eligible < cfg.min_rankable:
             if n == self.eligible:
                 label = f"All {self.eligible} ranked within {read_as}"
@@ -249,6 +257,9 @@ class FilteredTop:
             if self.closest and self.closest.options:
                 base += " The nearest real matches are listed separately below; they do not satisfy the query."
             return base
+        if self.rank_note and not self.passed and not self.rejected:
+            return (f"{self.eligible} companies match {read_as}, but none could be ranked: "
+                    f"{self.rank_note}")
         parts = [f"{len(self.rows)} names matching {read_as}, in the algorithm's order."]
         if self.rejected:
             parts.append(f"{len(self.rejected)} rejected on cited evidence and replaced.")
@@ -272,6 +283,7 @@ class FilteredTop:
                     "rank": i, "algo_rank": c.algo_rank, "symbol": c.symbol, "name": c.name,
                     "sector": c.sector, "action": c.action, "conviction": c.conviction,
                     "reason": c.reason, "probability": c.probability, "levels": c.levels,
+                    "flags": list(c.flags),
                     "research": v.to_dict(),
                 }
                 for i, (c, v) in enumerate(rows, start=1)
@@ -325,6 +337,7 @@ async def run_filtered_top(
     run.eligible = len(eligible.symbols)
     ranked = await deps.rank(eligible.symbols)
     run.unrankable = ranked.unrankable
+    run.rank_note = ranked.note
     run.queue = sorted(ranked.candidates, key=lambda c: c.algo_rank)
     await run.advance()
     return run

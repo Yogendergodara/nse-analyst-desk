@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     # funnel (§2.2 of the spec: 500 -> 50 -> 15 -> 10)
     universe_size: int = 500
     screen_output: int = 50
+    # Filtered Top 10 (NEXT_FIXES P-9). Bounds on the research stage, not fitted numbers.
+    research_batch_spare: int = 2          # research slots-left + this many at once
+    research_max_candidates: int = 30      # never research more names than this
+    research_time_budget_s: float = 90.0   # after this, answer partially and finish behind it
+    research_cache_ttl_h: float = 24.0     # a verdict is reused for the same question this long
+    research_concurrency: int = 6          # parallel research calls (mind free-tier rate limits)
     # Below this share of the universe with usable history the cycle refuses to
     # classify a regime or rank anything (GAPS R-5). A policy bound, not fitted.
     min_data_coverage: float = 0.5

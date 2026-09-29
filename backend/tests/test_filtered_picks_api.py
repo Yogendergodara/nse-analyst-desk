@@ -1,0 +1,211 @@
+"""POST /api/picks/filtered, through the running app (P-9).
+
+The model is faked (a scripted research agent, no query LLM), so this proves the wiring and
+the rules a caller sees: rows match the query and come in algorithm order, a rejected name is
+replaced, a query that matches nothing still gets labelled closest matches, nothing is saved
+as a published run, and no request is blocked by another. NOT verified against a real model.
+"""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+import alphadesk.api.app as app_module
+import alphadesk.api.filtered_routes as routes
+from alphadesk.adapters.mock_nse import get_adapter
+from alphadesk.agents.research_verdict import Concern, Verdict
+from alphadesk.security.auth import Role
+from alphadesk.services.filtered_top import VerdictCache
+
+PASSWORD = "Str0ng!Passphrase42"
+
+
+class ScriptedAgent:
+    """Stands in for ResearchVerdictAgent: approves, or rejects chosen algorithm ranks."""
+
+    def __init__(self, reject_ranks=(), unavailable=False):
+        self.reject_ranks, self.unavailable, self.calls = set(reject_ranks), unavailable, []
+
+    async def judge(self, candidate, reading_text):
+        self.calls.append(candidate.symbol)
+        if self.unavailable:
+            return Verdict(symbol=candidate.symbol, verdict="unavailable", summary="off")
+        if candidate.algo_rank in self.reject_ranks:
+            return Verdict(symbol=candidate.symbol, verdict="reject", summary="cited red flag",
+                           concerns=[Concern("Auditor qualified the accounts", ["d1"])])
+        return Verdict(symbol=candidate.symbol, verdict="approve", summary="fine")
+
+
+@pytest.fixture(scope="module")
+def client():
+    app_module.adapter = get_adapter("mock", 502)
+    with TestClient(app_module.app, raise_server_exceptions=False) as c:
+        yield c
+
+
+@pytest.fixture(scope="module")
+def headers(client):
+    email = "filtered@example.com"
+    client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+    service = app_module.STATE["auth"]
+    service.users[service._by_email[email]].role = Role.ADMIN
+    token = client.post("/api/auth/login", json={"email": email, "password": PASSWORD}
+                        ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def _isolated(monkeypatch, client):
+    """No real model, a fresh cache, and no rate-limit carry-over between tests."""
+    monkeypatch.setattr(routes, "QUERY_LLM_FACTORY", None)           # keyword parser only
+    monkeypatch.setattr(routes, "VERDICT_CACHE", VerdictCache(ttl_seconds=3600))
+    bus = app_module.STATE.get("bus")
+    if bus is not None:
+        bus.clear_rate_limits()
+
+
+def _agent(monkeypatch, **kw):
+    agent = ScriptedAgent(**kw)
+    monkeypatch.setattr(routes, "RESEARCH_AGENT_FACTORY", lambda: agent)
+    return agent
+
+
+def _post(client, headers, query="top 10 chemical companies"):
+    return client.post("/api/picks/filtered", json={"query": query}, headers=headers)
+
+
+def test_the_route_requires_authentication(client):
+    assert client.post("/api/picks/filtered", json={"query": "chemical"}).status_code == 401
+
+
+def test_a_bad_query_is_refused_with_the_error_envelope(client, headers):
+    for body in ({"query": ""}, {"query": "x" * 500}, {}):
+        res = client.post("/api/picks/filtered", json=body, headers=headers)
+        assert res.status_code == 422 and res.json()["error"]["code"] == "validation_error"
+
+
+def test_every_row_is_a_real_chemical_company_in_the_algorithms_order(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    out = _post(client, headers).json()
+
+    universe = {u["symbol"]: u for u in app_module.adapter.universe()}
+    assert out["status"] == "ok" and len(out["rows"]) == 10
+    assert all(universe[r["symbol"]]["sector"] == "Chemicals" for r in out["rows"])
+    assert [r["algo_rank"] for r in out["rows"]] == sorted(r["algo_rank"] for r in out["rows"])
+    assert out["read_as"]["text"] == "Chemicals" and out["label"].startswith("Top 10")
+    assert all(r["research"]["verdict"] == "approve" and r["action"] for r in out["rows"])
+
+
+def test_a_rejected_name_is_replaced_and_every_verdict_is_stored(client, headers, monkeypatch):
+    agent = _agent(monkeypatch, reject_ranks={2, 4, 6})
+    store = app_module.STATE["store"]
+    before = len(store.research_verdicts)
+    out = _post(client, headers).json()
+
+    assert len(out["rows"]) == 10
+    assert sorted(r["algo_rank"] for r in out["rejected"]) == [2, 4, 6]
+    assert all(r["concerns"][0]["cites"] for r in out["rejected"])
+    assert not {2, 4, 6} & {r["algo_rank"] for r in out["rows"]}
+    assert len(store.research_verdicts) - before == len(agent.calls)
+
+
+def test_a_repeat_request_makes_no_new_research_calls(client, headers, monkeypatch):
+    agent = _agent(monkeypatch)
+    _post(client, headers)
+    calls = len(agent.calls)
+    out = _post(client, headers).json()
+    assert len(agent.calls) == calls and out["meta"]["cache_hits"] > 0
+
+
+def test_with_research_unavailable_the_ranked_list_is_still_returned(client, headers, monkeypatch):
+    _agent(monkeypatch, unavailable=True)
+    out = _post(client, headers).json()
+    assert len(out["rows"]) == 10 and out["meta"]["research_available"] is False
+    assert "research unavailable" in out["label"].lower()
+
+
+def test_a_size_query_returns_labelled_closest_matches_not_an_empty_page(client, headers, monkeypatch):
+    """No AMFI ranking is available, so 'mid-tier' cannot be satisfied: the main list is
+    empty and says why, and the closest real matches are a separate labelled section."""
+    agent = _agent(monkeypatch)
+    out = _post(client, headers, "top 10 chemical mid-tier companies").json()
+
+    assert out["status"] == "no_exact_match" and out["rows"] == []
+    assert out["closest"]["emptied_by"] == "size"
+    option = out["closest"]["options"][0]
+    assert option["dropped"] == "size" and option["count"] >= 10
+    assert "size" in out["message"] and out["read_as"]["filters"]["size"] == "mid"
+    assert agent.calls == []
+
+
+def test_a_query_that_means_nothing_still_gets_an_answer(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    out = _post(client, headers, "xyzzy plugh").json()
+    assert out["status"] == "no_exact_match" and out["rows"] == [] and out["message"]
+
+
+def test_a_filtered_result_is_never_saved_as_a_published_run(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    store = app_module.STATE["store"]
+    runs_before, last_before = len(store.runs), app_module.STATE["last_cycle"]
+    broadcasts = []
+
+    async def record(channel, payload, user_id=None):
+        broadcasts.append(channel)
+
+    monkeypatch.setattr(app_module, "_ws_broadcast", record)
+    _post(client, headers)
+
+    assert len(store.runs) == runs_before and app_module.STATE["last_cycle"] is last_before
+    assert "picks.updated" not in broadcasts
+
+
+def test_a_filtered_request_is_not_blocked_by_a_running_cycle(client, headers, monkeypatch):
+    """The published run's lock guards a write; a filtered read writes nothing."""
+    _agent(monkeypatch)
+    app_module.STATE["running"] = True
+    try:
+        assert _post(client, headers).status_code == 200
+    finally:
+        app_module.STATE["running"] = False
+
+
+def test_a_dead_database_does_not_fail_the_request(client, headers, monkeypatch):
+    _agent(monkeypatch)
+
+    async def down(rows):
+        raise ConnectionError("db down")
+
+    monkeypatch.setattr(app_module.STATE["store"], "save_research_verdicts", down)
+    assert _post(client, headers).status_code == 200
+
+
+def test_when_the_time_budget_runs_out_the_answer_is_partial_then_completes(client, headers, monkeypatch):
+    _agent(monkeypatch, reject_ranks={1, 2, 3, 4, 5, 6})
+    monkeypatch.setattr(routes.settings, "research_time_budget_s", 0.0)
+    broadcasts = []
+
+    async def record(channel, payload, user_id=None):
+        broadcasts.append((channel, payload))
+
+    monkeypatch.setattr(app_module, "_ws_broadcast", record)
+    first = _post(client, headers).json()
+    assert first["status"] == "partial" and first["meta"]["pending"] > 0
+    assert "still being researched" in first["label"]
+
+    deadline = time.time() + 15
+    final = first
+    while final["status"] != "ok" and time.time() < deadline:
+        time.sleep(0.2)
+        final = client.get(f"/api/picks/filtered/{first['request_id']}", headers=headers).json()
+
+    assert final["status"] == "ok" and len(final["rows"]) == 10
+    assert any(c == "research.ready" and p["request_id"] == first["request_id"] for c, p in broadcasts)
+
+
+def test_an_unknown_request_id_is_a_404(client, headers):
+    res = client.get("/api/picks/filtered/not-a-request", headers=headers)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
