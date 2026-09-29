@@ -176,7 +176,10 @@ async def _startup() -> None:
         STATE["preferences"], dispatcher=dispatcher, store=store
     )
     STATE["digest_task"] = asyncio.create_task(STATE["digests"].run())
-    STATE["escalations"] = EscalationLog()
+    STATE["escalations"] = EscalationLog(store)
+    restored = await STATE["escalations"].load()
+    if restored:
+        log.info("restored %d escalation record(s)", restored)
     log.info("notification channels: %s", ", ".join(sorted(dispatcher.channels)))
 
     await store.upsert_scrips(adapter.universe())

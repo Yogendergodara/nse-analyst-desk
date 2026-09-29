@@ -37,7 +37,7 @@ exercises the path through that caller, not just the module.
 | B7 | M-2 overlapping labels | HIGH | TODO | | | `mlops.deduplicate_overlapping` has zero callers |
 | B8 | M-7 production-vs-backtest parity test | HIGH | TODO | | | |
 | B9 | M-8 feature-leakage suite | HIGH | TODO | | | |
-| B10 | N-12 persistent EscalationLog | MED | TODO | | | In-memory only; needs migration 006/007 |
+| B10 | N-12 persistent EscalationLog | MED | DONE-VERIFIED | `app.py` startup: `EscalationLog(store)` + `load()`; `_dispatch` → `record()` → `store.save_escalation` (migration 008) | `test_escalation_persistence.py` (5): survives restart, acknowledged stays acknowledged, only CRITICAL recorded, broken store degrades, app wires the store | Also round-tripped on scratch Postgres 18. **Not done:** still no formal delivery-within-N-seconds SLA (only escalate-after-the-fact); `user_id` is always 'system' for now. |
 
 ## C. Product features
 

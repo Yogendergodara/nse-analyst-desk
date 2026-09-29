@@ -123,6 +123,8 @@ class Store(Protocol):
     async def save_push_subscription(self, user_id: str, subscription: dict) -> None: ...
     async def get_push_subscriptions(self) -> dict[str, dict]: ...
     async def delete_push_subscription(self, user_id: str) -> None: ...
+    async def save_escalation(self, row: dict) -> None: ...
+    async def get_escalations(self) -> list[dict]: ...
 
     # ---- agent memory / learned weights
     async def save_agent_accuracy(self, rows: list[dict]) -> int: ...
@@ -158,6 +160,7 @@ class MemoryStore:
         self.runs: dict[str, dict] = {}
         self.run_order: list[str] = []
         self.agent_outputs: list[dict] = []
+        self.escalations: dict[str, dict] = {}
         self.recommendations: list[dict] = []
         self.outcomes: dict[tuple[str, str], dict] = {}
         self.positions: dict[str, Position] = {}
@@ -384,6 +387,12 @@ class MemoryStore:
 
     async def delete_push_subscription(self, user_id: str) -> None:
         self.push_subscriptions.pop(user_id, None)
+
+    async def save_escalation(self, row: dict) -> None:
+        self.escalations[row["notification_id"]] = dict(row)
+
+    async def get_escalations(self) -> list[dict]:
+        return sorted((dict(r) for r in self.escalations.values()), key=lambda r: r["at"])
 
     # ---------------------------------------------------------------- notifications
 
@@ -1239,6 +1248,29 @@ class PostgresStore:
             }
             for r in rows
         }
+
+    async def save_escalation(self, row: dict) -> None:
+        async with self.pool.acquire() as c:
+            await c.execute(
+                """INSERT INTO escalations
+                     (notification_id, user_id, severity, attempted, at, acknowledged)
+                   VALUES ($1,$2,$3,$4,$5,$6)
+                   ON CONFLICT (notification_id) DO UPDATE SET acknowledged = EXCLUDED.acknowledged""",
+                row["notification_id"], row["user_id"], row["severity"],
+                json.dumps(row["attempted"]), row["at"], bool(row["acknowledged"]),
+            )
+
+    async def get_escalations(self) -> list[dict]:
+        async with self.pool.acquire() as c:
+            rows = await c.fetch(
+                "SELECT notification_id, user_id, severity, attempted, at, acknowledged "
+                "FROM escalations ORDER BY at"
+            )
+        return [
+            {**dict(r), "attempted": json.loads(r["attempted"]) if isinstance(r["attempted"], str)
+             else r["attempted"]}
+            for r in rows
+        ]
 
     async def delete_push_subscription(self, user_id: str) -> None:
         async with self.pool.acquire() as c:

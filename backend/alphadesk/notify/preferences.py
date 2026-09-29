@@ -655,8 +655,37 @@ class EscalationLog:
     acceptable is the system believing it warned someone when it did not.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, store=None) -> None:
         self.records: list[EscalationRecord] = []
+        self.store = store
+
+    async def load(self) -> int:
+        """Rehydrate at startup; an unreachable store degrades to empty, never raises."""
+        if self.store is None:
+            return 0
+        try:
+            rows = await self.store.get_escalations()
+        except Exception as exc:
+            log.warning("could not load escalations (%s)", exc)
+            return 0
+        self.records = [
+            EscalationRecord(
+                notification_id=r["notification_id"], user_id=r["user_id"],
+                severity=r["severity"], attempted=list(r.get("attempted") or []),
+                at=r["at"], acknowledged=bool(r.get("acknowledged")),
+            )
+            for r in rows
+        ]
+        return len(self.records)
+
+    def _persist(self, record: EscalationRecord) -> None:
+        if self.store is None:
+            return
+        _fire(self.store.save_escalation({
+            "notification_id": record.notification_id, "user_id": record.user_id,
+            "severity": record.severity, "attempted": record.attempted,
+            "at": record.at, "acknowledged": record.acknowledged,
+        }))
 
     def record(self, notification_id: str, user_id: str, severity: str,
                attempted: list[str]) -> EscalationRecord | None:
@@ -664,6 +693,7 @@ class EscalationLog:
             return None
         record = EscalationRecord(notification_id, user_id, severity, attempted)
         self.records.append(record)
+        self._persist(record)
         log.error(
             "CRITICAL notification %s for %s undeliverable on every channel (%s) - "
             "escalated for operator attention",
@@ -675,6 +705,7 @@ class EscalationLog:
         for record in self.records:
             if record.notification_id == notification_id and not record.acknowledged:
                 record.acknowledged = True
+                self._persist(record)
                 return True
         return False
 
