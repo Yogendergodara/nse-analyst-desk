@@ -9,9 +9,28 @@ it was learned by getting it wrong here first.
 
 **Algorithms produce every number. The LLM produces judgement and prose.**
 
-No model scores a stock, orders a list, or invents a ticker. If you are about to
-ask a model for something that ends up in a recommendation, stop — it belongs in
-`algo/` as arithmetic, or it does not belong.
+No model produces a score, a conviction, a target price, the order of a list,
+or a ticker. If you are about to ask a model for a number that ends up in a
+recommendation, stop — it belongs in `algo/` as arithmetic, or it does not
+belong.
+
+What the LLM **may** do, and nothing more:
+
+- **Read the query** and turn it into filters over the real universe
+  (`{industry: chemicals, size: mid}`), never into a list of symbols.
+- **Tag companies** (industry, business line) from their own disclosures,
+  with the source quoted, stored once, and reviewable.
+- **Research a candidate the algorithm ranked** (web search, filings, news)
+  and **approve, flag or reject** it. A reject must cite evidence; one without a
+  valid citation becomes a flag. A rejected candidate is **replaced by the next
+  one in algo rank order**, which is researched in turn. Research decides in or
+  out, never the order.
+- **Write** the thesis, the bull and bear case, and the risks, with citations.
+
+Deterministic safety vetoes (forensics, circuit bands, risk-reward, kill
+switch) outrank any research approval. Every research verdict is stored, so
+whether research actually improves the picks can be measured rather than
+assumed. See `docs/NEXT_FIXES.md` P-9 for the full flow.
 
 The corollary bites often: a model asked for "ten chemical stocks" returns
 plausible symbols that do not exist or were delisted. A recommendation for an
@@ -148,10 +167,14 @@ claims. Only the second is worth anything.
 says "did not measure". Confusing them turns a data outage into a confident
 opinion — a missing filing became a bankruptcy call that way.
 
-**Refuse rather than widen.** A query matching nothing must return nothing and
-say which filter emptied the list. Returning the whole universe and labelling it
-a result is the worst available outcome. Below ~15 names there is no
-cross-sectional ranking; say so instead of calling ten-of-twelve a Top 10.
+**Always answer; never widen silently.** Every query gets a result, and every
+name in the main list matches every filter the user asked for. When nothing
+matches exactly, return an empty main list, say which filter emptied it, and
+show the closest real matches in a **separate, labelled section**. Never mix
+non-matching names into the main list, and never return the whole universe
+labelled as a result — that is the worst available outcome. Below ~15 names
+there is no cross-sectional ranking: show them all, labelled "ranked within N",
+instead of calling ten-of-twelve a Top 10. Never lower a gate to reach 10.
 
 **Correct for multiple testing.** Seven factors tested together means a p-value
 of 0.045 is exactly what noise produces. `algo/ic.py` has Benjamini-Hochberg —
