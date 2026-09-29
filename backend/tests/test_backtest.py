@@ -127,3 +127,71 @@ def test_backtest_is_reproducible(adapter):
     a = bt.run(*args, step_sessions=25).summary()
     b = bt.run(*args, step_sessions=25).summary()
     assert a == b, "a backtest that is not reproducible cannot be trusted"
+
+
+class _ForwardVolume:
+    """Adapter proxy that rewrites volume only on the forward window.
+
+    `_pick_at` reads history with an `as_of` bound; the forward window does not.
+    Touching only the second leaves the screen (which reads turnover) and so the
+    picks identical, and changes nothing but what the order can actually fill.
+    """
+
+    def __init__(self, inner, volume):
+        self._inner, self._volume = inner, volume
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def history(self, symbol, bars, as_of=None):
+        df = self._inner.history(symbol, bars) if as_of is None else self._inner.history(symbol, bars, as_of=as_of)
+        if as_of is None:
+            df = df.copy()
+            df["volume"] = self._volume
+        return df
+
+
+def _run(adapter):
+    index = adapter.index_history(400)
+    return Backtester(adapter, hold_sessions=5, picks_per_rebalance=3).run(
+        index.index[230], index.index[-30], step_sessions=30
+    )
+
+
+def test_an_order_larger_than_the_bar_can_absorb_is_recorded_as_partial(adapter):
+    """B-3: the backtest assumed every order filled in full. With a thin forward
+    bar the fill must be capped at the participation limit and flagged."""
+    thin = _ForwardVolume(adapter, volume=40)
+    result = _run(thin)
+    assert result.trades
+
+    for trade in result.trades:
+        # Volume is split-adjusted like price, so read the bar the trade saw
+        # rather than assuming 40.
+        full, _ = ca_mod.adjusted_history(thin, trade.symbol, 2000)
+        seen = float(full[full.index > trade.date]["volume"].iloc[0])
+        assert trade.filled_qty == min(trade.desired_qty, int(seen * 0.05))
+        assert trade.partial == (trade.filled_qty < trade.desired_qty)
+    assert any(t.partial for t in result.trades)
+    assert result.summary()["partial_fill_rate_pct"] > 0
+
+
+def test_an_order_with_no_liquidity_is_not_a_trade(adapter):
+    """B-4 refusal: a zero-volume bar cannot fill anything. Booking the trade
+    anyway is a return nobody could have earned - it must be counted as
+    unfilled, not silently dropped and not silently kept."""
+    baseline = _run(adapter)
+    starved = _run(_ForwardVolume(adapter, volume=0))
+
+    assert baseline.trades
+    assert starved.trades == []
+    assert starved.unfilled == len(baseline.trades) + baseline.unfilled
+
+
+def test_ample_liquidity_changes_nothing(adapter):
+    """The null: when every order fills, the new accounting must say so and the
+    trades must be the same ones as before."""
+    result = _run(_ForwardVolume(adapter, volume=10**12))
+    assert result.trades and not any(t.partial for t in result.trades)
+    assert result.unfilled == 0
+    assert result.summary()["partial_fill_rate_pct"] == 0

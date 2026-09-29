@@ -25,6 +25,7 @@ from alphadesk.compute import patterns as pat_mod
 from alphadesk.compute import regime as regime_mod
 from alphadesk.compute import screener
 from alphadesk.domain.types import ScripStatus
+from alphadesk.services.execution import simulate_partial_fill
 from alphadesk.services.scoring import evaluate_path
 
 log = logging.getLogger(__name__)
@@ -47,12 +48,18 @@ class BacktestTrade:
     correct: bool = False
     bars_held: int = 0
     gapped_through_stop: bool = False
+    # B-3/B-4: what the entry bar could absorb, not what the sizer asked for.
+    desired_qty: int = 0
+    filled_qty: int = 0
+    partial: bool = False
 
 
 @dataclass
 class BacktestResult:
     trades: list[BacktestTrade] = field(default_factory=list)
     rebalances: int = 0
+    # Orders the entry bar could not fill at all. Counted, never booked as trades.
+    unfilled: int = 0
     start: datetime | None = None
     end: datetime | None = None
     # {factor: {date: {symbol: value}}}, collected during the same walk so the
@@ -98,7 +105,7 @@ class BacktestResult:
 
     def summary(self) -> dict:
         if not self.trades:
-            return {"trades": 0}
+            return {"trades": 0, "unfilled_orders": self.unfilled} if self.unfilled else {"trades": 0}
 
         returns = np.array([t.cost_adjusted_return for t in self.trades])
         bench = np.array([t.benchmark_return for t in self.trades])
@@ -121,6 +128,10 @@ class BacktestResult:
             "hit_stop_pct": round(
                 sum(1 for t in self.trades if t.hit_stop) / len(self.trades) * 100, 1
             ),
+            "partial_fill_rate_pct": round(
+                sum(1 for t in self.trades if t.partial) / len(self.trades) * 100, 1
+            ),
+            "unfilled_orders": self.unfilled,
             "gapped_through_stop": sum(1 for t in self.trades if t.gapped_through_stop),
             "gap_rate_pct": round(
                 sum(1 for t in self.trades if t.gapped_through_stop)
@@ -177,7 +188,7 @@ class Backtester:
                 continue
             result.rebalances += 1
 
-            for symbol, entry, stop, target, prob in picks:
+            for symbol, entry, stop, target, prob, desired_qty in picks:
                 # forward window is strictly after the decision date. GAPS B-6:
                 # adjusted for corporate actions, same as the series `_pick_at`
                 # generated the pick from - an unadjusted forward window can
@@ -187,6 +198,17 @@ class Backtester:
                 forward = full[full.index > as_of].head(self.hold_sessions)
                 outcome = evaluate_path(entry, stop, target, forward)
                 if outcome is None:
+                    continue
+
+                # B-3/B-4: the order is worked into the first forward bar only,
+                # at the participation cap. Deliberately conservative - a real
+                # desk could work it over several bars - and simple enough to
+                # state. Zero fill is not a trade.
+                filled_qty, partial = simulate_partial_fill(
+                    desired_qty, float(forward["volume"].iloc[0])
+                )
+                if filled_qty <= 0:
+                    result.unfilled += 1
                     continue
 
                 index = self.adapter.index_history(2000)
@@ -206,6 +228,7 @@ class Backtester:
                         hit_target=outcome.hit_target, hit_stop=outcome.hit_stop,
                         correct=outcome.correct, bars_held=outcome.bars_used,
                         gapped_through_stop=outcome.gapped_through_stop,
+                        desired_qty=desired_qty, filled_qty=filled_qty, partial=partial,
                     )
                 )
 
@@ -213,7 +236,7 @@ class Backtester:
 
     def _pick_at(
         self, as_of: datetime, symbols: list[str]
-    ) -> tuple[list[tuple[str, float, float, float, float]], dict, dict]:
+    ) -> tuple[list[tuple[str, float, float, float, float, int]], dict, dict]:
         """Run stages 1-2 using only data available at `as_of`.
 
         Returns the picks, the factor values behind them, and the closing
@@ -294,6 +317,7 @@ class Backtester:
             if profile.suggested_qty <= 0:
                 continue
             out.append(
-                (c.symbol, profile.entry, profile.stop_loss, profile.target1, c.probability)
+                (c.symbol, profile.entry, profile.stop_loss, profile.target1,
+                 c.probability, profile.suggested_qty)
             )
         return out, panel, closes
