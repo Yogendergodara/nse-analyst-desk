@@ -852,7 +852,8 @@ class PostgresStore:
     async def get_outcomes(self, since: datetime | None = None) -> list[dict]:
         async with self.pool.acquire() as c:
             rows = await c.fetch(
-                """SELECT o.*, r.symbol, r.action, r.conviction, r.agent_breakdown, r.regime
+                """SELECT o.*, r.symbol, r.action, r.conviction, r.agent_breakdown, r.regime,
+                          r.created_at AS decided_at
                    FROM recommendation_outcomes o JOIN recommendations r ON r.id = o.reco_id
                    WHERE ($1::timestamptz IS NULL OR o.checked_at >= $1)""",
                 since,

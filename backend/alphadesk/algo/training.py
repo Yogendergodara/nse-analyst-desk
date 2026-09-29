@@ -42,6 +42,42 @@ FEATURES = [
 ]
 
 
+def dedupe_for_training(outcomes: list[dict]) -> tuple[list[dict], dict]:
+    """M-2: keep one label per symbol per non-overlapping horizon window.
+
+    The window is each row's own horizon bucket (1w / 1m ...), in calendar days.
+    A row with no symbol or no time cannot be assessed and is KEPT and counted:
+    treating "no symbol" as one symbol would collapse the whole dataset, and
+    silently deleting what we cannot judge would be its own fabrication.
+    """
+    import math
+
+    from alphadesk.algo.mlops import deduplicate_overlapping
+    from alphadesk.services.scoring import HORIZONS
+
+    assessable: dict[str, list[dict]] = {}
+    kept_unassessed: list[dict] = []
+    for row in outcomes:
+        decided = row.get("decided_at") or row.get("checked_at")
+        if not row.get("symbol") or not decided:
+            kept_unassessed.append(row)
+            continue
+        assessable.setdefault(str(row.get("horizon_bucket") or "1m"), []).append(
+            {**row, "_decided": decided}
+        )
+
+    kept: list[dict] = list(kept_unassessed)
+    dropped = 0
+    for bucket, rows in assessable.items():
+        sessions = HORIZONS.get(bucket, HORIZONS["1m"])
+        window = math.ceil(sessions * 7 / 5)          # trading sessions -> calendar days
+        survivors, n = deduplicate_overlapping(rows, horizon_days=window, time_key="_decided")
+        kept.extend({k: v for k, v in r.items() if k != "_decided"} for r in survivors)
+        dropped += n
+
+    return kept, {"dropped": dropped, "unassessed": len(kept_unassessed)}
+
+
 @dataclass
 class TrainingReport:
     trained: bool
@@ -61,6 +97,10 @@ class TrainingReport:
     # Models that could not be fitted on this dataset at all. Recorded so an
     # absent candidate is visible rather than silently missing from the table.
     declined: list[str] = field(default_factory=list)
+    # M-2: labels removed because they overlapped another on the same symbol, and
+    # rows whose overlap could not be assessed (no symbol/time).
+    overlap_dropped: int = 0
+    overlap_unassessed: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -68,6 +108,8 @@ class TrainingReport:
             "folds": self.folds, "mean_auc": round(self.mean_auc, 4),
             "mean_brier": round(self.mean_brier, 4), "champion_auc": self.champion_auc,
             "promoted": self.promoted,
+            "overlap_dropped": self.overlap_dropped,
+            "overlap_unassessed": self.overlap_unassessed,
             "feature_importance": {k: round(v, 4) for k, v in self.feature_importance.items()},
         }
 
@@ -234,13 +276,19 @@ class RankerTrainer:
     # ------------------------------------------------------------------ train
 
     def train(self, outcomes: list[dict]) -> TrainingReport:
+        # M-2: count effective samples, not overlapping copies of the same call.
+        outcomes, overlap = dedupe_for_training(outcomes)
+        if overlap["dropped"]:
+            log.info("dropped %d overlapping labels before training", overlap["dropped"])
         X, y, names = self.build_dataset(outcomes)
 
         if len(y) < MIN_TRAINING_SAMPLES:
             return TrainingReport(
-                trained=False, samples=len(y),
+                trained=False, samples=len(y), overlap_dropped=overlap["dropped"],
+                overlap_unassessed=overlap["unassessed"],
                 reason=(
-                    f"{len(y)} labelled outcomes, need {MIN_TRAINING_SAMPLES}. "
+                    f"{len(y)} labelled outcomes after removing {overlap['dropped']} "
+                    f"overlapping, need {MIN_TRAINING_SAMPLES}. "
                     "Stage 2 continues on the factor composite - training here would "
                     "produce a confident model that has learned nothing."
                 ),
@@ -383,6 +431,8 @@ class RankerTrainer:
             mean_brier=float(np.mean(scores[winner]["brier"])),
             feature_importance=self._importance(final, names),
         )
+        report.overlap_dropped = overlap["dropped"]
+        report.overlap_unassessed = overlap["unassessed"]
         report.implementation = winner
         report.model_comparison = {k: round(v, 4) for k, v in candidates.items()}
         report.declined = sorted(declined)
