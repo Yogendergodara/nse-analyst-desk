@@ -60,6 +60,8 @@ class BacktestResult:
     rebalances: int = 0
     # Orders the entry bar could not fill at all. Counted, never booked as trades.
     unfilled: int = 0
+    # Known ways this run is not what a live cycle would have computed.
+    warnings: list[str] = field(default_factory=list)
     start: datetime | None = None
     end: datetime | None = None
     # {factor: {date: {symbol: value}}}, collected during the same walk so the
@@ -92,6 +94,7 @@ class BacktestResult:
 
         return {
             "measured": True,
+            "warnings": self.warnings,
             "horizon_days": horizon_days,
             "fdr": fdr,
             "factors": {name: report.to_dict() for name, report in reports.items()},
@@ -132,6 +135,7 @@ class BacktestResult:
                 sum(1 for t in self.trades if t.partial) / len(self.trades) * 100, 1
             ),
             "unfilled_orders": self.unfilled,
+            "warnings": self.warnings,
             "gapped_through_stop": sum(1 for t in self.trades if t.gapped_through_stop),
             "gap_rate_pct": round(
                 sum(1 for t in self.trades if t.gapped_through_stop)
@@ -172,6 +176,20 @@ class Backtester:
         dates = [d for d in calendar if start <= d <= end]
         if not dates:
             return result
+
+        # M-8: `fundamentals(symbol)` has no as_of, so every historical decision
+        # is scored on TODAY's ratios. On real data that is look-ahead in the
+        # value/quality/growth sleeves. Said out loud rather than left implicit.
+        import inspect
+
+        fundamentals = getattr(self.adapter, "fundamentals", None)
+        if fundamentals is not None and "as_of" not in inspect.signature(fundamentals).parameters:
+            result.warnings.append(
+                "value/quality/growth factors use CURRENT fundamentals for past dates "
+                "(adapter has no point-in-time fundamentals) - their backtested IC is "
+                "look-ahead contaminated; the live cycle also uses financial statements "
+                "this replay does not"
+            )
 
         for i in range(0, len(dates), step_sessions):
             as_of = dates[i]
