@@ -487,7 +487,8 @@ async def trigger_cycle(
     try:
         with tracer.span("analysis_cycle", universe=settings.universe_size):
             result = await run_cycle(
-                adapter, on_progress=progress, store=STATE["store"]
+                adapter, on_progress=progress, store=STATE["store"],
+                dossiers=STATE.get("dossiers"),
             )
     finally:
         STATE["running"] = False
@@ -626,7 +627,8 @@ async def themed_analysis(
     try:
         with tracer.span("themed_cycle", universe=len(resolution.symbols)):
             result = await run_cycle(
-                adapter, store=STATE["store"], symbols=resolution.symbols
+                adapter, store=STATE["store"], symbols=resolution.symbols,
+                dossiers=STATE.get("dossiers"),
             )
     finally:
         STATE["running"] = False

@@ -19,6 +19,7 @@ import pandas as pd
 
 from alphadesk.adapters.universe import name_of, sector_of
 from alphadesk.agents.chief import fuse, write_narrative
+from alphadesk.agents.contracts import dossier_to_facts
 from alphadesk.agents.critic import critique
 from alphadesk.agents.orchestrator import fan_out
 from alphadesk.algo import advanced, evidence, factors, portfolio as pf
@@ -37,6 +38,7 @@ from alphadesk.config import settings
 from alphadesk.domain.types import (
     Action,
     CycleResult,
+    Fact,
     IndicatorSet,
     Pattern,
     Recommendation,
@@ -73,9 +75,35 @@ class Stopwatch:
         self._t = now
 
 
+def _research_facts(dossier, horizon: str) -> tuple[list[Fact], str | None]:
+    """A dossier's cited claims as evidence facts, or the reason it was not used.
+
+    Refuses rather than widens: an expired dossier, one too old for the horizon
+    (R-7), or one with no cited claim contributes nothing, and the reason is
+    reported on the cycle result instead of vanishing.
+
+    Note the limit: these facts are prose for the LLM analysts to reason over. The
+    score is arithmetic (`algo_verdict`), so with the LLM layer off or failing a
+    dossier changes no recommendation.
+    """
+    now = datetime.now(timezone.utc)
+    if dossier.is_stale:
+        return [], f"dossier expired {dossier.expires_at.date().isoformat()}"
+    conflict = publication.dossier_freshness_conflict(horizon, (now - dossier.generated_at).days)
+    if conflict:
+        return [], conflict
+
+    facts = [
+        Fact(id=f["id"], metric=f["metric"], value=f["value"], src=f["src"],
+             as_of=dossier.generated_at)
+        for f in dossier_to_facts(dossier)
+    ]
+    return (facts, None) if facts else ([], "dossier has no cited claims")
+
+
 async def run_cycle(
     adapter, horizon: str = "swing", on_progress=None, store=None,
-    symbols: list[str] | None = None,
+    symbols: list[str] | None = None, dossiers: dict | None = None,
 ) -> CycleResult:
     """The four-stage funnel.
 
@@ -352,8 +380,19 @@ async def run_cycle(
     news_cache: dict[str, list] = dict(zip(ranked_symbols, news_results))
 
     packs: dict[str, dict[str, evidence.EvidencePack]] = {}
+    dossier_used: dict[str, int] = {}
+    dossier_skipped: dict[str, str] = {}
+
     for c in ranked:
         sym = c.symbol
+        research_facts, why_not = _research_facts(
+            (dossiers or {}).get(sym), horizon
+        ) if dossiers and sym in dossiers else ([], None)
+        if research_facts:
+            dossier_used[sym] = len(research_facts)
+        elif why_not:
+            dossier_skipped[sym] = why_not
+
         trend_map: dict[str, dict] = {}
         try:
             trend_map[sym] = advanced.multi_timeframe_trend(histories[sym])
@@ -393,6 +432,7 @@ async def run_cycle(
                     forensics[sym].drift.to_dict()
                     if sym in forensics and forensics[sym].drift else None
                 ),
+                dossier_facts=research_facts,
             )
             for agent in ["technical", "fundamental", "news", "macro", "risk"]
         }
@@ -615,6 +655,7 @@ async def run_cycle(
             "validator_rejection_rate": round(fanout.rejection_rate, 4),
             "fanout_ms": round(fanout.elapsed_ms, 1),
             "llm_enabled": settings.llm_enabled,
+            "dossiers": {"used": dossier_used, "skipped": dossier_skipped},
             "rejected_by_screen": len(rejections),
             "regime_detail": regime_detail,
             "critiqued": len(critiques),

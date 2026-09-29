@@ -169,8 +169,11 @@ class _Builder:
 # spec 5.3.1 expressed at the data level: independence is enforced, not requested.
 AGENT_FACTS: dict[str, set[str]] = {
     "technical": {"technical", "pattern", "algo", "market"},
-    "fundamental": {"fundamental", "market", "algo"},
-    "news": {"news", "market"},
+    # "research" is the cited research dossier (AG-11): qualitative claims, so the
+    # two analysts that reason about the business and its news - not the ones
+    # reading price, macro or risk arithmetic.
+    "fundamental": {"fundamental", "market", "algo", "research"},
+    "news": {"news", "market", "research"},
     "macro": {"macro", "market", "technical_rs"},
     "risk": {"risk", "technical_vol", "market"},
 }
@@ -195,6 +198,7 @@ def build(
     character: dict | None = None,
     drift: dict | None = None,
     leaders: dict | None = None,
+    dossier_facts: list[Fact] | None = None,
 ) -> EvidencePack:
     b = _Builder(ind.ts)
     allowed = AGENT_FACTS.get(agent, set())
@@ -368,6 +372,12 @@ def build(
     if conflicts:
         log.warning("%s/%s: %d conflicting fact(s) resolved: %s",
                     agent, ind.symbol, len(conflicts), conflicts)
+
+    # AG-11: appended *after* conflict resolution on purpose - several cited claims
+    # legitimately share one metric ("research:bull_case"), and that pass treats a
+    # repeated metric as a data bug and keeps one. They carry their own d* ids.
+    if dossier_facts and "research" in allowed:
+        deduped_facts = deduped_facts + list(dossier_facts)
 
     # AG-9: an unbounded pack reintroduces exactly the latency/cost problem the
     # Evidence Pack was built to solve. `cap_facts` existed, tested, with no
