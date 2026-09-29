@@ -33,7 +33,11 @@ const NAV = [
 export default function App() {
   const { user, accessToken, refreshToken, loading, setUser, setLoading, clear } =
     useAuth()
+  const expire = useAuth((s) => s.expire)
   const [status, setStatus] = useState<SystemStatus | null>(null)
+  // Consecutive failed status polls, and the browser's own view of connectivity.
+  const [pollFailures, setPollFailures] = useState(0)
+  const [online, setOnline] = useState(navigator.onLine)
   const location = useLocation()
 
   // Resume the session on boot.
@@ -50,16 +54,34 @@ export default function App() {
     api
       .me()
       .then((me) => setUser(me.user, me.permissions))
-      .catch(() => clear())
+      .catch(() => expire())
   }, [accessToken, refreshToken])
 
   useEffect(() => {
     if (!user) return
-    const load = () => api.status().then(setStatus).catch(() => {})
+    const load = () =>
+      api
+        .status()
+        .then((s) => {
+          setStatus(s)
+          setPollFailures(0)
+        })
+        .catch(() => setPollFailures((n) => n + 1))
     load()
     const timer = setInterval(load, 15000)
     return () => clearInterval(timer)
   }, [user])
+
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
 
   if (loading) {
     return (
@@ -91,6 +113,19 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-ink-900 text-slate-200">
+      {/* Stale data must say it is stale: a frozen screen looks exactly like a quiet market.
+          Two failed polls (~30s) rather than one, so a single dropped request stays quiet. */}
+      {(!online || pollFailures >= 2) && (
+        <div
+          role="alert"
+          className="border-b border-warn/40 bg-warn/10 px-5 py-2 text-center text-xs text-warn"
+        >
+          {!online
+            ? 'You are offline. What you see may be out of date.'
+            : 'Cannot reach the AlphaDesk API. What you see may be out of date.'}
+        </div>
+      )}
+
       {/* A halt is the single most important thing on the page when it is on. */}
       {halted && (
         <div className="border-b border-bear/40 bg-bear/15 px-5 py-2 text-center text-xs text-bear">

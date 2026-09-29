@@ -124,9 +124,9 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     if (await sharedRefresh()) {
       return request<T>(path, { ...options, retried: true })
     }
-    // The refresh failed, so the session is genuinely over. Clearing here is
-    // what sends the app back to the login screen.
-    useAuth.getState().clear()
+    // The refresh failed, so the session is genuinely over. Expiring here is
+    // what sends the app back to the login screen - with the reason.
+    useAuth.getState().expire()
     throw await toError(res)
   }
 

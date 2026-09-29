@@ -462,8 +462,8 @@ The spec labels its API section "selected", and it is. Missing across the board:
 | F-2 | Risk Center page (FR-805) — **built 2026-09-29** (`pages/RiskCenter.tsx`, route `/risk`); typecheck and build pass, not yet viewed in a browser |
 | F-3 | Notification preferences UI — **stale 2026-09-29:** it exists on the Settings page (channels, triggers, quiet hours, timezone, digests, rules, escalations); only the max-alerts-per-hour control was missing and is now added. Typecheck only, not viewed in a browser |
 | F-4 | Service worker / Web Push subscription — **was more broken than "missing": found and fixed 2026-09-08.** `src/sw.ts` and the subscribe flow in `Settings.tsx` were real, but `Settings.tsx` registered the worker at `/src/sw.ts` — a path Vite's dev server can serve directly but a production build never emits (`vite build` produced no `sw.*` file at all in `dist/`, verified by actually building and inspecting the output). Every push subscription would have silently 404'd and failed in the one build that matters. Fixed: `vite.config.ts` now builds `src/sw.ts` as a second Rollup entry, output pinned to `/sw.js` at the site root (not hashed under `assets/`, since a service worker's scope is its own directory) so it can still control the whole app; `Settings.tsx` registers `/src/sw.ts` only in dev (`import.meta.env.DEV`) and `/sw.js` in a build. Confirmed by rebuilding: `dist/sw.js` now exists, self-contained, no unresolved imports |
-| F-5 | No systematic error / loading / empty / offline / stale-data states |
-| F-6 | No auth-expiry UX |
+| F-5 | No systematic error / loading / empty / offline / stale-data states — **first slice 2026-09-29:** global offline/API-unreachable banner. Rest open (TRACKER C5) |
+| F-6 | Auth-expiry UX — **built 2026-09-29** (`auth.expire()`; login screen states the session expired). Typecheck only |
 | F-7 | No accessibility pass (WCAG), no keyboard navigation audit |
 | F-8 | No mobile/responsive verification |
 | F-9 | No chart virtualisation or performance limit for large series |

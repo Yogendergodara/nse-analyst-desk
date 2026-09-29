@@ -59,6 +59,10 @@ interface AuthState {
   refreshToken: string | null
   loading: boolean
   error: string | null
+  /** True when a signed-in session was ended by the server (refresh failed), as
+   *  opposed to the user signing out. The login screen says which. */
+  sessionExpired: boolean
+  expire: () => void
   setSession: (tokens: { access_token: string; refresh_token?: string }) => void
   setUser: (user: User, permissions: string[]) => void
   clear: () => void
@@ -76,6 +80,7 @@ export const useAuth = create<AuthState>((set) => ({
   // not flash before the session comes back.
   loading: Boolean(readStored()),
   error: null,
+  sessionExpired: false,
 
   setSession: (tokens) => {
     // Rotation means the old refresh token is already dead; keeping it would
@@ -85,6 +90,7 @@ export const useAuth = create<AuthState>((set) => ({
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token ?? readStored(),
       error: null,
+      sessionExpired: false,
     })
   },
 
@@ -99,6 +105,23 @@ export const useAuth = create<AuthState>((set) => ({
       refreshToken: null,
       loading: false,
       error: null,
+      sessionExpired: false,      // an explicit sign-out is not an expiry
+    })
+  },
+
+  // A session the user did not end. Same clean-up as `clear`, but remembered, so
+  // the login screen can say why they are back there instead of leaving them to
+  // wonder whether they were signed out by mistake.
+  expire: () => {
+    writeStored(null)
+    set({
+      user: null,
+      permissions: [],
+      accessToken: null,
+      refreshToken: null,
+      loading: false,
+      error: null,
+      sessionExpired: true,
     })
   },
 

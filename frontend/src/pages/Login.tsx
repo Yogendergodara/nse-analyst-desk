@@ -16,7 +16,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const { setSession, setUser } = useAuth()
+  const { setSession, setUser, sessionExpired } = useAuth()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -80,6 +80,15 @@ export default function Login() {
               </button>
             ))}
           </div>
+
+          {sessionExpired && !error && (
+            <div
+              role="status"
+              className="mb-4 rounded border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn"
+            >
+              Your session expired, so you were signed out. Sign in again to carry on.
+            </div>
+          )}
 
           <label className="mb-1 block text-xs text-slate-400">Email</label>
           <input
