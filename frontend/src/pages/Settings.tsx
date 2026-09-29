@@ -389,6 +389,32 @@ export default function Settings() {
                 className="w-40 rounded border border-edge bg-ink-700 px-2 py-1.5 text-sm text-slate-200"
               />
             </div>
+            <div>
+              <label
+                htmlFor="max-per-hour"
+                className="mb-1 block text-[10px] uppercase tracking-wider text-slate-600"
+              >
+                Max alerts / hour
+              </label>
+              <input
+                id="max-per-hour"
+                type="number"
+                min={1}
+                max={200}
+                defaultValue={prefs.max_per_hour}
+                onBlur={(e) => {
+                  const n = Number(e.target.value)
+                  // The API accepts 1-200; anything else would be a 422, so refuse it here
+                  // and show what is actually saved rather than pretending it took.
+                  if (!Number.isInteger(n) || n < 1 || n > 200) {
+                    e.target.value = String(prefs.max_per_hour)
+                    return
+                  }
+                  api.setQuietHours({ max_per_hour: n } as any).then(setPrefs)
+                }}
+                className="w-24 rounded border border-edge bg-ink-700 px-2 py-1.5 text-sm text-slate-200"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">
