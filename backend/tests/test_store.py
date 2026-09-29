@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import re
 import pathlib
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -189,6 +190,13 @@ async def test_remove_position_is_scoped_to_its_owner(kind):
             id="44444444-4444-4444-4444-444444444444", symbol="TCS", qty=10,
             avg_price=100, opened_at=_now(), user_id="55555555-5555-5555-5555-555555555555",
         )
+        if kind == "postgres":
+            # `positions.user_id` has a foreign key (002); the owner must exist.
+            async with store.pool.acquire() as c:
+                await c.execute(
+                    "INSERT INTO users (id, email) VALUES ($1, 'owner@example.test') "
+                    "ON CONFLICT DO NOTHING", uuid.UUID(pos.user_id),
+                )
         await store.add_position(pos)
 
         other_user = "66666666-6666-6666-6666-666666666666"
@@ -398,8 +406,8 @@ def test_sql_matches_schema():
 
     # tables referenced in FROM / INTO / UPDATE / JOIN
     for table in set(re.findall(r"(?:FROM|INTO|UPDATE|JOIN)\s+(\w+)", text)):
-        if table.lower() in {"excluded", "set"}:
-            continue
+        if table.lower() in {"excluded", "set"} or table.lower().startswith("pg_"):
+            continue            # SQL keywords and system catalogs (pg_roles) are not ours
         if table.lower() not in schema:
             problems.append(f"unknown table: {table}")
 

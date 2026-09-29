@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     # funnel (§2.2 of the spec: 500 -> 50 -> 15 -> 10)
     universe_size: int = 500
     screen_output: int = 50
+    # Below this share of the universe with usable history the cycle refuses to
+    # classify a regime or rank anything (GAPS R-5). A policy bound, not fitted.
+    min_data_coverage: float = 0.5
     rank_output: int = 15
     final_picks: int = 10
 

@@ -80,7 +80,7 @@ export interface CycleResult {
   run_id: string
   started_at: string
   finished_at: string
-  regime: string
+  regime: string | null
   universe_size: number
   screened: number
   ranked: number

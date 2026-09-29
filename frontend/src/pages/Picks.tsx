@@ -94,7 +94,7 @@ export default function Picks() {
             {shown
               ? themed
                 ? `Fresh ${shown.universe_size}-stock universe for this query, screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published — not the desk's ${cycle?.universe_size ?? shown.universe_size}-stock universe`
-                : `${shown.universe_size} screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published · regime ${shown.regime}`
+                : `${shown.universe_size} screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published · regime ${shown.regime ?? 'not measured'}`
               : 'no cycle yet'}
           </p>
         </div>

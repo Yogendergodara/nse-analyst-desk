@@ -75,6 +75,27 @@ class Stopwatch:
         self._t = now
 
 
+MAX_LISTED_UNAVAILABLE = 50
+
+
+def _unavailable_summary(rows: list[dict], considered: int) -> dict:
+    return {
+        "count": len(rows), "considered": considered,
+        "symbols": rows[:MAX_LISTED_UNAVAILABLE],
+        "truncated": len(rows) > MAX_LISTED_UNAVAILABLE,
+    }
+
+
+def _data_unavailable(run_id, started, sw, universe_size, rows, considered, reason) -> CycleResult:
+    """The cycle's answer when the feed, not the market, is the problem."""
+    return CycleResult(
+        run_id=run_id, started_at=started, finished_at=datetime.now(timezone.utc),
+        regime=None, universe_size=universe_size, screened=0, ranked=0, picks=[],
+        degraded=True, degraded_reason=reason, stage_timings_ms=sw.timings,
+        agent_stats={"data_unavailable": _unavailable_summary(rows, considered)},
+    )
+
+
 def _research_facts(dossier, horizon: str) -> tuple[list[Fact], str | None]:
     """A dossier's cited claims as evidence facts, or the reason it was not used.
 
@@ -128,10 +149,17 @@ async def run_cycle(
     symbols = [u["symbol"] for u in universe]
 
     # ---------------------------------------------------------- stage 0: market state
-    index_df, vix = await asyncio.gather(
-        asyncio.to_thread(adapter.index_history, 400),
-        asyncio.to_thread(adapter.vix),
-    )
+    try:
+        index_df, vix = await asyncio.gather(
+            asyncio.to_thread(adapter.index_history, 400),
+            asyncio.to_thread(adapter.vix),
+        )
+    except Exception as exc:
+        log.error("benchmark data unavailable: %s", exc)
+        return _data_unavailable(
+            run_id, started, sw, len(symbols), [], 0,
+            f"data unavailable: benchmark index could not be read ({exc})",
+        )
 
     histories: dict[str, pd.DataFrame] = {}
     indicator_sets: dict[str, IndicatorSet] = {}
@@ -169,11 +197,22 @@ async def run_cycle(
         *[
             asyncio.to_thread(lambda symbol=symbol: ca_mod.adjusted_history(adapter, symbol, 400))
             for symbol in tradable_symbols
-        ]
+        ],
+        return_exceptions=True,
     )
 
-    for symbol, (df, _) in zip(tradable_symbols, fetched):
+    # R-5: a symbol that cannot be read is *reported*, never silently dropped.
+    data_unavailable: list[dict] = []
+
+    for symbol, outcome in zip(tradable_symbols, fetched):
+        if isinstance(outcome, BaseException):
+            data_unavailable.append({"symbol": symbol, "reason": f"fetch failed: {outcome}"})
+            continue
+        df, _ = outcome
         if len(df) < 210:
+            data_unavailable.append(
+                {"symbol": symbol, "reason": f"{len(df)} bars of history, need 210"}
+            )
             continue
 
         suspects = ca_mod.detect_unadjusted_action(df)
@@ -194,6 +233,18 @@ async def run_cycle(
 
     if untradeable:
         log.info("%d symbols excluded as untradeable", len(untradeable))
+
+    # R-5: classifying the market from what is left of a broken feed reports the
+    # outage as a view. An empty universe measures as breadth 0% - a bearish
+    # regime nobody observed - and the run then ends "no symbol passed the
+    # screen", which reads as the market having nothing to offer.
+    coverage = len(indicator_sets) / len(tradable_symbols) if tradable_symbols else 0.0
+    if not indicator_sets or coverage < settings.min_data_coverage:
+        return _data_unavailable(
+            run_id, started, sw, len(symbols), data_unavailable, len(tradable_symbols),
+            f"data unavailable: usable history for {len(indicator_sets)} of "
+            f"{len(tradable_symbols)} symbols (need {settings.min_data_coverage:.0%})",
+        )
 
     breadth = (
         100.0
@@ -655,6 +706,7 @@ async def run_cycle(
             "validator_rejection_rate": round(fanout.rejection_rate, 4),
             "fanout_ms": round(fanout.elapsed_ms, 1),
             "llm_enabled": settings.llm_enabled,
+            "data_unavailable": _unavailable_summary(data_unavailable, len(tradable_symbols)),
             "dossiers": {"used": dossier_used, "skipped": dossier_skipped},
             "rejected_by_screen": len(rejections),
             "regime_detail": regime_detail,

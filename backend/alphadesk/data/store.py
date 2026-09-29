@@ -14,6 +14,7 @@ closed, or a news item published after, the run's decision time.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import uuid
@@ -230,7 +231,7 @@ class MemoryStore:
                     "id": str(uuid.uuid4()),
                     "run_id": result.run_id,
                     "created_at": result.finished_at,
-                    "regime": result.regime.value,
+                    "regime": result.regime.value if result.regime else None,
                     **pick.model_dump(mode="json"),
                 }
             )
@@ -571,11 +572,49 @@ class PostgresStore:
     def __init__(self, dsn: str) -> None:
         self.dsn = dsn
         self.pool: Any = None
+        # Whether row-level security can apply to the role we connected as. A
+        # superuser (and any BYPASSRLS role) skips every policy unconditionally,
+        # FORCE or not - the compose stack's POSTGRES_USER is one.
+        self.rls_enforced: bool | None = None
 
     async def connect(self) -> None:
         import asyncpg
 
         self.pool = await asyncpg.create_pool(self.dsn, min_size=1, max_size=10, command_timeout=30)
+        async with self.pool.acquire() as c:
+            bypass = await c.fetchval(
+                "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user"
+            )
+        self.rls_enforced = not bypass
+        if bypass:
+            log.warning(
+                "connected to Postgres as a role that bypasses row-level security "
+                "(superuser or BYPASSRLS): the DB-13 policies on positions and "
+                "notifications are NOT in force. Per-user isolation rests on the "
+                "application layer alone. Connect as a non-superuser role to enable them."
+            )
+
+    @contextlib.asynccontextmanager
+    async def _scoped(self, user_id: str | None = None):
+        """A connection inside a transaction with the RLS session variables set.
+
+        `user_id` given: the policies confine every statement to that user, so a
+        query that forgets its `WHERE user_id` still cannot read or write someone
+        else's row. `user_id` None: the caller is deliberately system-wide (the
+        health loop, corporate actions, the desk-wide notice) and runs as the
+        `admin` role the policies name. Both are transaction-local (`is_local`),
+        so nothing leaks to the next borrower of a pooled connection.
+
+        Every query on `positions`/`notifications` must go through here - under a
+        non-superuser role, a bare connection sees an empty table.
+        """
+        async with self.pool.acquire() as c:
+            async with c.transaction():
+                if user_id is not None:
+                    await c.execute("SELECT set_config('alphadesk.user_id', $1, true)", str(user_id))
+                else:
+                    await c.execute("SELECT set_config('alphadesk.role', 'admin', true)")
+                yield c
 
     async def close(self) -> None:
         if self.pool:
@@ -671,7 +710,8 @@ class PostgresStore:
                        ON CONFLICT (run_id) DO NOTHING""",
                     uuid.UUID(result.run_id), result.started_at, result.finished_at,
                     "nifty500", result.picks[0].horizon if result.picks else "swing",
-                    result.ranked, result.regime.value, "complete", result.degraded,
+                    result.ranked, result.regime.value if result.regime else None,
+                    "complete", result.degraded,
                     result.degraded_reason, json.dumps(result.stage_timings_ms),
                     float(result.agent_stats.get("validator_rejection_rate", 0)),
                 )
@@ -824,7 +864,7 @@ class PostgresStore:
     # ---------------------------------------------------------------- portfolio
 
     async def add_position(self, position: Position) -> Position:
-        async with self.pool.acquire() as c:
+        async with self._scoped(position.user_id) as c:
             await c.execute(
                 """INSERT INTO positions
                      (id, user_id, symbol, qty, avg_price, opened_at,
@@ -859,19 +899,21 @@ class PostgresStore:
         if user_id is not None:
             args.append(uuid.UUID(user_id))
             q += f" AND user_id = ${len(args)}"
-        async with self.pool.acquire() as c:
+        async with self._scoped(user_id) as c:
             rows = await c.fetch(q, *args)
         return [self._position(r) for r in rows]
 
     async def get_position(
         self, position_id: str, user_id: str | None = None
     ) -> Position | None:
-        q = "SELECT * FROM positions WHERE id=$1"
+        # A removed position is soft-closed (status), and must read as gone - the
+        # in-memory store deletes it outright, and the two must agree.
+        q = "SELECT * FROM positions WHERE id=$1 AND status='open'"
         args: list = [uuid.UUID(position_id)]
         if user_id is not None:
             args.append(uuid.UUID(user_id))
             q += " AND user_id = $2"
-        async with self.pool.acquire() as c:
+        async with self._scoped(user_id) as c:
             r = await c.fetchrow(q, *args)
         return self._position(r) if r else None
 
@@ -884,7 +926,7 @@ class PostgresStore:
             values.append(v)
         if not sets:
             return False
-        async with self.pool.acquire() as c:
+        async with self._scoped() as c:      # system-wide: no user is named here
             res = await c.execute(
                 f"UPDATE positions SET {', '.join(sets)} WHERE id = $1",
                 uuid.UUID(position_id), *values,
@@ -903,7 +945,7 @@ class PostgresStore:
         if user_id is not None:
             args.append(uuid.UUID(user_id))
             q += " AND user_id = $2"
-        async with self.pool.acquire() as c:
+        async with self._scoped(user_id) as c:
             res = await c.execute(q, *args)
         return res.endswith("1")
 
@@ -1207,7 +1249,7 @@ class PostgresStore:
     # ---------------------------------------------------------------- notifications
 
     async def save_notification(self, note: Notification, dedup_key: str, state_hash: str) -> None:
-        async with self.pool.acquire() as c:
+        async with self._scoped(note.user_id) as c:
             await c.execute(
                 """INSERT INTO notifications
                      (id, user_id, symbol, trigger_type, severity, title, body, payload,
@@ -1235,7 +1277,7 @@ class PostgresStore:
         args.append(limit)
         q += f" ORDER BY created_at DESC LIMIT ${len(args)}"
 
-        async with self.pool.acquire() as c:
+        async with self._scoped(user_id) as c:
             rows = await c.fetch(q, *args)
         return [
             Notification(
@@ -1255,7 +1297,7 @@ class PostgresStore:
         if user_id is not None:
             args.append(uuid.UUID(user_id))
             q += " AND (user_id IS NULL OR user_id = $2)"
-        async with self.pool.acquire() as c:
+        async with self._scoped(user_id) as c:
             res = await c.execute(q, *args)
         return res.endswith("1")
 
@@ -1385,7 +1427,9 @@ class PostgresStore:
         if column is None:
             return 0, 0
 
-        async with self.pool.acquire() as c:
+        # Retention is a system job across every user; under forced RLS a bare
+        # connection would count and delete nothing and report success.
+        async with self._scoped() as c:
             eligible = await c.fetchval(
                 f"SELECT count(*) FROM {table} WHERE {column} < $1", cutoff
             )
@@ -1397,19 +1441,18 @@ class PostgresStore:
 
     async def erase_user_data(self, user_id: str) -> dict[str, int]:
         counts = {}
-        async with self.pool.acquire() as c:
-            async with c.transaction():
-                for table in ("positions", "notifications", "channel_identities",
-                              "notification_prefs", "user_memories"):
-                    result = await c.execute(
-                        f"DELETE FROM {table} WHERE user_id = $1", uuid.UUID(user_id)
-                    )
-                    counts[table] = (
-                        int(result.split()[-1]) if result.split()[-1].isdigit() else 0
-                    )
-                await c.execute(
-                    "UPDATE audit_log SET actor = 'erased' WHERE actor = $1", user_id
+        async with self._scoped(user_id) as c:
+            for table in ("positions", "notifications", "channel_identities",
+                          "notification_prefs", "user_memories"):
+                result = await c.execute(
+                    f"DELETE FROM {table} WHERE user_id = $1", uuid.UUID(user_id)
                 )
+                counts[table] = (
+                    int(result.split()[-1]) if result.split()[-1].isdigit() else 0
+                )
+            await c.execute(
+                "UPDATE audit_log SET actor = 'erased' WHERE actor = $1", user_id
+            )
         return counts
 
     async def applied_migrations(self) -> dict[str, str]:

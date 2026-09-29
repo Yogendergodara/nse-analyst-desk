@@ -501,7 +501,9 @@ async def trigger_cycle(
     await STATE["portfolio"].track_picks(result.picks)           # FR-508 paper book
 
     await _dispatch(notifier.evaluate_picks(result.picks))
-    await _dispatch(notifier.evaluate_regime(result.regime.value))
+    # A regime nobody measured (data outage) must not read as a regime flip.
+    if result.regime is not None:
+        await _dispatch(notifier.evaluate_regime(result.regime.value))
     await _ws_broadcast("picks.updated", {"run_id": result.run_id, "count": len(result.picks)})
     return STATE["last_cycle"]
 

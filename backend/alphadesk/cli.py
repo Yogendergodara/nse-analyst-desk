@@ -56,7 +56,7 @@ def cycle(horizon: str = "swing", paper: bool = True) -> None:
     with console.status("running four-stage funnel..."):
         result = asyncio.run(run_cycle(adapter, horizon=horizon))
 
-    t = Table(title=f"Top {len(result.picks)} - regime {result.regime.value}", show_lines=False)
+    t = Table(title=f"Top {len(result.picks)} - regime {result.regime.value if result.regime else 'unmeasured'}", show_lines=False)
     for col, style in [
         ("#", "dim"), ("Symbol", "bold cyan"), ("Sector", ""), ("Action", "bold"),
         ("Conv", "magenta"), ("P(win)", ""), ("Entry", ""), ("Stop", "red"),

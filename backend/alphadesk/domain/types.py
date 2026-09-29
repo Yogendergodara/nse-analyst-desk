@@ -271,7 +271,9 @@ class CycleResult(BaseModel):
     run_id: str
     started_at: datetime
     finished_at: datetime
-    regime: Regime
+    # None when market data was unavailable: a regime nobody measured is not
+    # reported as NEUTRAL (GAPS R-5).
+    regime: Regime | None
     universe_size: int
     screened: int
     ranked: int
