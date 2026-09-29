@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Picks from './pages/Picks'
 import Portfolio from './pages/Portfolio'
+import RiskCenter from './pages/RiskCenter'
 import StockDetail from './pages/StockDetail'
 import Notifications from './pages/Notifications'
 import Accuracy from './pages/Accuracy'
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/picks', label: 'Top 10' },
   { to: '/search', label: 'Find' },
   { to: '/portfolio', label: 'Portfolio' },
+  { to: '/risk', label: 'Risk' },
   { to: '/notifications', label: 'Alerts' },
   { to: '/accuracy', label: 'Accuracy' },
   { to: '/research', label: 'Research' },
@@ -173,6 +175,7 @@ export default function App() {
             <Route path="/picks" element={<Picks />} />
             <Route path="/search" element={<Search />} />
             <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/risk" element={<RiskCenter />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/accuracy" element={<Accuracy />} />
             <Route path="/research" element={<Research />} />

@@ -46,7 +46,7 @@ exercises the path through that caller, not just the module.
 |---|---|---|---|---|---|---|
 | C1 | 8.3 drift → automatic retrain | HIGH | TODO | | | `detect_drift`, PSI, `audit_dataset`, `class_weights` all unwired |
 | C2 | 8.4 cold-start ladder | MED | TODO | | | `Stage`/`MLOpsLoop` exist, loaded by `MLRanker.load`; promotion path to verify |
-| C3 | F-2 Risk Center page | HIGH | TODO | | | |
+| C3 | F-2 Risk Center page | HIGH | DONE (typecheck + build only) | `App.tsx` route `/risk` + nav link → `pages/RiskCenter.tsx` (reads `api.portfolio()` + `api.status()`; embeds `KillSwitchPanel`) | none - the frontend has no test runner; `npm run typecheck` and `npm run build` pass | Shows VaR/CVaR/beta/drawdown (None → 'insufficient history', never 0), sector concentration, correlated pairs, warnings, publication/model/ingest safeguards, the kill switch; explicit loading/error/empty states. **Not done:** never opened in a browser or exercised against a live API; no component test. Status is deliberately NOT DONE-VERIFIED. |
 | C4 | F-3 notification-preferences UI | HIGH | TODO | | | |
 | C5 | F-5 error/loading/empty/offline/stale states | MED | TODO | | | |
 | C6 | F-6 auth-expiry UX | MED | TODO | | | |
