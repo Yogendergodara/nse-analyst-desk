@@ -107,7 +107,7 @@ Order is the reviewer's. Same method: trace, failing behavioural test, fix, prov
 | ID | Item | Status | Caller/wiring proof | Test | Notes |
 |---|---|---|---|---|---|
 | G1 | Filtered results have an owner; `research.ready` addressed | DONE-VERIFIED | `filtered_routes.filtered_top` sets `run.owner`; `filtered_top_result` checks it (404 for others); `_finish` broadcasts with `user_id=run.owner` | `test_filtered_picks_api.py` (3 new) | Ownership is by user id; admins get no special read. The event payload is only `{request_id, kind}`. Per-user storage of runs (not one shared list of 50) is G8. |
-| G2 | ENDPOINT_LIMITS for filtered + themed; wire `timeout_for()` | TODO | | | |
+| G2 | ENDPOINT_LIMITS for filtered + themed; wire `timeout_for()` | DONE-VERIFIED | `contracts.ENDPOINT_LIMITS` (filtered 20/h, themed 30/h) read by `RateLimitMiddleware`; `TimeoutMiddleware` (installed in `api/app.py`) calls `timeout_for()` | `test_endpoint_limits_and_timeouts.py` (12): own limits, enforced live (429 on the 3rd call), filtered timeout derived from the research budget (`budget + 90 s`) and follows it, cycle endpoints 120 s (real cycle ~24 s without the model), 504 in the error envelope, handler **actually cancelled**, status endpoint exempt | Found while testing: a `BaseHTTPMiddleware` timeout returned 504 but left the handler running (2.0 s vs 0.15 s) - rewritten as pure ASGI so the handler is cancelled. Limits and timeouts are policy bounds, not fitted. Old 30 s `analysis/run` timeout raised to 120 s: enforced, it would have killed real runs. **Not done:** the frontend does not yet show a friendly message for 504; a timed-out filtered request loses its in-flight run (the partial-answer mechanism is meant to prevent reaching it). |
 | G3 | Name matching: whole words, never generic words ('invest' matched CHOLAFIN) | TODO | | | |
 | G4 | Accept size-only / concept-only LLM readings | TODO | | | |
 | G5 | Concept catalogue (dividend, tilts, beginner-safe, startup/new-age) | TODO | | | 'Startup/new age' needs a real listing-date source or is BLOCKED |
@@ -118,6 +118,42 @@ Order is the reviewer's. Same method: trace, failing behavioural test, fix, prov
 | G10 | Frontend: Picks page on /api/picks/filtered, verified in the running app | TODO | | | |
 | G11 | S-2 and S-7 (shared history cache, batched Yahoo downloads) with before/after | TODO | | | |
 | G12 | Golden-query test (~30 queries) + real-stack run of 7 named queries | TODO | | | |
+
+---
+
+## H. Query routing: every query type, its own algorithm stack (added 2026-09-29)
+
+Design and full detail: [`QUERY_ROUTING.md`](QUERY_ROUTING.md). **Read it first.**
+The LLM reads the query into catalogue concepts. A deterministic router picks
+the algorithms. Each concept (size band, sector, preset, tilt, horizon) has its
+own basic and advanced algorithm stack. The LLM researches with tools and
+decides in or out, with citations. **H2 replaces G3, H3 replaces G4, and the
+H-series replaces G5.** G6 = H9.
+
+| ID | Item | Priority | Status | Caller/wiring proof | Test | Notes |
+|---|---|---|---|---|---|---|
+| H1 | Verify how `ranker.rank` orders candidates (QUERY_ROUTING §7.5); record the finding | HIGHEST | TODO | | | Decides whether profiles can change the order at all |
+| H2 | Ranking words stripped; company-name match whole-word and full-name only (CHOLAFIN bug) | HIGH | TODO | | "startups to invest" never returns a name-substring match | replaces G3 |
+| H3 | Accept size-only / preset-only / tilt-only LLM readings (`query_reader.py:217`) | HIGH | TODO | | | replaces G4 |
+| H4 | `QueryPlan` + `Concept` + catalogue; port existing concepts | HIGH | TODO | | golden set v1 | |
+| H5 | Scoring mechanics (§5b): coverage, winsorise, z/rank, sector-neutral, sleeve/profile score, deterministic ties | HIGH | TODO | | one test per rule | |
+| H5a | Default + 5 tilts + horizon multipliers | HIGH | TODO | | per-profile null test | |
+| H5b | Size profiles large / mid / small + their gates (§5.7.1) | HIGH | TODO | | mid tier ordered by the mid profile; small-cap junk gate | needs H9 for classification |
+| H5c | Sector sleeve definitions (§5.7.2): banks, IT, pharma, cyclicals, specialty chemicals, utilities | HIGH | TODO | | bank never scored on D/E; cyclical not "cheap" on peak P/E | verify each metric's data first; unavailable → research-only |
+| H6 | Deterministic router `services/query_router.py` (§7) with trace and hashes | HIGH | TODO | | determinism + conflict rules | |
+| H7 | Wire the router into `/api/picks/filtered`; candidate mode orders by profile score | HIGH | TODO | | profile-ordering test; `LOAD_BEARING` | |
+| H8 | `preset.beginner` | MEDIUM | TODO | | safety floor | all inputs exist |
+| H9 | Size bands from AMFI cut-offs (= G6) | HIGH | TODO | | mid tier returns mid caps | personal-use decision |
+| H10 | Dividend data source check → `algo/dividend.py` + `preset.dividend` | MEDIUM | TODO | | `None ≠ 0` | BLOCKED if no source |
+| H11 | Listing-date source check | MEDIUM | TODO | | | BLOCKED if no source; never guessed from history length |
+| H12 | Short-history indicator set + startup history override | MEDIUM | TODO | | 90-session listing eligible only under startup | |
+| H13 | `algo/new_listing.py` + `preset.startup` | MEDIUM | TODO | | startup golden queries | needs H11, H12 |
+| H14 | `filter.ownership` (PSU/MNC) via tags; `filter.price` | MEDIUM | TODO | | PSU golden query | needs G9 |
+| H15 | Concept-specific research questions; tool-call cap; cited "doesn't match the request" reject | MEDIUM | TODO | | | with G7 |
+| H16 | Response contract (read_as, profile, trace) + UI "Read as / Ranked for / How this was ranked" | MEDIUM | TODO | | checked in the running app | with G10 |
+| H17 | Advanced: contrarian, breakout, turnaround | LOW | TODO | | null tests (Hurst bands) | |
+| H18 | Golden set to ~30 + real-model run of every golden query, recorded good or bad | HIGH | TODO | | | extends G12 |
+| H19 | Stage 6: IC per profile × horizon, BH-corrected, in the research-effect report | MEDIUM | TODO | | honest "cannot tell yet" | |
 
 ---
 

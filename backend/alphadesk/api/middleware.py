@@ -9,6 +9,7 @@ This module is the thing that actually runs on every request.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
@@ -17,7 +18,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from alphadesk.api.contracts import (
-    IdempotencyConflict, IdempotencyStore, VersionError, limit_for,
+    IdempotencyConflict, IdempotencyStore, VersionError, limit_for, timeout_for,
     negotiate_version, rate_limit_headers, retry_after_seconds, version_headers,
 )
 
@@ -117,6 +118,55 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         for key, value in rate_limit_headers(limit, limit.requests, reset_at).items():
             response.headers.setdefault(key, value)
         return response
+
+
+class TimeoutMiddleware:
+    """Cuts a request off at its endpoint's timeout: cancels the handler, answers 504.
+
+    `timeout_for()` and the table behind it existed and nothing called them, so no endpoint had a
+    timeout at all: a hung vendor call held a worker for as long as the vendor liked.
+
+    Pure ASGI rather than `BaseHTTPMiddleware`, deliberately: that base class runs the rest of the
+    stack in a separate task, so a `wait_for` around it returns 504 to the client while the handler
+    keeps running and keeps burning the worker - a timeout that only hides the slowness. Awaiting
+    the app directly means the timeout really cancels it.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or scope.get("path") in EXEMPT_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        limit = timeout_for(scope["method"], scope["path"])
+        started = False
+
+        async def guarded_send(message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await asyncio.wait_for(self.app(scope, receive, guarded_send), timeout=limit)
+        except asyncio.TimeoutError:
+            log.warning("timeout: %s %s exceeded %.2fs", scope["method"], scope["path"], limit)
+            if started:
+                return          # a response is already on the wire; it cannot be replaced
+            response = JSONResponse(
+                status_code=504,
+                content={
+                    "error": {
+                        "code": "timeout",
+                        "message": f"the request took longer than its {limit:g}s limit",
+                        "detail": {"timeout_seconds": limit},
+                        "correlation_id": (scope.get("state") or {}).get("correlation_id"),
+                    }
+                },
+            )
+            await response(scope, receive, send)
 
 
 class IdempotencyMiddleware(BaseHTTPMiddleware):

@@ -289,6 +289,10 @@ class RateLimit:
 # for reads or far too loose for a full analysis cycle.
 ENDPOINT_LIMITS: dict[str, RateLimit] = {
     "POST /api/analysis/run": RateLimit(30, 3600),       # a full LLM cycle
+    # A cycle over a sector; the filtered one also spends a model call per researched name.
+    # Policy bounds (no user data to tune them on yet), not fitted numbers.
+    "POST /api/analysis/themed": RateLimit(30, 3600),
+    "POST /api/picks/filtered": RateLimit(20, 3600),
     "POST /api/stocks/*/research": RateLimit(20, 3600),  # slow lane, expensive
     "POST /api/backtest": RateLimit(10, 3600),
     "POST /api/accuracy/score": RateLimit(12, 3600),
@@ -383,7 +387,10 @@ def version_headers(version: str, deprecation: str | None = None) -> dict[str, s
 # ===========================================================================
 
 ENDPOINT_TIMEOUTS: dict[str, float] = {
-    "POST /api/analysis/run": 30.0,
+    # Measured 2026-09-29 on real data: a full cycle is ~24 s without the model, more with
+    # it. The old 30 s figure was never enforced; enforced, it would have killed real runs.
+    "POST /api/analysis/run": 120.0,
+    "POST /api/analysis/themed": 120.0,
     "POST /api/stocks/*/research": 150.0,       # slow lane by design
     "POST /api/backtest": 120.0,
     "POST /api/accuracy/score": 60.0,
@@ -391,8 +398,26 @@ ENDPOINT_TIMEOUTS: dict[str, float] = {
 }
 
 
+# The filtered route may legitimately run for the research budget, then finish the batch in
+# flight, after ranking a sector and reading the query. Its timeout is derived from the budget so
+# the two cannot drift apart: a fixed number below the budget would cut off the very mechanism
+# built to answer within it.
+FILTERED_HEADROOM_S = 90.0
+
+
+def _filtered_timeout() -> float:
+    from alphadesk.config import settings
+
+    return float(settings.research_time_budget_s) + FILTERED_HEADROOM_S
+
+
+DYNAMIC_TIMEOUTS = {"POST /api/picks/filtered": _filtered_timeout}
+
+
 def timeout_for(method: str, path: str) -> float:
     exact = f"{method.upper()} {path}"
+    if exact in DYNAMIC_TIMEOUTS:
+        return DYNAMIC_TIMEOUTS[exact]()
     if exact in ENDPOINT_TIMEOUTS:
         return ENDPOINT_TIMEOUTS[exact]
     for pattern, seconds in ENDPOINT_TIMEOUTS.items():

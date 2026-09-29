@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from alphadesk.api import auth_routes, decision_routes, filtered_routes, notify_routes
 from alphadesk.api.contracts import IdempotencyStore
 from alphadesk.api.middleware import (
-    IdempotencyMiddleware, RateLimitMiddleware, VersionMiddleware,
+    IdempotencyMiddleware, RateLimitMiddleware, TimeoutMiddleware, VersionMiddleware,
 )
 from alphadesk.api.ws_endpoint import Hub
 from alphadesk.data import corporate_actions as ca_mod
@@ -244,6 +244,7 @@ app.include_router(filtered_routes.router)
 # nothing - a rate limit that is declared and unenforced reads as a control in
 # review and does nothing in production.
 app.add_middleware(VersionMiddleware)
+app.add_middleware(TimeoutMiddleware)
 app.add_middleware(IdempotencyMiddleware, store=IdempotencyStore())
 app.add_middleware(RateLimitMiddleware, bus_getter=lambda: STATE.get("bus"))
 
