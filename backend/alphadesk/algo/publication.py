@@ -145,11 +145,20 @@ def assess_readiness(
                 IST, ensure_aware, last_completed_session, trading_days_between,
             )
 
+            from alphadesk.domain.constants import calendar_covers
+
             bar_day = ensure_aware(last_bar_ts).astimezone(IST).date()
             expected = last_completed_session(now)
+            if not calendar_covers(expected):
+                # Without the year's holiday list a missing bar cannot be told from a
+                # holiday. Refuse, and say why, rather than guess a session count.
+                problems.append(
+                    f"trading calendar has no holiday data for {expected.year}: "
+                    "data staleness cannot be judged"
+                )
             behind = trading_days_between(bar_day, expected)
             age = round((now - ensure_aware(last_bar_ts)).total_seconds() / 60, 1)
-            if behind > DAILY_BAR_MAX_LAG_SESSIONS:
+            if calendar_covers(expected) and behind > DAILY_BAR_MAX_LAG_SESSIONS:
                 problems.append(
                     f"latest daily bar is {bar_day} but the last completed session was "
                     f"{expected} ({behind} sessions behind, limit {DAILY_BAR_MAX_LAG_SESSIONS})"

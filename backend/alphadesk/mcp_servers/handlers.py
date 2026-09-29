@@ -93,10 +93,11 @@ def get_market_status() -> dict:
 
 
 def get_trading_calendar(**kwargs) -> dict:
-    from alphadesk.domain.constants import NSE_HOLIDAYS_2026, is_trading_day
+    from alphadesk.domain.constants import NSE_HOLIDAYS_2026, calendar_status, is_trading_day
 
     return _envelope(
         {"holidays": sorted(str(d) for d in NSE_HOLIDAYS_2026),
+         "calendar": calendar_status(),
          "today_is_trading_day": is_trading_day(datetime.now(timezone.utc).date())},
         "market-data.get_trading_calendar",
     )

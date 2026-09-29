@@ -18,7 +18,10 @@ MARKET_OPEN = time(9, 15)
 MARKET_CLOSE = time(15, 30)
 CLOSING_SESSION_END = time(16, 0)
 
-# A starter holiday list; the real system loads the published NSE calendar yearly.
+# NSE publishes each year's holiday list late in the previous year, so only years
+# listed here are KNOWN. For any other year the calendar does not guess: `market_status`
+# says "unknown", `calendar_status` says so, and the publication gate refuses. To extend:
+# add the year from NSE's published circular - never estimate it.
 NSE_HOLIDAYS_2026: set[date] = {
     date(2026, 1, 26),
     date(2026, 3, 4),
@@ -31,6 +34,39 @@ NSE_HOLIDAYS_2026: set[date] = {
     date(2026, 11, 9),
     date(2026, 12, 25),
 }
+
+
+NSE_HOLIDAYS_BY_YEAR: dict[int, set[date]] = {2026: NSE_HOLIDAYS_2026}
+CALENDAR_WARN_DAYS = 60
+
+
+def calendar_covers(d: date) -> bool:
+    """True when we hold the exchange's holiday list for `d`'s year."""
+    return d.year in NSE_HOLIDAYS_BY_YEAR
+
+
+def calendar_status(now: datetime | None = None) -> dict:
+    """What the trading calendar knows, for the status endpoint and the cycle."""
+    today = (now or datetime.now(IST)).astimezone(IST).date()
+    years = sorted(NSE_HOLIDAYS_BY_YEAR)
+    covered = calendar_covers(today)
+    days_left = None
+    warning = None
+    if not covered:
+        warning = (
+            f"no holiday data for {today.year}: sessions are guessed as weekdays, so the "
+            "market state and data-staleness checks cannot be trusted. Add the year from "
+            "NSE's published holiday circular to NSE_HOLIDAYS_BY_YEAR."
+        )
+    elif years and today.year == max(years):
+        days_left = (date(today.year + 1, 1, 1) - today).days
+        if days_left <= CALENDAR_WARN_DAYS:
+            warning = (
+                f"holiday data ends with {today.year}: {days_left} days until "
+                f"{today.year + 1} is uncovered. NSE publishes the next list late in the year."
+            )
+    return {"covered_years": years, "today_covered": covered,
+            "days_until_uncovered": days_left, "warning": warning}
 
 
 def ensure_aware(dt: datetime | None, default_tz=IST) -> datetime | None:
@@ -46,7 +82,9 @@ def ensure_aware(dt: datetime | None, default_tz=IST) -> datetime | None:
 
 
 def is_trading_day(d: date) -> bool:
-    return d.weekday() < 5 and d not in NSE_HOLIDAYS_2026
+    """Weekday and not a listed holiday. Outside the covered years there is no list, so
+    this is only "is a weekday" - callers that matter check `calendar_covers` too."""
+    return d.weekday() < 5 and d not in NSE_HOLIDAYS_BY_YEAR.get(d.year, set())
 
 
 def last_completed_session(now: datetime | None = None) -> date:
@@ -77,6 +115,8 @@ def trading_days_between(earlier: date, later: date) -> int:
 
 def market_status(now: datetime | None = None) -> str:
     now = (now or datetime.now(IST)).astimezone(IST)
+    if not calendar_covers(now.date()):
+        return "unknown"            # never claim "open" on a date whose holidays we do not hold
     if not is_trading_day(now.date()):
         return "holiday"
     t = now.time()

@@ -29,6 +29,7 @@ from alphadesk.algo import publication, ranker, regime_hmm as hmm_mod
 from alphadesk.algo import signals as sig_mod
 from alphadesk.algo import risk as riskmod
 from alphadesk.data import corporate_actions as ca_mod
+from alphadesk.domain.constants import calendar_status
 from alphadesk.data import lifecycle
 from alphadesk.compute import indicators as ind_mod
 from alphadesk.compute import patterns as pat_mod
@@ -167,6 +168,19 @@ async def run_cycle(
     run_id = str(uuid.uuid4())
     started = datetime.now(timezone.utc)
     sw = Stopwatch()
+
+    # Fail loudly, not quietly: without this year's holiday list, "is the market open" and
+    # "is this bar stale" are guesses, and every gate downstream would rest on them.
+    calendar = calendar_status(started)
+    if not calendar["today_covered"]:
+        log.error(calendar["warning"])
+        return CycleResult(
+            run_id=run_id, started_at=started, finished_at=datetime.now(timezone.utc),
+            regime=None, universe_size=0, screened=0, ranked=0, picks=[],
+            degraded=True,
+            degraded_reason="trading calendar has no holiday data for this year: " + calendar["warning"],
+            stage_timings_ms=sw.timings, agent_stats={"calendar": calendar},
+        )
 
     universe = adapter.universe()
     if symbols:
@@ -731,6 +745,7 @@ async def run_cycle(
             "validator_rejection_rate": round(fanout.rejection_rate, 4),
             "fanout_ms": round(fanout.elapsed_ms, 1),
             "llm_enabled": settings.llm_enabled,
+            "calendar": calendar,
             "data_unavailable": _unavailable_summary(data_unavailable, len(tradable_symbols)),
             "dossiers": {"used": dossier_used, "skipped": dossier_skipped},
             "rejected_by_screen": len(rejections),

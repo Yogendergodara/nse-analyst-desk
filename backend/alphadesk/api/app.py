@@ -44,7 +44,7 @@ from alphadesk.compute import patterns as pat_mod
 from alphadesk.config import settings
 from alphadesk.data.cache import get_bus, reset_bus
 from alphadesk.data.store import get_store, reset_store
-from alphadesk.domain.constants import market_status
+from alphadesk.domain.constants import calendar_status, market_status
 from alphadesk.notify.dispatcher import (
     ChannelPref, Dispatcher, EmailChannel, InAppChannel, WebhookChannel, WebPushChannel,
 )
@@ -473,6 +473,7 @@ async def system_status() -> dict:
     store = STATE["store"]
     return {
         "market_status": market_status(),
+        "calendar": calendar_status(),
         "llm_enabled": settings.llm_enabled,
         "mode": "full" if settings.llm_enabled else "algo-only",
         "adapter": adapter.name,

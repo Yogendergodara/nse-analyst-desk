@@ -316,6 +316,8 @@ def price_is_executable(now: datetime) -> tuple[bool, str]:
         return False, "pre-open: indicative equilibrium price, not executable"
     if phase == "holiday":
         return False, "exchange holiday"
+    if phase == "unknown":
+        return False, "trading calendar has no holiday data for this year: session state unknown"
     return False, "market closed: last traded price, not live"
 
 

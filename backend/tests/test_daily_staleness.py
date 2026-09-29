@@ -68,13 +68,7 @@ def test_counting_sessions_between_dates():
     assert trading_days_between(date(2026, 9, 29), date(2026, 9, 29)) == 0
 
 
-def test_a_year_with_no_holiday_list_does_not_invent_staleness():
-    """The calendar only lists 2026 holidays. A holiday we don't know about must not
-    turn a fresh bar into a veto: worst case a missing holiday adds one session."""
-    # Tue 2027-01-26 (Republic Day) is not in our list, so it is counted as a session that
-    # produced no bar. On Wed 27th the "last completed session" is therefore the 26th.
-    now = _at(2027, 1, 27, 12, 0)
-    assert _ready(date(2027, 1, 25), now).publishable, "one unknown holiday must be tolerated"
+# (A year outside the holiday calendar is refused loudly: see test_trading_calendar.py.)
 
 
 def test_the_intraday_rule_is_unchanged_for_live_ticks():
