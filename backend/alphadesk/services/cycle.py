@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import statistics
 import time
 import uuid
 from datetime import datetime, timezone
@@ -26,11 +27,13 @@ from alphadesk.agents.orchestrator import fan_out
 from alphadesk.algo import advanced, evidence, factors, portfolio as pf
 from alphadesk.algo import forensics as forensics_mod
 from alphadesk.algo import leadlag as ll_mod
+from alphadesk.algo import presets as presets_mod
 from alphadesk.algo import profiles as profiles_mod
 from alphadesk.algo import size_profiles as size_profiles_mod
 from alphadesk.algo import publication, ranker, regime_hmm as hmm_mod
 from alphadesk.algo import signals as sig_mod
 from alphadesk.algo import risk as riskmod
+from alphadesk.algo import views as views_mod
 from alphadesk.data import corporate_actions as ca_mod
 from alphadesk.domain.constants import calendar_status
 from alphadesk.data import lifecycle
@@ -445,17 +448,53 @@ async def run_cycle(
     # Under a profile (H7) the list is ordered by the PROFILE score, so every eligible name must be
     # scored before anything is cut to the candidate limit: taking the ranker's top 30 first would
     # hand the profile the ranker's choice of who is even considered.
+    # Illiquidity percentile on a 0-100 scale, from MEASURED names only: the signals helper would
+    # hand an unmeasured name an invented 0.5, which would pass a liquidity rule it never faced.
+    illiq_pct: dict[str, float] = {}
+    if candidate_mode and pipeline is not None and (pipeline.size_band or pipeline.preset):
+        measured = {s: v for s, v in illiquidity.items() if v is not None and math.isfinite(v)}
+        if len(measured) >= 2:
+            illiq_pct = {s: 100.0 * p for s, p in sig_mod.illiquidity_percentile(measured).items()}
+
+    # Preset eligibility (H8). A name that fails a rule, or whose rule cannot be checked, is left
+    # out of the list and reported with the reason - every name listed meets every rule.
+    preset_excluded: dict[str, str] = {}
+    if candidate_mode and pipeline is not None and pipeline.preset == presets_mod.BEGINNER.id:
+        bench_returns = bench.pct_change()
+        vols: dict[str, float | None] = {}
+        for s in screened_symbols:
+            close = histories[s]["close"]
+            # forecast_volatility answers 0.0 for a short series; that is "not measured", not calm.
+            vols[s] = riskmod.forecast_volatility(close.tail(120)) if len(close) >= 60 else None
+        known = sorted(v for v in vols.values() if v is not None)
+        median = statistics.median(known) if known else None
+        for s in screened_symbols:
+            path = views_mod.kalman_beta(histories[s]["close"].pct_change(), bench_returns)
+            report = forensics.get(s)
+            verdict = presets_mod.beginner_check({
+                "forecast_vol": vols[s], "vol_median": median,
+                "illiquidity_percentile": illiq_pct.get(s),
+                "beta": None if path is None else path.latest_beta,
+                "altman_measured": report is not None and report.z_score is not None,
+                "altman_distressed": bool(report is not None and report.z_score is not None
+                                          and report.z_score.distressed),
+            })
+            if verdict.status != "pass":
+                preset_excluded[s] = "not beginner-safe: " + "; ".join(verdict.reasons)
+        unranked += [{"symbol": s, "reason": why} for s, why in preset_excluded.items()]
+    rankable = [s for s in screened_symbols if s not in preset_excluded]
+
     profile_order = (candidate_mode and pipeline is not None
                      and pipeline.order_by == "profile_score" and pipeline.profile is not None)
     ranked = ranker.rank(
-        screened_symbols, indicator_sets, factor_scores, pattern_map, market_regime,
-        limit=len(screened_symbols) if profile_order else rank_limit,
+        rankable, indicator_sets, factor_scores, pattern_map, market_regime,
+        limit=len(rankable) if profile_order else rank_limit,
     )
     profile_result = None
     profile_scores: dict[str, object] = {}
     if profile_order:
         raw = profiles_mod.raw_features(
-            {s: indicator_sets[s] for s in screened_symbols}, fundamentals, financials)
+            {s: indicator_sets[s] for s in rankable}, fundamentals, financials)
         tag_map = tags or {}
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
@@ -475,9 +514,7 @@ async def run_cycle(
     # Altman stays missing so the small-cap junk gate reads it as "cannot be checked", not "clean".
     size_verdicts: dict[str, object] = {}
     if candidate_mode and pipeline is not None and pipeline.size_band:
-        measured = {s: v for s, v in illiquidity.items() if v is not None and math.isfinite(v)}
-        pct = ({s: 100.0 * p for s, p in sig_mod.illiquidity_percentile(measured).items()}
-               if len(measured) >= 2 else {})
+        pct = illiq_pct
         for symbol in screened_symbols:
             report = forensics.get(symbol)
             pledge = (fundamentals.get(symbol) or {}).get("promoter_pledge")

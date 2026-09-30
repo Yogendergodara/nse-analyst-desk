@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 SIZES = ("large", "mid", "small")
 HORIZONS = ("intraday", "swing", "positional", "long")
 # Kinds of concept recognised from the catalogue's trigger phrases. Grown as each kind is built.
-TRIGGER_KINDS: tuple = ("horizon", "tilt")
+TRIGGER_KINDS: tuple = ("horizon", "tilt", "preset")
 MAX_TILTS = 2
 MAX_CLOSEST_SYMBOLS = 30
 
@@ -142,6 +142,14 @@ class QueryReading:
             parts += [*f.sectors, *f.industries]
         if f.size and without != "size":
             parts.append(_SIZE_LABEL[f.size])
+        if f.preset and without != "preset" and f.preset in concepts.CATALOGUE:
+            concept = concepts.CATALOGUE[f.preset]
+            label = concept.read_as
+            if f.size and concept.size_bands and f.size not in concept.size_bands:
+                # The user asked for a size the preset does not cover: the size is theirs, the
+                # preset's other rules stay, and the label must not claim the old size rule.
+                label = label.split(":")[0] + " (size rule overridden by your request)"
+            parts.append(label)
         if without != "name" and self.intent.names:
             parts.append("company: " + ", ".join(self.intent.name_labels or self.intent.names))
         parts += [c.describe() for c in self.intent.constraints if c.describe() != without]
@@ -182,6 +190,11 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
         sectors, industries = [], []
     if "size" in drop:
         new_size = None
+    preset, tilts = f.preset, list(f.tilts)
+    if "preset" in drop:
+        preset = None
+    if "tilts" in drop:
+        tilts = []
     if "name" in drop:
         intent = dataclasses.replace(intent, names=[], name_labels=[])
     kept = [c for c in intent.constraints if c.describe() not in drop]
@@ -194,7 +207,8 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
         new_size = size
         sources["size"] = "user"
     return dataclasses.replace(
-        reading, filters=dataclasses.replace(f, sectors=sectors, industries=industries, size=new_size),
+        reading, filters=dataclasses.replace(f, sectors=sectors, industries=industries, size=new_size,
+                                             preset=preset, tilts=tilts),
         intent=intent, sources=sources)
 
 
@@ -291,7 +305,13 @@ async def read_query(
         tilts_from_words = tilts_from_words[:MAX_TILTS]
     if tilts_from_words:
         filters.tilts, sources["tilts"] = tilts_from_words, "keywords"
-    horizons = [c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")]
+    presets_from_words = list(dict.fromkeys(c.id for c, _ in hits if c.kind == "preset"))
+    if presets_from_words:
+        filters.preset, sources["preset"] = presets_from_words[0], "keywords"
+        ignored += [f"Ignored: {p} (a query names one preset; {presets_from_words[0]} was used)"
+                    for p in presets_from_words[1:]]
+    horizons = list(dict.fromkeys(
+        c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")))
     if horizons:
         filters.horizon, sources["horizon"] = horizons[0], "keywords"
         ignored += [f"Ignored: horizon '{h}' (the query already asked for '{horizons[0]}')"
@@ -369,7 +389,7 @@ async def read_query(
                     ignored.append(
                         f"the model read horizon '{horizon}' but the query says '{horizons[0]}': "
                         "the words in the query were used (model reading overridden)")
-                if preset:
+                if preset and not presets_from_words:
                     filters.preset, sources["preset"] = preset, "llm"
                 if tilts and not tilts_from_words:
                     filters.tilts, sources["tilts"] = tilts, "llm"
@@ -401,7 +421,7 @@ async def resolve_reading(
     # Nothing understood is nothing to select. Returning the whole universe here, labelled as an
     # answer, is the worst outcome available - and leftover words used to hide it by becoming
     # (wrong) name filters.
-    if not (f.sectors or f.industries or f.size or reading.intent.names
+    if not (f.sectors or f.industries or f.size or f.preset or reading.intent.names
             or reading.intent.constraints) and not drop:
         return Eligible(
             [], emptied_by="query",
@@ -421,6 +441,23 @@ async def resolve_reading(
         dropped["sector"] = before - len(rows)
         if not rows:
             return result([], "sector", "no covered company is in that sector or industry")
+
+    # A preset restricted to some size bands (beginner: large and mid) applies that restriction
+    # unless the query names a size itself - an explicit "small cap" is a stated request.
+    preset_concept = concepts.CATALOGUE.get(f.preset) if f.preset else None
+    implied_bands = (preset_concept.size_bands if preset_concept and not f.size else None)
+    if implied_bands and "preset" not in drop:
+        if not size_of.available:
+            why = getattr(size_of, "unavailable_reason", None) or (
+                "the AMFI ranking covers the whole listed market and no cut-offs are available here")
+            return result([], "preset", (
+                f"{preset_concept.id.split('.', 1)[1]} needs a market-cap classification to keep "
+                f"to {'/'.join(implied_bands)} caps, and none is available: {why}"))
+        before = len(rows)
+        rows = [r for r in rows if size_of.band_of(r["symbol"]) in implied_bands]
+        dropped["preset"] = before - len(rows)
+        if not rows:
+            return result([], "preset", f"no covered company is a {'/'.join(implied_bands)} cap")
 
     if f.size and "size" not in drop:
         if not size_of.available:

@@ -57,6 +57,8 @@ class Concept:
     eligibility: tuple[str, ...] = ()
     # A short-term technical signal: dropped under a long horizon (§7.2).
     technical: bool = False
+    # Size bands a preset is restricted to when the query names no size of its own.
+    size_bands: tuple[str, ...] | None = None
     requires: frozenset[str] = frozenset()
     min_history_bars: int | None = None
     read_as: str = ""
@@ -132,6 +134,18 @@ for _tid, _weights in TILT_WEIGHTS.items():
     CATALOGUE[_tid] = Concept(
         _tid, "tilt", triggers=_TILT_TRIGGERS[_tid], tilt=dict(_weights),
         read_as="tilted to " + _tid.split(".")[1])
+
+
+CATALOGUE["preset.beginner"] = Concept(
+    "preset.beginner", "preset",
+    triggers=("beginner", "beginners", "safe", "starter", "first time", "low risk", "new investor"),
+    profile="preset.beginner", size_bands=("large", "mid"),
+    eligibility=("beginner.volatility", "beginner.liquidity", "beginner.distress", "beginner.beta"),
+    research_questions=(
+        "Is there anything a first-time investor would regret not knowing: governance concerns, "
+        "promoter pledges, pending litigation, or a business that swings hard with the cycle?",),
+    requires=frozenset({"market_cap", "size_cutoffs"}),
+    read_as="Beginner-safe: large/mid cap, below-median volatility, liquid, clean books")
 
 
 def register(concept: Concept) -> None:
@@ -259,8 +273,7 @@ def match_triggers(text: str, kinds: tuple[Kind, ...],
         pattern = rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])"
         if re.search(pattern, lowered):
             lowered = re.sub(pattern, " ", lowered)
-            if all(concept.id != c.id for c, _ in hits):
-                hits.append((concept, phrase))
+            hits.append((concept, phrase))       # every phrase that matched, so all are consumed
     return hits
 
 

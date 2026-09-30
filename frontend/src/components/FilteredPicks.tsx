@@ -235,13 +235,29 @@ function FilteredAnswer({
             <Drop label="Remove size" disabled={busy} onClick={() => again({ drop: ['size'] })} />
           </Chip>
         )}
+        {f.preset && (
+          <Chip user={result.read_as.sources.preset === 'user'}>
+            {f.preset.replace('preset.', '')}
+            <Drop label="Remove preset" disabled={busy} onClick={() => again({ drop: ['preset'] })} />
+          </Chip>
+        )}
+        {(f.tilts ?? []).length > 0 && (
+          <Chip>
+            tilted to {(f.tilts ?? []).map((t) => t.replace('tilt.', '')).join(' + ')}
+            <Drop label="Remove tilt" disabled={busy} onClick={() => again({ drop: ['tilts'] })} />
+          </Chip>
+        )}
+        {f.horizon && f.horizon !== 'swing' && (
+          <Chip>{f.horizon === 'long' ? 'long term' : f.horizon}</Chip>
+        )}
         {result.read_as.constraints.map((c) => (
           <Chip key={c}>
             {c}
             <Drop label={`Remove ${c}`} disabled={busy} onClick={() => again({ drop: [c] })} />
           </Chip>
         ))}
-        {!f.sectors.length && !f.industries.length && !f.size && !result.read_as.constraints.length && (
+        {!f.sectors.length && !f.industries.length && !f.size && !f.preset &&
+          !(f.tilts ?? []).length && !result.read_as.constraints.length && (
           <span className="text-warn">nothing understood</span>
         )}
         {ignored.length > 0 && (

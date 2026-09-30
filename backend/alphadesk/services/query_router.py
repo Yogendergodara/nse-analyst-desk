@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from alphadesk.algo import presets as _presets  # noqa: F401  (registers the presets' profiles)
 from alphadesk.algo import profiles as P
 from alphadesk.algo import size_profiles as S
 from alphadesk.domain import concepts as C

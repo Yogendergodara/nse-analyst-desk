@@ -236,7 +236,14 @@ export interface FilteredResult {
     text: string
     query: string
     source: string
-    filters: { sectors: string[]; industries: string[]; size: string | null; horizon: string }
+    filters: {
+      sectors: string[]
+      industries: string[]
+      size: string | null
+      horizon: string
+      preset?: string | null
+      tilts?: string[]
+    }
     ignored: ({ text: string; why: string } | string)[]
     sources: Record<string, string>
     constraints: string[]
