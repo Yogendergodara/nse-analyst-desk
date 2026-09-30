@@ -107,6 +107,9 @@ class QueryReading:
     sources: dict[str, str] = field(default_factory=dict)   # field -> "llm" | "keywords"
     # Typos and plurals the reader fixed before reading ("tire" -> "tier"), shown to the user.
     corrections: list[dict] = field(default_factory=list)
+    # Whether the model read this query: {"model": used|failed|off, "notice": str|None, "detail"}.
+    # Shown as its own notice, because "read by keywords" changes how much to trust the reading.
+    reader: dict = field(default_factory=lambda: dict(READER_OFF))
 
     @classmethod
     def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
@@ -177,7 +180,7 @@ class QueryReading:
     def to_dict(self) -> dict:
         return {"text": self.read_as, "query": self.text, "source": self.source,
                 "filters": self.filters.to_dict(), "ignored": self.ignored,
-                "sources": self.sources, "corrections": self.corrections,
+                "sources": self.sources, "corrections": self.corrections, "reader": self.reader,
                 "constraints": [c.describe() for c in self.intent.constraints]}
 
 
@@ -237,6 +240,9 @@ def _extract_size(text: str) -> tuple[str | None, str]:
                 return band, re.sub(pattern, " ", lowered)
     return None, lowered
 
+
+KEYWORDS_NOTICE = "AI reading unavailable, read by keywords"
+READER_OFF = {"model": "off", "notice": KEYWORDS_NOTICE, "detail": "no model configured"}
 
 _VOCAB: tuple[set[str], set[str], set[str]] | None = None
 
@@ -361,6 +367,7 @@ async def read_query(
 
     factory = _default_llm if llm_factory is _DEFAULT else llm_factory
     llm = factory() if factory is not None else None
+    reader = dict(READER_OFF)
     if llm is not None and getattr(llm, "enabled", False):
         from alphadesk.config import settings
 
@@ -376,8 +383,15 @@ async def read_query(
                 system=QUERY_READER_SYSTEM, user=user, model=settings.chief_model, max_tokens=200,
             )
         except Exception as exc:                 # a broken model must never block a query
-            ignored.append(f"query understanding unavailable ({exc}); used the keyword parser")
+            # The provider's message (URLs, status text) is logged, not shown as if it were a word
+            # of the user's query; the page says only that keywords were used.
+            log.warning("query reader model failed (%s); used the keyword parser", exc)
+            reader = {"model": "failed", "notice": KEYWORDS_NOTICE, "detail": type(exc).__name__}
             data = None
+        else:
+            reader = ({"model": "used", "notice": None, "detail": None} if isinstance(data, dict)
+                      else {"model": "failed", "notice": KEYWORDS_NOTICE,
+                            "detail": "the model's reply was not a reading"})
 
         if isinstance(data, dict):
             for key in data:
@@ -442,7 +456,8 @@ async def read_query(
         sources["size"] = "keywords"
     intent = dataclasses.replace(intent, sectors=[])   # sectors live in `filters` from here on
     return QueryReading(text=text, filters=filters, intent=intent, source=source,
-                        ignored=ignored, sources=sources, corrections=corrections)
+                        ignored=ignored, sources=sources, corrections=corrections,
+                        reader=reader)
 
 
 # --------------------------------------------------------------------------- resolving

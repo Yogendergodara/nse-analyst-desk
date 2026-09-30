@@ -163,8 +163,7 @@ function FilteredAnswer({
     // The backend already prefixes some entries; ranking words ("top") are not information.
     .map((t) => t.replace(/^Ignored:\s*/i, ''))
     .filter((t) => !t.includes('a ranking word'))
-    // A provider error is a fact about the reader, not a URL to show a user.
-    .map((t) => t.replace(/\s*\(Client error[^)]*\)/, '').replace(/\s+For more information check:\s*\S+/, ''))
+    // The reader's own status is shown as a notice, not among the words it ignored.
 
   return (
     <div className="space-y-4">
@@ -188,6 +187,23 @@ function FilteredAnswer({
           </p>
         ))}
       </div>
+
+      {/* A reading by keywords is less forgiving than one by the model: say so before the chips. */}
+      {result.read_as.reader?.notice && (
+        <div
+          className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn"
+          role="note"
+          data-testid="reader-notice"
+        >
+          <strong>{result.read_as.reader.notice}.</strong>{' '}
+          <span className="text-slate-400">
+            {result.read_as.reader.model === 'failed'
+              ? 'The AI reader did not answer, so only the words it knows were understood.'
+              : 'No AI reader is configured, so only the words it knows were understood.'}{' '}
+            Check the “Read as” line below and correct it if it is wrong.
+          </span>
+        </div>
+      )}
 
       {/* ---------------------------------------------------------- read as */}
       <div
@@ -257,7 +273,8 @@ function FilteredAnswer({
           </Chip>
         ))}
         {!f.sectors.length && !f.industries.length && !f.size && !f.preset &&
-          !(f.tilts ?? []).length && !result.read_as.constraints.length && (
+          !(f.tilts ?? []).length && !result.read_as.constraints.length &&
+          (!f.horizon || f.horizon === 'swing') && (
           <span className="text-warn">nothing understood</span>
         )}
         {(result.read_as.corrections ?? []).length > 0 && (
@@ -345,11 +362,21 @@ function FilteredAnswer({
         </Card>
       )}
 
+      {/* The message promises these are "listed separately": they are, with each one's reason. */}
       {result.unrankable.length > 0 && (
-        <p className="text-[11px] text-slate-600">
-          {result.unrankable.length} matching name{result.unrankable.length === 1 ? '' : 's'} could
-          not be ranked and {result.unrankable.length === 1 ? 'is' : 'are'} not shown.
-        </p>
+        <details className="text-[11px] text-slate-500" data-testid="unrankable">
+          <summary className="cursor-pointer text-slate-400">
+            {result.unrankable.length} matching name{result.unrankable.length === 1 ? '' : 's'}{' '}
+            could not be ranked — show why
+          </summary>
+          <ul className="mt-2 space-y-0.5">
+            {result.unrankable.map((u, i) => (
+              <li key={u.symbol ?? i}>
+                {u.symbol ? <SymbolLink symbol={u.symbol} /> : '—'} — {u.reason ?? 'no reason given'}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   )

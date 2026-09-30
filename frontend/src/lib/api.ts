@@ -247,6 +247,8 @@ export interface FilteredResult {
     ignored: ({ text: string; why: string } | string)[]
     sources: Record<string, string>
     corrections?: { from: string; to: string; why: string }[]
+    /** Whether the AI reader read this query; a notice when keywords were used instead. */
+    reader?: { model: 'used' | 'failed' | 'off'; notice: string | null; detail: string | null }
     constraints: string[]
   }
   rows: FilteredRow[]

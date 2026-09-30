@@ -70,8 +70,9 @@ def test_with_the_llm_down_the_keyword_parser_answers():
 
 
 def test_a_failing_llm_is_noted_not_hidden():
+    """Noted in its own field (`reader`), not buried among the ignored words."""
     r = _read("chemical", _LLM(error=RuntimeError("down")))
-    assert any("down" in note or "unavailable" in note for note in r.ignored)
+    assert r.reader["model"] == "failed" and r.reader["notice"]
 
 
 def test_numeric_constraints_always_come_from_the_deterministic_parser():
@@ -269,3 +270,32 @@ def test_a_horizon_stated_in_the_words_beats_the_models_guess_and_says_so():
     r = _read("stocks for the long term", _LLM({"horizon": "positional"}))
     assert r.filters.horizon == "long" and r.sources["horizon"] == "keywords"
     assert any("positional" in note and "overridden" in note for note in r.ignored)
+
+
+# ------------------------------------------- is the AI reading on? (shown on the page)
+
+
+def test_the_reading_says_plainly_when_the_model_failed_and_keywords_were_used():
+    """The headline failure: a 401 from the provider appeared only as a line inside 'Ignored', so a
+    user could not tell the query had been read by keywords. It is now a field of its own."""
+    r = _read("chemical", _LLM(error=RuntimeError("401 Unauthorized")))
+    assert r.reader == {"model": "failed", "notice": "AI reading unavailable, read by keywords",
+                        "detail": "RuntimeError"}
+    assert not any("401" in note for note in r.ignored), "the provider's error is not a user's word"
+    assert r.to_dict()["reader"] == r.reader and r.filters.sectors == ["Chemicals"]
+
+
+def test_a_model_that_is_switched_off_is_reported_as_off():
+    assert _read("chemical").reader["model"] == "off"
+    assert _read("chemical", _LLM(enabled=False)).reader == {
+        "model": "off", "notice": "AI reading unavailable, read by keywords", "detail": "no model configured"}
+
+
+def test_a_model_that_answered_is_reported_as_used_even_when_it_found_nothing():
+    assert _read("chemical", _LLM({"sectors": ["Chemicals"]})).reader == {
+        "model": "used", "notice": None, "detail": None}
+    assert _read("gold", _LLM({})).reader["model"] == "used"
+
+
+def test_a_reply_that_is_not_a_reading_counts_as_a_failure():
+    assert _read("chemical", _LLM("sorry, I cannot help")).reader["model"] == "failed"
