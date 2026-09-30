@@ -205,14 +205,14 @@ def test_the_closest_options_list_each_single_relaxation_that_helps():
 
 def test_a_size_only_llm_reading_is_accepted():
     """The reading was thrown away unless it named a sector, so a size the keyword parser could
-    not see ('mid tire': a typo) was lost."""
-    r = _read("mid tire companies", _LLM({"size": "mid"}))
+    not see ('midsize': not in the query vocabulary) was lost."""
+    r = _read("midsize firms", _LLM({"size": "mid"}))
     assert r.filters.size == "mid" and r.filters.sectors == [] and r.source == "llm"
     assert r.sources["size"] == "llm"
 
 
 def test_a_size_from_the_model_and_a_sector_from_the_words_are_combined():
-    r = _read("chemical mid tire", _LLM({"size": "mid"}))
+    r = _read("chemical midsize", _LLM({"size": "mid"}))
     assert r.filters.sectors == ["Chemicals"] and r.filters.size == "mid"
     assert r.sources == {"sectors": "keywords", "size": "llm"}
 

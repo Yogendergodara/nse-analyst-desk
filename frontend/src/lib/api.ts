@@ -246,6 +246,7 @@ export interface FilteredResult {
     }
     ignored: ({ text: string; why: string } | string)[]
     sources: Record<string, string>
+    corrections?: { from: string; to: string; why: string }[]
     constraints: string[]
   }
   rows: FilteredRow[]

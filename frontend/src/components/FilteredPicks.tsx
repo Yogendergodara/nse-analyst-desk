@@ -260,6 +260,11 @@ function FilteredAnswer({
           !(f.tilts ?? []).length && !result.read_as.constraints.length && (
           <span className="text-warn">nothing understood</span>
         )}
+        {(result.read_as.corrections ?? []).length > 0 && (
+          <span className="text-slate-400" data-testid="corrections">
+            Read {(result.read_as.corrections ?? []).map((c) => `“${c.from}” as “${c.to}”`).join(', ')}
+          </span>
+        )}
         {ignored.length > 0 && (
           <span className="text-slate-500">Ignored: {ignored.join('; ')}</span>
         )}

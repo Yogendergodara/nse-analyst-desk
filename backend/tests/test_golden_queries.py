@@ -77,10 +77,10 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("stocks that will double", set(), {"double"}, None),
 
     # -- wanted, not built ------------------------------------------------------------------
-    ("mid tire companies", {"filter.size:mid"}, set(), "H21"),            # typo of 'tier'
-    ("pharama companies", {"filter.sector:Pharma"}, set(), "H21"),        # typo of 'pharma'
+    ("mid tire companies", {"filter.size:mid"}, set(), None),            # typo of 'tier'
+    ("pharama companies", {"filter.sector:Pharma"}, set(), None),        # typo of 'pharma'
     ("large cap banks for the long term",
-     {"filter.size:large", "filter.sector:Banking", "horizon:long"}, set(), "H21"),
+     {"filter.size:large", "filter.sector:Banking", "horizon:long"}, set(), None),
     ("PSU banks for the long term",
      {"filter.sector:Banking", "filter.ownership:psu", "horizon:long"}, set(), "H14"),
     ("stocks for retirement", {"horizon:long"}, set(), None),

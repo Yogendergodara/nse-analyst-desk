@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from alphadesk.agents.contracts import register_prompt
 from alphadesk.domain import concepts
-from alphadesk.services import themes
+from alphadesk.services import fuzzy, themes
 from alphadesk.services.filtered_top import Closest, Eligible
 
 log = logging.getLogger(__name__)
@@ -103,6 +103,8 @@ class QueryReading:
     source: str = "keywords"                       # "llm" | "keywords"
     ignored: list[str] = field(default_factory=list)
     sources: dict[str, str] = field(default_factory=dict)   # field -> "llm" | "keywords"
+    # Typos and plurals the reader fixed before reading ("tire" -> "tier"), shown to the user.
+    corrections: list[dict] = field(default_factory=list)
 
     @classmethod
     def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
@@ -173,7 +175,7 @@ class QueryReading:
     def to_dict(self) -> dict:
         return {"text": self.read_as, "query": self.text, "source": self.source,
                 "filters": self.filters.to_dict(), "ignored": self.ignored,
-                "sources": self.sources,
+                "sources": self.sources, "corrections": self.corrections,
                 "constraints": [c.describe() for c in self.intent.constraints]}
 
 
@@ -234,6 +236,39 @@ def _extract_size(text: str) -> tuple[str | None, str]:
     return None, lowered
 
 
+_VOCAB: tuple[set[str], set[str], set[str]] | None = None
+
+
+def _vocabulary() -> tuple[set[str], set[str], set[str]]:
+    """(single words, two-word phrases, words to leave alone) the fuzzy reader may correct INTO.
+
+    Built from the catalogue's triggers, the sector words, the constraint words and the size
+    phrases - the query's own vocabulary. Company names are deliberately absent."""
+    global _VOCAB
+    if _VOCAB is not None:
+        return _VOCAB
+    phrases_raw: set[str] = set()
+    phrases_raw |= {t for c in concepts.CATALOGUE.values() if c.status == "exists" for t in c.triggers}
+    phrases_raw |= set(themes.THEME_SECTORS)
+    phrases_raw |= {w for spec in themes.CONSTRAINTS.values() for w in spec["words"]}
+    phrases_raw |= set(themes.SIZE_WORDS)
+    phrases_raw |= {p for group in _SIZE_PHRASES.values() for p in group}
+    words: set[str] = set()          # whole single-word entries: what a plural or a typo may become
+    parts_seen: set[str] = set()     # every word inside any entry: known, but not a correction target
+    phrases: set[str] = set()
+    for raw in phrases_raw:
+        parts = re.findall(r"[a-z]+", raw.lower())
+        parts_seen.update(parts)
+        if len(parts) == 1:
+            words.add(parts[0])
+        elif len(parts) == 2:
+            phrases.add(" ".join(parts))
+    known = (set(parts_seen) | set(themes.RANKING_WORDS) | set(themes.FUNCTION_WORDS)
+             | set(themes.LOW_WORDS) | set(themes.HIGH_WORDS) | set(themes.NEGATIONS))
+    _VOCAB = (words, phrases, known)
+    return _VOCAB
+
+
 def _catalogue_ids(kind: str) -> list[str]:
     """Ids of the usable concepts of a kind the model may name (the prompt's vocabulary)."""
     return sorted(c.id for c in concepts.of_kind(kind, llm_only=True))
@@ -261,7 +296,12 @@ async def read_query(
     # Companies the query names come first, and their words are consumed: 'Tata Chemicals' is a
     # company, not also a chemicals filter. Nothing else is ever matched against a name.
     named = themes.company_matches(text, universe)
-    size_words, stripped = _extract_size(themes.strip_company_phrases(text, named))
+    # Typos and plurals are fixed AFTER companies were matched on the raw text, and only into the
+    # query's own vocabulary, so a typo can never become a company filter.
+    words, phrases, known = _vocabulary()
+    fixed_text, corrections = fuzzy.correct(
+        themes.strip_company_phrases(text, named), words, phrases, known)
+    size_words, stripped = _extract_size(fixed_text)
     # Concepts recognised by their catalogue trigger phrases ("long term", "retirement"). Their
     # words are consumed, so they are not also reported as words the parser could not use.
     # Words the numeric parser already owns ("growth", "cheap", "quality", "momentum") are left to
@@ -400,7 +440,7 @@ async def read_query(
         sources["size"] = "keywords"
     intent = dataclasses.replace(intent, sectors=[])   # sectors live in `filters` from here on
     return QueryReading(text=text, filters=filters, intent=intent, source=source,
-                        ignored=ignored, sources=sources)
+                        ignored=ignored, sources=sources, corrections=corrections)
 
 
 # --------------------------------------------------------------------------- resolving
