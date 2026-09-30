@@ -915,3 +915,87 @@ the signal test. These two cover the backtests:
 | 16 | H35 | N13 FinBERT: approved, conditional (§14.6); measure the lexicon's `None` rate first; must beat the lexicon on IC | MEDIUM | — |
 | 17 | H36 | N8 learning-to-rank per profile: gated on real outcomes | LOW | real outcomes |
 | 18 | H37 | N9 meta-labelling of research verdicts: gated on ≥ 30 matured verdicts per group | LOW | H19 |
+
+
+---
+
+## 15. Implementation status (2026-09-30)
+
+What was built from this document, what was not, and what building it found. The per-task
+evidence and test names are in `TRACKER.md` (§G, §H); this is the summary a reader of the design
+needs. Everything below was verified on the mock; the route was also run once on real Yahoo data
+(all eight query types below), and **no real language model has run any of it** (the configured
+key returns 401), so how a model reads these queries is unmeasured.
+
+### 15.1 Built and wired (each has a production caller and a `LOAD_BEARING` entry)
+
+| Design | Built as |
+|---|---|
+| §4 catalogue, `QueryPlan` | `domain/concepts.py`; `QueryReading.plan`; a model's output is validated against it (an algorithm, weight, threshold or ticker is dropped and reported) |
+| §5b scoring mechanics | `algo/profiles.score_profile`, one test per rule 2-9 and 11, mutation-checked |
+| §5.4 tilts, §5.5 horizons | 5 tilts (two combine), positional / long multipliers, intraday refused |
+| §5.7.1 size profiles + gates | `algo/size_profiles.py`; the small-cap junk gate treats an unmeasurable Beneish / Altman as "insufficient data", never a pass |
+| §5.7.2 sector sleeves, all sectors | `SECTOR_SLEEVES` / `SECTOR_GROUP`; a sector added to the universe without a mapping fails a test |
+| §7 router | `services/query_router.route`; pure, hashed, safety gates in every pipeline |
+| §7.5 order | `order_by = ranker` only when nothing changes the default; otherwise the profile score |
+| `preset.beginner`, `preset.startup` | `algo/presets.py`, `algo/new_listing.py`; eligibility is checked before ranking |
+| N1 fuzzy triggers, N7 Ledoit-Wolf | `services/fuzzy.py`; `risk.ledoit_wolf_covariance` |
+
+### 15.2 Where the build differs from the design, and why
+
+1. **Tilt on the default base replaces the weights; on a size / preset base it is averaged 50/50.**
+   The design says "blend" without saying how. Yours to change.
+2. **Metrics no feed carries are declared and left unmeasured**, not substituted: net debt,
+   interest expense, inventory, cash, dividends in the profile path, volume growth, capacity, and
+   anything that needs a multi-year history (a multiple against its own 5-year median). The
+   coverage rule drops them with a stated reason. Consequences: FMCG's value sleeve cannot be
+   scored today (ranked on 4 of 5 sleeves), cyclicals' value rests on P/B, the startup profile has
+   no cash-runway leg.
+3. **Rule 8 (regime multiplies sleeve weights "exactly as it does today") has nothing to
+   reproduce:** `regime_hmm.regime_weights` has no production caller. `score_profile` accepts
+   multipliers; nothing feeds them.
+4. **N7 was applied differently from the table.** The premise ("noise drives `diversify`") does not
+   hold at the 0.80 threshold (independent noise among 15 assets over 60 days never exceeds ~0.55),
+   and shrinking toward the identity turns a true 0.90 pair into ~0.26. Shrinkage is used when the
+   sample matrix is invalid (fewer days than stocks) or on request, not by default.
+5. **A forensic veto is not a beginner eligibility exclusion**: the always-on gate shows the name
+   AVOID in place, as §11's safety-floor test says.
+6. **The startup history floor is 64 bars, not 60** (the 63-bar relative strength is otherwise
+   filled with a made-up 0.0); `ema200` and the 52-week high are `None` under 200 bars.
+7. **`preset.startup` implies the listing-age filter**; there is no separate `filter.listing_age`.
+
+### 15.3 Not built
+
+`filter.ownership` (PSU / MNC) and `filter.price` (H14); research questions reaching the research
+prompt (H15, the questions are attached to the pipeline but not asked); `tilt.contrarian`,
+`tilt.breakout`, `preset.turnaround` (H17); IC per profile with Benjamini-Hochberg (H19 / Stage 6);
+`preset.dividend` (the source check passed, the feature module and preset were not built);
+alternatives ("did you mean") and the "How this was ranked" panel (H16); the real-model runs of the
+golden set (blocked on a working key); the FinBERT signal.
+
+### 15.4 Data findings (the ones that change how a feature must be written)
+
+* **Dividends:** use the `Ticker.dividends` series only. Yahoo's summary fields are wrong for
+  NSE (`trailingAnnualDividendRate` is 0.0 for ITC, ONGC, POWERGRID, HUL, IOC, NTPC). An empty
+  series for a symbol that also has no prices (a renamed ticker) is *unknown*, not "pays nothing".
+* **Listing date:** Yahoo's first-trade date equals the NSE listing day for 9 of 10 known IPOs and
+  mis-flags none of the 154 universe names; it is the start of Yahoo's data for an old company, so it
+  supports an age test, never a displayed "listed on".
+* **Size bands, market-cap units, illiquidity percentile:** see the H9 / H5b tracker rows.
+
+### 15.5 Real-data run (Yahoo, LLM off, research scripted to approve)
+
+| Query | Result |
+|---|---|
+| top 10 chemical companies | 10 names, default weights, ranker order |
+| top 10 mid tier companies | 10 real mid caps, mid profile, ordered by profile score (one AVOID kept in place) |
+| safe stocks for beginners | 10 listed, 114 excluded with reasons (volatility, liquidity, beta, unverifiable) |
+| top 10 chemical growth companies | same 10 names, reordered by the growth tilt |
+| large cap banks for the long term | "All 8 ranked within Banking · Large cap", large profile, long horizon, "banks" read as "bank" and shown |
+| top 10 startups | "All 2 ranked within ..." (MANKIND, LICI): the universe holds two recent listings |
+| intraday stocks for today | refused; no rows, no fallback |
+| pharama companies | typo read as "pharma" and shown |
+
+On real data ROCE and ROE fall below the 70% coverage rule for the mid and beginner sets, so
+quality rests on gross profitability and debt/equity there; the trace says so. First query after a
+start is ~16 s (the metrics walk); a beginner query took ~41 s.
