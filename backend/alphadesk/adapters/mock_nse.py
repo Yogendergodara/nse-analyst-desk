@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import math
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import AsyncIterator
 
 import numpy as np
@@ -317,6 +317,62 @@ class MockNSEAdapter:
         compiles, passes its unit tests, and never runs against a cycle.
         """
         return list(self._actions.get(symbol.upper(), []))
+
+    def dividends(self, symbol: str) -> list[tuple[date, float]] | None:
+        """A synthetic dividend record: `[(ex-date, amount per share), ...]`, oldest first.
+
+        Deterministic per symbol and dated back from today, like the prices. Four kinds, so every
+        branch of the dividend preset has something to act on:
+
+        * steady payer (about 55%): a final dividend every year for ten years, some with an interim
+        * lapsed payer (about 15%): stopped two to six years ago, or skipped one recent year
+        * never paid (about 25%): `[]` - a confirmed nothing, since the mock has prices for every name
+        * unknown (about 5%): `None` - the feed could not answer, which is NOT "pays nothing"
+
+        Amounts are a declared yield on the base price, capped at 80% of the mock's own earnings per
+        share, so no real company's name is ever shown "paying more than it earns" on invented
+        numbers. Only the two bad-books fixtures (ZZ...) pay 150% of their earnings: they are the
+        names that exercise that flag, and the always-on forensic veto under the dividend preset.
+        """
+        if symbol not in self._params:
+            return None
+        r = np.random.default_rng((stable_hash(symbol) + 97) % (2**32))
+        kind = float(r.random())
+        fixture = symbol.upper() in (self._insolvent, self._cooking_books)
+        if fixture:
+            kind = 0.99
+        if kind < 0.05:
+            return None
+        if kind < 0.30:
+            return []
+        today = datetime.now(IST).date()
+        current = self.financials(symbol)["current"]
+        eps = current["net_income"] / current["shares_outstanding"]
+        annual = self._params[symbol]["base_price"] * float(r.uniform(0.004, 0.05))
+        annual = 1.5 * eps if fixture else min(annual, 0.8 * eps)
+        growth = float(r.uniform(-0.04, 0.14))
+        month, day = int(r.integers(6, 10)), int(r.integers(1, 29))        # final: June-September
+        interim = bool(r.random() < 0.4)
+        payments: list[tuple[date, float]] = []
+        for years_ago in range(10, -1, -1):
+            amount = annual / (1.0 + growth) ** years_ago
+            ex = date(today.year - years_ago, month, day)
+            if interim:
+                payments.append((ex, round(0.6 * amount, 2)))
+                payments.append((date(ex.year, 11, day), round(0.4 * amount, 2)))
+            else:
+                payments.append((ex, round(amount, 2)))
+        payments = [(d, a) for d, a in payments if d <= today and a > 0]
+        if kind < 0.45:                                     # lapsed
+            if r.random() < 0.5:
+                stopped = today - timedelta(days=365 * int(r.integers(2, 7)))
+                payments = [(d, a) for d, a in payments if d < stopped]
+            else:                                           # skipped the year before last
+                fy_now = today.year + 1 if today.month >= 4 else today.year
+                skip = fy_now - 2
+                payments = [(d, a) for d, a in payments
+                            if (d.year + 1 if d.month >= 4 else d.year) != skip]
+        return payments
 
     def index_history(self, days: int = 400) -> pd.DataFrame:
         """Equal-weighted index built from the constituents — consistent by construction."""

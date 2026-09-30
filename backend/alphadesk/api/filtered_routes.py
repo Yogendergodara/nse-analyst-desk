@@ -135,6 +135,12 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
         available.add("listing_date")
     else:
         reasons["listing_date"] = "the data feed does not provide listing dates"
+    # The dividend series (H10). The adapter's method is the capability; a feed without it cannot
+    # say who pays, and "unknown" must never be read as "pays nothing".
+    if hasattr(adapter, "dividends"):
+        available.add("dividends")
+    else:
+        reasons["dividends"] = "the data feed does not provide dividend history"
     if tag_index:
         available.add("company_tags")
     else:

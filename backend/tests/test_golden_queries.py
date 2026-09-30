@@ -44,6 +44,7 @@ def plan_of(reading) -> set[str]:
     out |= set(f.tilts)
     if f.preset:
         out.add(f.preset)
+    out |= set(getattr(f, "secondary_presets", []))
     if f.horizon != "swing":
         out.add(f"horizon:{f.horizon}")
     return out
@@ -87,11 +88,11 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("intraday stocks for today", {"horizon:intraday"}, set(), None),
     ("top 10 startups to invest", {"preset.startup"}, {"top", "invest"}, None),
     ("top 10 new age tech companies", {"preset.startup", "filter.sector:IT"}, set(), None),
-    ("best dividend stocks", {"preset.dividend"}, {"best"}, "H10"),
-    ("dividand paying large caps", {"preset.dividend", "filter.size:large"}, set(), "H10"),
+    ("best dividend stocks", {"preset.dividend"}, {"best"}, None),
+    ("dividand paying large caps", {"preset.dividend", "filter.size:large"}, set(), None),
     ("safe stocks for beginners", {"preset.beginner"}, set(), None),
     ("beginner small cap", {"preset.beginner", "filter.size:small"}, set(), None),
-    ("safe dividend stocks", {"preset.beginner", "preset.dividend"}, set(), "H10"),
+    ("safe dividend stocks", {"preset.beginner", "preset.dividend"}, set(), None),
     ("momentum stocks", {"tilt.momentum"}, set(), None),
     ("cheap quality stocks", {"tilt.value", "tilt.quality"}, set(), None),
     ("defensive power stocks", {"filter.sector:Power", "tilt.defensive"}, set(), None),

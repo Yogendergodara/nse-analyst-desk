@@ -361,10 +361,10 @@ class FilteredTop:
             return steps
         current = self.eligible
 
-        def add(name: str, removed: int, **extra) -> None:
+        def add(name: str, count: int, **extra) -> None:
             nonlocal current
-            steps.append({"step": name, "in": current, "out": current - removed, **extra})
-            current -= removed
+            steps.append({"step": name, "in": current, "out": current - count, **extra})
+            current -= count
 
         by_stage: dict[str, int] = {}
         for u in self.unrankable:
@@ -373,7 +373,13 @@ class FilteredTop:
             note="history, tradability and surveillance")
         preset = getattr(self.pipeline, "preset", None)
         if by_stage.get("preset") or (preset and preset == "preset.beginner"):
-            add(f"eligibility.{preset}", by_stage.get("preset", 0))
+            # Which rule removed how many (a primary and a secondary preset can both remove names).
+            removed: dict[str, int] = {}
+            for u in self.unrankable:
+                if u.get("stage") == "preset" and u.get("rule"):
+                    removed[u["rule"]] = removed.get(u["rule"], 0) + 1
+            add(f"eligibility.{preset}", by_stage.get("preset", 0),
+                **({"removed": removed} if removed else {}))
         if self.rank_trace.get("profile"):
             add("score.profile", by_stage.get("profile", 0), profile=self.rank_trace["profile"],
                 note="not ranked: under 60% of the profile's weight measurable")

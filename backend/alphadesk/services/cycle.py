@@ -26,6 +26,7 @@ from alphadesk.agents.contracts import dossier_to_facts
 from alphadesk.agents.critic import critique
 from alphadesk.agents.orchestrator import fan_out
 from alphadesk.algo import advanced, evidence, factors, portfolio as pf
+from alphadesk.algo import dividend as dividend_mod
 from alphadesk.algo import forensics as forensics_mod
 from alphadesk.algo import leadlag as ll_mod
 from alphadesk.algo import new_listing as new_listing_mod
@@ -512,7 +513,12 @@ async def run_cycle(
     # Preset eligibility (H8). A name that fails a rule, or whose rule cannot be checked, is left
     # out of the list and reported with the reason - every name listed meets every rule.
     preset_excluded: dict[str, str] = {}
-    if candidate_mode and pipeline is not None and pipeline.preset == presets_mod.BEGINNER.id:
+    # A preset's rules apply when it is primary OR secondary (§7.2: "safe dividend stocks" is ranked
+    # by the beginner profile and must still be dividend payers).
+    rules = (tuple(pipeline.eligibility) + tuple(pipeline.secondary_eligibility)
+             if candidate_mode and pipeline is not None else ())
+    if candidate_mode and pipeline is not None and (
+            pipeline.preset == presets_mod.BEGINNER.id or any(r.startswith("beginner.") for r in rules)):
         bench_returns = bench.pct_change()
         vols: dict[str, float | None] = {}
         for s in screened_symbols:
@@ -534,7 +540,47 @@ async def run_cycle(
             })
             if verdict.status != "pass":
                 preset_excluded[s] = "not beginner-safe: " + "; ".join(verdict.reasons)
-        unranked += [{"symbol": s, "reason": why, "stage": "preset"} for s, why in preset_excluded.items()]
+        unranked += [{"symbol": s, "reason": why, "stage": "preset", "rule": "not beginner-safe"}
+                     for s, why in preset_excluded.items()]
+
+    # Dividend eligibility and features (H10), from the adapter's dividend SERIES. Every name here
+    # has prices, so an empty record is a confirmed "pays nothing"; a record the feed could not give
+    # is "dividend history unavailable" - excluded, never ranked as a zero yield.
+    dividend_rows: dict[str, dict[str, float | None]] = {}
+    dividend_flags: dict[str, list[str]] = {}
+    if dividend_mod.ELIGIBILITY_RULE in rules:
+        source = getattr(adapter, "dividends", None)
+
+        def _payments(symbol: str):
+            if source is None:
+                return None
+            try:
+                return source(symbol)
+            except Exception as exc:                  # unknown, not "pays nothing"
+                log.info("dividends unavailable for %s: %s", symbol, exc)
+                return None
+
+        fetched_dividends = await asyncio.gather(
+            *[asyncio.to_thread(_payments, s) for s in screened_symbols])
+        loss_payers: list[str] = []
+        for s, payments in zip(screened_symbols, fetched_dividends):
+            close = histories[s]["close"]
+            as_of = close.index[-1].date()
+            record = dividend_mod.record(payments, has_prices=len(close) > 0)
+            verdict = dividend_mod.dividend_check(record, as_of)
+            if verdict.status != "pass":
+                if s not in preset_excluded:
+                    preset_excluded[s] = verdict.reasons[0]
+                    unranked.append({"symbol": s, "reason": verdict.reasons[0], "stage": "preset",
+                                     "rule": dividend_mod.category(verdict)})
+                continue
+            if s in preset_excluded:
+                continue
+            dividend_rows[s] = dividend_mod.dividend_features(
+                record, as_of, float(close.iloc[-1]), financials.get(s))
+            if dividend_mod.pays_on_a_loss(record, as_of, financials.get(s)):
+                loss_payers.append(s)
+        dividend_flags = dividend_mod.row_flags(dividend_rows, loss_payers)
     rankable = [s for s in screened_symbols if s not in preset_excluded]
 
     profile_order = (candidate_mode and pipeline is not None
@@ -550,10 +596,18 @@ async def run_cycle(
             {s: indicator_sets[s] for s in rankable}, fundamentals, financials)
         tag_map = tags or {}
         own_sleeves = pipeline.profile.sleeve_spec
-        if own_sleeves is not None:
+        if own_sleeves is not None and pipeline.preset == dividend_mod.DIVIDEND.id:
+            for s in raw:
+                raw[s].update(dividend_rows.get(s, {}))
+        elif own_sleeves is not None:
             for s in raw:
                 raw[s].update(new_listing_mod.startup_features(
                     financials.get(s), prior_financials.get(s), histories[s]["close"]))
+        # Where the dividend record was read anyway (a secondary dividend preset), the sector
+        # sleeves that prescribe a dividend yield (utilities' value) get the measured one.
+        for s, facts in dividend_rows.items():
+            if s in raw:
+                raw[s]["dividend_yield"] = facts.get("trailing_yield")
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
             (lambda s: own_sleeves) if own_sleeves is not None else
@@ -811,6 +865,7 @@ async def run_cycle(
                 "profile_score": getattr(profile_scores.get(sym), "score", None),
                 "profile_flag": getattr(profile_scores.get(sym), "flag", None),
             }
+            queue_by_symbol[sym]["flags"] += dividend_flags.get(sym, [])
             if size_verdict is not None:
                 queue_by_symbol[sym]["flags"] += list(size_verdict.flags)
                 if size_verdict.status == "insufficient":

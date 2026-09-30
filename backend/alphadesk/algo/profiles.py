@@ -425,7 +425,8 @@ FEATURES.update({f.id: f for f in (
     Feature("pe_vs_own_median", False, _NO_HISTORY),
     Feature("ebit_margin_vs_own_average", True, _NO_HISTORY),
     Feature("interest_coverage", True, "no interest-expense field in any configured feed"),
-    Feature("dividend_yield", True, "no dividend feed yet (H10)"),
+    Feature("dividend_yield", True, "measured only when the query asks for dividend payers (H10); "
+                                    "other queries do not read the dividend record"),
     Feature("volume_growth", True, _NO_FIELD),
     Feature("inventory_turnover", True, "no inventory field in any configured feed"),
     Feature("capacity_addition", True, _NO_FIELD),

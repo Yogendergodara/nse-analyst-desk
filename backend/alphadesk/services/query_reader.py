@@ -21,7 +21,7 @@ from datetime import date
 from typing import Any, Callable
 
 from alphadesk.agents.contracts import register_prompt
-from alphadesk.algo import new_listing
+from alphadesk.algo import dividend, new_listing
 from alphadesk.domain import concepts
 from alphadesk.services import fuzzy, themes
 from alphadesk.services.filtered_top import Closest, Eligible
@@ -90,11 +90,15 @@ class Filters:
     horizon: str = "swing"
     preset: str | None = None                       # a preset concept id, e.g. "preset.dividend"
     tilts: list[str] = field(default_factory=list)  # tilt concept ids, at most two
+    # A second preset named in the same query ("safe dividend stocks"): its eligibility applies,
+    # its profile does not (§7.2). At most one.
+    secondary_presets: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {"sectors": self.sectors, "industries": self.industries,
                 "size": self.size, "horizon": self.horizon,
-                "preset": self.preset, "tilts": self.tilts}
+                "preset": self.preset, "tilts": self.tilts,
+                "secondary_presets": self.secondary_presets}
 
 
 @dataclass
@@ -130,6 +134,8 @@ class QueryReading:
                                             {"operator": c.operator, "value": c.value}))
         if f.preset:
             uses.append(concepts.ConceptUse(f.preset))
+            # After the primary: the router takes the first preset as primary, the rest secondary.
+            uses += [concepts.ConceptUse(p) for p in f.secondary_presets]
         uses += [concepts.ConceptUse(t) for t in f.tilts]
         if f.horizon != "swing":
             uses.append(concepts.ConceptUse(f"horizon.{f.horizon}"))
@@ -157,6 +163,9 @@ class QueryReading:
                 # preset's other rules stay, and the label must not claim the old size rule.
                 label = label.split(":")[0] + " (size rule overridden by your request)"
             parts.append(label)
+            # A secondary preset adds its rules, not its ranking: "Beginner-safe ... · Dividend payers".
+            parts += [concepts.CATALOGUE[p].read_as.split(":")[0]
+                      for p in f.secondary_presets if p in concepts.CATALOGUE]
         if without != "name" and self.intent.names:
             parts.append("company: " + ", ".join(self.intent.name_labels or self.intent.names))
         parts += [c.describe() for c in self.intent.constraints if c.describe() != without]
@@ -197,9 +206,9 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
         sectors, industries = [], []
     if "size" in drop:
         new_size = None
-    preset, tilts = f.preset, list(f.tilts)
+    preset, tilts, secondary = f.preset, list(f.tilts), list(f.secondary_presets)
     if "preset" in drop:
-        preset = None
+        preset, secondary = None, []
     if "tilts" in drop:
         tilts = []
     if "name" in drop:
@@ -215,7 +224,8 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
         sources["size"] = "user"
     return dataclasses.replace(
         reading, filters=dataclasses.replace(f, sectors=sectors, industries=industries, size=new_size,
-                                             preset=preset, tilts=tilts),
+                                             preset=preset, tilts=tilts,
+                                             secondary_presets=secondary),
         intent=intent, sources=sources)
 
 
@@ -316,6 +326,7 @@ async def read_query(
     # it: with a number they stay a constraint ("revenue growth above 20"); without one they are a
     # tilt (below). Everything else in the catalogue is matched here.
     theme_words = {w for spec in themes.CONSTRAINTS.values() for w in spec["words"]}
+    trigger_text = stripped
     hits = concepts.match_triggers(stripped, TRIGGER_KINDS, skip=theme_words)
     lowered = text.lower()
     tilt_hits: list[tuple[int, str]] = [
@@ -353,11 +364,21 @@ async def read_query(
         tilts_from_words = tilts_from_words[:MAX_TILTS]
     if tilts_from_words:
         filters.tilts, sources["tilts"] = tilts_from_words, "keywords"
-    presets_from_words = list(dict.fromkeys(c.id for c, _ in hits if c.kind == "preset"))
+    # Presets in the order the query names them (§7.2: the first-named is primary, the second adds
+    # only its eligibility). `hits` is ordered by phrase length, not position, so it cannot say.
+    first_at: dict[str, int] = {}
+    for c, phrase in hits:
+        if c.kind == "preset":
+            m = re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", trigger_text)
+            at = m.start() if m else len(trigger_text)
+            first_at[c.id] = min(at, first_at.get(c.id, at))
+    presets_from_words = sorted(first_at, key=lambda pid: (first_at[pid], pid))
     if presets_from_words:
         filters.preset, sources["preset"] = presets_from_words[0], "keywords"
-        ignored += [f"Ignored: {p} (a query names one preset; {presets_from_words[0]} was used)"
-                    for p in presets_from_words[1:]]
+        filters.secondary_presets = presets_from_words[1:2]
+        ignored += [f"Ignored: {p} (a query combines at most two presets; "
+                    f"{' and '.join(presets_from_words[:2])} were used)"
+                    for p in presets_from_words[2:]]
     horizons = list(dict.fromkeys(
         c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")))
     if horizons:
@@ -510,40 +531,73 @@ async def resolve_reading(
 
     # A preset restricted to some size bands (beginner: large and mid) applies that restriction
     # unless the query names a size itself - an explicit "small cap" is a stated request.
-    preset_concept = concepts.CATALOGUE.get(f.preset) if f.preset else None
-    implied_bands = (preset_concept.size_bands if preset_concept and not f.size else None)
+    # A secondary preset's rules apply too (§7.2), so each rule below reads from whichever named
+    # preset carries it - primary first.
+    active_presets = [c for c in (concepts.CATALOGUE.get(p) for p in [f.preset, *f.secondary_presets]
+                                  if p) if c is not None]
+    banded = next((c for c in active_presets if c.size_bands), None)
+    implied_bands = (banded.size_bands if banded and not f.size else None)
     if implied_bands and "preset" not in drop:
         if not size_of.available:
             why = getattr(size_of, "unavailable_reason", None) or (
                 "the AMFI ranking covers the whole listed market and no cut-offs are available here")
             return result([], "preset", (
-                f"{preset_concept.id.split('.', 1)[1]} needs a market-cap classification to keep "
+                f"{banded.id.split('.', 1)[1]} needs a market-cap classification to keep "
                 f"to {'/'.join(implied_bands)} caps, and none is available: {why}"))
         before = len(rows)
         rows = [r for r in rows if size_of.band_of(r["symbol"]) in implied_bands]
         dropped["preset"] = before - len(rows)
-        step(f"{preset_concept.id}.size_bands", before, len(rows), bands=list(implied_bands))
+        step(f"{banded.id}.size_bands", before, len(rows), bands=list(implied_bands))
         if not rows:
             return result([], "preset", f"no covered company is a {'/'.join(implied_bands)} cap")
 
     # A preset limited to recent listings (startup). A company whose listing date is unknown is
     # neither old nor new: it is left out and counted, never passed on a guess.
-    years = preset_concept.max_listing_years if preset_concept else None
+    listed = next((c for c in active_presets if c.max_listing_years), None)
+    years = listed.max_listing_years if listed else None
     if years and "preset" not in drop:
         dated = [(r, (fundamentals.get(r["symbol"]) or {}).get("listing_date")) for r in rows]
         if not any(d is not None for _, d in dated):
             return result([], "preset", (
-                f"{preset_concept.id.split('.', 1)[1]} needs each company's listing date, and the "
+                f"{listed.id.split('.', 1)[1]} needs each company's listing date, and the "
                 "data feed does not provide one"))
         before = len(rows)
         as_of = today or date.today()
         rows = [r for r, d in dated if d is not None and new_listing.listed_within(d, as_of, years)]
-        dropped["preset"] = before - len(rows)
+        dropped["preset"] = dropped.get("preset", 0) + before - len(rows)
         dropped["listing date unknown"] = sum(1 for _, d in dated if d is None)
-        step(f"{preset_concept.id}.listed_within_{years}y", before, len(rows),
+        step(f"{listed.id}.listed_within_{years}y", before, len(rows),
              unknown_listing_date=dropped["listing date unknown"])
         if not rows:
             return result([], "preset", f"no covered company was listed within the last {years} years")
+
+    # A preset that needs a dividend record (dividend, primary or secondary; H10). Unknown history
+    # is counted as "dividend history unavailable" and left out - never read as "pays nothing".
+    if (any(dividend.ELIGIBILITY_RULE in c.eligibility for c in active_presets)
+            and "preset" not in drop):
+        records = [(r, (fundamentals.get(r["symbol"]) or {}).get("dividends")) for r in rows]
+        if not any(rec is not None for _, rec in records):
+            return result([], "preset", (
+                "dividend needs each company's dividend history, and the data feed does not "
+                "provide one"))
+        before = len(rows)
+        as_of = today or date.today()
+        removed: dict[str, int] = {}
+        kept = []
+        for r, rec in records:
+            verdict = dividend.dividend_check(rec, as_of)
+            if verdict.status == "pass":
+                kept.append(r)
+            else:
+                removed[dividend.category(verdict)] = removed.get(dividend.category(verdict), 0) + 1
+        rows = kept
+        dropped["preset"] = dropped.get("preset", 0) + before - len(rows)
+        dropped[dividend.UNAVAILABLE] = removed.get(dividend.UNAVAILABLE, 0)
+        step("eligibility.dividend_history", before, len(rows), removed=removed)
+        if not rows:
+            return result([], "preset", (
+                f"no covered company paid a dividend in each of the last {dividend.ELIGIBLE_YEARS} "
+                "financial years"))
 
     if f.size and "size" not in drop:
         if not size_of.available:

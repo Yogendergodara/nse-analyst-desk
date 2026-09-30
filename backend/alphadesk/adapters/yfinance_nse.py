@@ -353,6 +353,7 @@ class YFinanceNSEAdapter:
         self._intraday_cache = _TTLCache(INTRADAY_TTL_SECONDS)
         self._info_cache = _TTLCache(INFO_TTL_SECONDS)
         self._statement_cache = _TTLCache(INFO_TTL_SECONDS)
+        self._dividend_cache = _TTLCache(INFO_TTL_SECONDS)
         self._quote_cache = _TTLCache(QUOTE_TTL_SECONDS)
         self._last_price: dict[str, float] = {}
 
@@ -622,6 +623,42 @@ class YFinanceNSEAdapter:
             return datetime.fromtimestamp(seconds, tz=timezone.utc).date()
         except (TypeError, ValueError, OverflowError, OSError):
             return None
+
+    def dividends(self, symbol: str) -> list[tuple[date, float]] | None:
+        """Every dividend Yahoo lists: `[(ex-date in IST, amount per share), ...]`, oldest first.
+
+        The SERIES only (`Ticker.dividends`). Yahoo's summary fields (`trailingAnnualDividendRate`
+        and friends) are wrong for NSE names - 0.0 for ITC, ONGC, POWERGRID (TRACKER H10) - and are
+        never read. `None` when Yahoo could not be asked or gave nothing readable. `[]` when it
+        answered with an empty series, which is "pays nothing" only for a symbol that also has
+        prices: a renamed ticker returns no dividends and no prices. That call is the caller's
+        (`algo/dividend.record`), because only the caller knows whether prices exist.
+        """
+        hit, cached = self._dividend_cache.get(symbol)
+        if hit:
+            return None if cached is None else list(cached)
+        try:
+            series = self._client.dividends(self.yahoo_symbol(symbol))
+        except Exception as exc:
+            log.info("yfinance dividends failed for %s: %s", symbol, exc)
+            self._dividend_cache.put(symbol, None)
+            return None
+        out: list[tuple[date, float]] | None = None
+        if series is not None:
+            out = []
+            for stamp, amount in series.items():
+                value = _number(amount)
+                if value is None or value <= 0:
+                    continue
+                ts = pd.Timestamp(stamp)
+                ts = ts.tz_localize(IST) if ts.tzinfo is None else ts.tz_convert(IST)
+                out.append((ts.date(), value))
+            if len(series) and not out:          # entries, none of them readable: unknown
+                out = None
+            elif out:
+                out.sort()
+        self._dividend_cache.put(symbol, out)
+        return None if out is None else list(out)
 
     def _trailing_return(self, symbol: str, bars: int) -> float | None:
         frame = self.history(symbol, bars + 10)

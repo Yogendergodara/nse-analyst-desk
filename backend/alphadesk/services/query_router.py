@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from alphadesk.algo import dividend as _dividend  # noqa: F401  (registers the dividend profile)
 from alphadesk.algo import new_listing as _new_listing  # noqa: F401  (registers the startup profile)
 from alphadesk.algo import presets as _presets  # noqa: F401  (registers the presets' profiles)
 from alphadesk.algo import profiles as P

@@ -57,6 +57,7 @@ from alphadesk.notify.preferences import (
 )
 from alphadesk.observability import metrics, new_correlation_id, record_cycle
 from alphadesk.notify.triggers import engine as notifier
+from alphadesk.algo import dividend as dividend_mod
 from alphadesk.algo import ranker
 from alphadesk.algo import leadlag as ll_mod
 from alphadesk.services import cycle as cycle_mod
@@ -643,8 +644,10 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
         if "market_cap" in entry:
             entry["market_cap"] = market_cap_in_crore(adapter, entry["market_cap"])
 
+        has_prices = False
         try:
             frame = await asyncio.to_thread(adapter.history, symbol, 180)
+            has_prices = len(frame) > 0
             # Adjusted, like everywhere else: an unadjusted split reads as a
             # -79% "performance" and would sink a healthy company to the bottom
             # of any return-ranked query.
@@ -668,6 +671,16 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
                 )
         except Exception:
             pass
+
+        # The dividend record (dividend queries, H10), from the SERIES only. Unknown stays None; an
+        # empty series is "pays nothing" only for a symbol that also has prices (a renamed ticker
+        # returns no dividends AND no prices, and is unknown, not a non-payer).
+        if hasattr(adapter, "dividends"):
+            try:
+                payments = await asyncio.to_thread(adapter.dividends, symbol)
+            except Exception:
+                payments = None
+            entry["dividends"] = dividend_mod.record(payments, has_prices=has_prices)
 
         return symbol, entry
 

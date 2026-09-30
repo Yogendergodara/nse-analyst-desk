@@ -39,6 +39,7 @@ LOAD_BEARING = {
     "algo/profiles.py": "profile scoring - unwired, every query is ordered by the technical score and a profile changes nothing",
     "services/fuzzy.py": "typo and plural tolerance - unwired, 'mid tire' and 'pharama' are ignored words again",
     "algo/new_listing.py": "the startup profile and its features - unwired, a query for recent listings is ranked like any other stock",
+    "algo/dividend.py": "the dividend preset - unwired, a dividend query lists non-payers and names whose record is unknown, ranked like any other stock",
     "algo/presets.py": "preset eligibility - unwired, a beginner query lists volatile, illiquid and unverifiable names as safe",
     "algo/size_profiles.py": "size-band profiles and the small-cap junk gate - unwired, a small cap with unverifiable books is shown as safe",
     "services/query_router.py": "the deterministic router - unwired, no query is routed to a profile, gate or refusal",

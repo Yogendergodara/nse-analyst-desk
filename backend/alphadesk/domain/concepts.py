@@ -162,6 +162,23 @@ CATALOGUE["preset.startup"] = Concept(
     read_as="Recently listed (last 5 years), ranked for growth and cash runway")
 
 
+# H10. Eligibility and features live in `algo/dividend.py`; the rule id below is its
+# `ELIGIBILITY_RULE`. Needs the dividend SERIES from the adapter ("dividends").
+CATALOGUE["preset.dividend"] = Concept(
+    "preset.dividend", "preset",
+    triggers=("dividend", "dividends", "dividend paying", "dividend-paying", "dividend yield",
+              "income", "income stocks", "yield", "high yield", "passive income"),
+    profile="preset.dividend",
+    eligibility=("dividend.paid_each_of_last_3_fy",),
+    requires=frozenset({"dividends"}),
+    research_questions=(
+        "Is the dividend at risk of a cut: falling profit or operating cash flow, rising debt, or a "
+        "payout above what the business earns? Was any payment in the last year a one-off special "
+        "dividend that inflates the trailing yield?",),
+    read_as="Dividend payers: paid in each of the last 3 financial years, ranked for yield, cover "
+            "and consistency")
+
+
 def register(concept: Concept) -> None:
     """Add a concept (used by the tasks that build presets and tilts, and by tests)."""
     CATALOGUE[concept.id] = concept
