@@ -15,6 +15,7 @@ import math
 import statistics
 import time
 import uuid
+import weakref
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -36,7 +37,7 @@ from alphadesk.algo import signals as sig_mod
 from alphadesk.algo import risk as riskmod
 from alphadesk.algo import views as views_mod
 from alphadesk.data import corporate_actions as ca_mod
-from alphadesk.domain.constants import calendar_status
+from alphadesk.domain.constants import IST, calendar_status
 from alphadesk.data import lifecycle
 from alphadesk.compute import indicators as ind_mod
 from alphadesk.compute import patterns as pat_mod
@@ -70,6 +71,56 @@ def set_tradability(service: lifecycle.TradabilityService | None) -> None:
     """Install the venue master. Called at startup, and by tests."""
     global TRADABILITY
     TRADABILITY = service
+
+
+# Market breadth - the share of the WHOLE universe trading above its 200-day average - one per adapter
+# per trading day. A regime is a statement about the market; counting breadth over a query's own
+# names let a list of falling stocks declare the market RISK_OFF for that answer.
+MARKET_BREADTH_TTL_SECONDS = 3600.0
+_MARKET_BREADTH: "weakref.WeakKeyDictionary[object, tuple[str, float, float | None, str]]" = (
+    weakref.WeakKeyDictionary())
+BREADTH_MIN_BARS = 210          # the same history rule the main run applied before
+
+
+def reset_market_breadth() -> None:
+    _MARKET_BREADTH.clear()
+
+
+async def market_breadth(adapter, now: datetime | None = None) -> tuple[float | None, str]:
+    """(percent of measurable universe names above their 200-day EMA, how it was counted).
+
+    `None` when no name has enough history - an unmeasured breadth, never 0%."""
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(IST).date().isoformat()
+    hit = _MARKET_BREADTH.get(adapter)
+    if hit and hit[0] == day and time.monotonic() - hit[1] < MARKET_BREADTH_TTL_SECONDS:
+        return hit[2], hit[3]
+
+    symbols = [u["symbol"] for u in adapter.universe()]
+    if TRADABILITY is not None:
+        symbols = [s for s in symbols if TRADABILITY.check(s, now)[0]]
+    if hasattr(adapter, "prefetch_history"):
+        await asyncio.to_thread(adapter.prefetch_history, symbols, 400)
+    # Dividend-only actions (factor 1.0) cannot move a price, so an adapter that declares it is read
+    # directly; otherwise every name goes through the adjusted path like the rest of the cycle.
+    direct = getattr(adapter, "CORPORATE_ACTIONS_ADJUST_PRICES", True) is False
+
+    def one(symbol: str):
+        return adapter.history(symbol, 400) if direct else ca_mod.adjusted_history(adapter, symbol, 400)[0]
+
+    frames = await asyncio.gather(*[asyncio.to_thread(one, s) for s in symbols],
+                                  return_exceptions=True)
+    above = measured = 0
+    for frame in frames:
+        if isinstance(frame, BaseException) or frame is None or len(frame) < BREADTH_MIN_BARS:
+            continue
+        close = frame["close"]
+        measured += 1
+        above += float(close.iloc[-1]) > float(ind_mod.ema(close, 200).iloc[-1])
+    breadth = 100.0 * above / measured if measured else None
+    basis = f"{measured} names, whole universe"
+    _MARKET_BREADTH[adapter] = (day, time.monotonic(), breadth, basis)
+    return breadth, basis
 
 
 class Stopwatch:
@@ -308,8 +359,9 @@ async def run_cycle(
             f"{len(tradable_symbols)} symbols (need {settings.min_data_coverage:.0%})",
         )
 
-    breadth = ind_mod.breadth_above_200(indicator_sets.values())
+    breadth, breadth_basis = await market_breadth(adapter, started)
     market_regime, regime_detail = regime_mod.classify(index_df, breadth, vix)
+    regime_detail["breadth_basis"] = breadth_basis
 
     # The rule vote decides; the HMM says how confident that call is and how
     # long the state usually lasts. Reported alongside rather than replacing it:
