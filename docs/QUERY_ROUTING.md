@@ -648,8 +648,8 @@ produces a score, or changes the order.
 | Need | Candidate source | Check | If it fails |
 |---|---|---|---|
 | Size cut-offs | AMFI half-yearly list (rank 100 / 250 values only) | personal-use decision recorded (G6) | size stays unavailable |
-| Dividend history | yfinance `Ticker.dividends` | returns NSE history for 10 known payers and 10 known non-payers | `preset.dividend` BLOCKED |
-| Listing date | yfinance `firstTradeDate…` field; NSE equity list `DATE OF LISTING` | the field is present **and correct** for 10 known recent IPOs; check NSE's terms | `preset.startup` BLOCKED, with no guessing from history length. A long history gap is not a listing date |
+| Dividend history | yfinance `Ticker.dividends` | returns NSE history for 10 known payers and 10 known non-payers | `preset.dividend` BLOCKED. **Checked 2026-09-30: passes (10/10 and 10/10), series only; Yahoo's summary dividend fields are wrong (0.0 for ITC/ONGC/...), and an empty series for an unresolvable symbol is NOT "pays nothing". See TRACKER H10.** |
+| Listing date | yfinance `firstTradeDate…` field; NSE equity list `DATE OF LISTING` | the field is present **and correct** for 10 known recent IPOs; check NSE's terms | `preset.startup` BLOCKED, with no guessing from history length. A long history gap is not a listing date | **Checked 2026-09-30: passes for an age test (9/10 exact, 0 wrong on 154 names); it is Yahoo's first price date, not an official listing date. See TRACKER H11.**
 | Share count history | yfinance `get_shares_full` / balance sheet | exists for recent listings | `dilution` = `None`; the profile drops that weight and says so |
 | Filings | exchange announcements | licensing | research uses web + news only, and says so |
 
