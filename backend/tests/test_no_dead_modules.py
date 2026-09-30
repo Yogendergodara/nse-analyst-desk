@@ -37,6 +37,7 @@ LOAD_BEARING = {
     "services/filtered_top.py": "the research loop with backfill - unwired, a filtered query has no research or replacement",
     "services/query_reader.py": "reads the query into validated filters and resolves them on the real universe",
     "algo/profiles.py": "profile scoring - unwired, every query is ordered by the technical score and a profile changes nothing",
+    "services/fuzzy.py": "typo and plural tolerance - unwired, 'mid tire' and 'pharama' are ignored words again",
     "algo/presets.py": "preset eligibility - unwired, a beginner query lists volatile, illiquid and unverifiable names as safe",
     "algo/size_profiles.py": "size-band profiles and the small-cap junk gate - unwired, a small cap with unverifiable books is shown as safe",
     "services/query_router.py": "the deterministic router - unwired, no query is routed to a profile, gate or refusal",

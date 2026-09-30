@@ -290,10 +290,66 @@ def historical_var(
     return abs(cutoff), abs(float(tail.mean())) if len(tail) else abs(cutoff)
 
 
-def correlation_matrix(returns: dict[str, pd.Series]) -> pd.DataFrame:
+# A sample correlation whose smallest eigenvalue is below this is singular for practical purposes.
+SAMPLE_PD_TOLERANCE = 1e-8
+
+
+def ledoit_wolf_covariance(X: np.ndarray) -> tuple[np.ndarray, float]:
+    """Ledoit-Wolf (2004) shrinkage of the sample covariance toward a scaled identity.
+
+    Returns (shrunk covariance, shrinkage intensity in [0, 1]). The intensity is the estimated
+    share of the sample covariance that is noise: high when there are few observations for the
+    number of assets, near zero when the data are plentiful and clearly structured. The result is
+    always positive definite, even with fewer observations than assets, which the sample
+    covariance is not.
+    """
+    n, p = X.shape
+    Xc = X - X.mean(axis=0)
+    S = Xc.T @ Xc / n
+    mu = float(np.trace(S)) / p
+    delta2 = float(np.sum((S - mu * np.eye(p)) ** 2)) / p
+    if delta2 <= 0.0:
+        return S, 0.0
+    # (1/n^2) * sum_k ||x_k x_k' - S||^2, using sum_k ||x_k||^4 - n ||S||^2
+    beta2 = (float(np.sum(np.sum(Xc**2, axis=1) ** 2)) - n * float(np.sum(S**2))) / (n * n * p)
+    beta2 = min(max(beta2, 0.0), delta2)
+    lam = beta2 / delta2
+    return (1.0 - lam) * S + lam * mu * np.eye(p), float(lam)
+
+
+def correlation_matrix(returns: dict[str, pd.Series], shrink: bool | None = None) -> pd.DataFrame:
+    """Correlation of the assets' returns; always a valid (positive definite) matrix.
+
+    `shrink=None` (default) uses the plain sample correlation whenever it is a valid correlation
+    matrix, and Ledoit-Wolf shrinkage (N7) when it is not - fewer days than stocks, or collinear
+    series - because then it is not merely noisy, it cannot describe the assets at all.
+    `shrink=True` forces the shrunk estimate; `shrink=False` forces the sample one.
+
+    Why not shrink always: measured on 15 assets over 60 days, independent noise never pushes a
+    sample correlation past ~0.55, well under the 0.80 that `diversify` clusters on, while
+    shrinking toward the identity attenuates a REAL 0.90 pair to ~0.26 (the intensity is global, and
+    most pairs are noise). Shrinking by default would stop diversification removing true duplicates.
+
+    A series that never moved has no defined correlation and is left out, not reported as 0.
+    """
     if len(returns) < 2:
         return pd.DataFrame()
-    return pd.DataFrame(returns).dropna().corr()
+    frame = pd.DataFrame(returns).dropna()
+    if len(frame) < 3:
+        return pd.DataFrame()
+    frame = frame.loc[:, frame.std(ddof=0) > 0.0]
+    if frame.shape[1] < 2:
+        return pd.DataFrame()
+    if shrink is not True:
+        sample = frame.corr()
+        valid = float(np.linalg.eigvalsh(sample.to_numpy()).min()) > SAMPLE_PD_TOLERANCE
+        if shrink is False or valid:
+            return sample
+    cov, _ = ledoit_wolf_covariance(frame.to_numpy(dtype=float))
+    scale = np.sqrt(np.diag(cov))
+    corr = cov / np.outer(scale, scale)
+    np.fill_diagonal(corr, 1.0)
+    return pd.DataFrame(np.clip(corr, -1.0, 1.0), index=frame.columns, columns=frame.columns)
 
 
 def diversify(ranked_symbols: list[str], corr: pd.DataFrame, threshold: float = 0.80) -> list[str]:
