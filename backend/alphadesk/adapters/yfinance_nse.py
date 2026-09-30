@@ -321,6 +321,9 @@ def _to_ist_index(frame: pd.DataFrame) -> pd.DataFrame:
 class YFinanceNSEAdapter:
     # Yahoo's marketCap is in rupees. Declared, never guessed (size bands).
     MARKET_CAP_INR_PER_UNIT = 1.0
+    # `corporate_actions` returns dividends only (Yahoo already back-adjusts splits and bonuses),
+    # and a dividend has a price factor of exactly 1.0, so callers may skip it when adjusting prices.
+    CORPORATE_ACTIONS_ADJUST_PRICES = False
     """Real NSE prices and fundamentals, read-only.
 
     Read-only is structural, not a convention: there is no order method on this

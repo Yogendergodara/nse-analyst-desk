@@ -520,7 +520,7 @@ the same function.
 **Fix:** run the critiques concurrently, then apply the penalties in the
 original order. The order matters for the result; the calls don't.
 
-### S-6 · Filter metrics cached forever
+### S-6 · Filter metrics cached forever - DONE 2026-09-30 (see TRACKER S-6 for the measurement)
 
 **Where:** `api/app.py:525-527`. The cache never expires, so market cap and
 6-month return go stale until restart. The first query after a restart walks

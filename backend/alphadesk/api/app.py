@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
@@ -201,10 +202,14 @@ async def _startup() -> None:
     STATE["quote_task"] = asyncio.create_task(_quote_loop())
     STATE["heartbeat_task"] = asyncio.create_task(hub.heartbeat_loop())
     STATE["health_task"] = asyncio.create_task(_health_loop())
+    # The mock answers in a fraction of a second; a real feed walks the universe (S-6).
+    if getattr(adapter, "name", "mock") != "mock":
+        STATE["query_metrics_warm"] = asyncio.create_task(_warm_query_metrics())
 
 
 async def _shutdown() -> None:
-    for name in ("quote_task", "heartbeat_task", "digest_task", "health_task", "ws_relay_task"):
+    for name in ("quote_task", "heartbeat_task", "digest_task", "health_task", "ws_relay_task",
+                 "query_metrics_warm"):
         task = STATE.get(name)
         if task:
             task.cancel()
@@ -310,6 +315,7 @@ STATE: dict[str, Any] = {
     "portfolio": None, "dispatcher": None, "bus": None, "auth": None,
     "identities": None, "preferences": None, "rules": None, "escalations": None,
     "digests": None, "digest_task": None, "query_metrics": None,
+    "query_metrics_inflight": None, "query_metrics_warm": None,
     "web_push": None,
 }
 
@@ -561,6 +567,12 @@ async def trigger_cycle(
 
 
 
+#: Matches the real adapter's own info/statement TTL (`INFO_TTL_SECONDS`): the same number can be
+#: no fresher here than at its source, and no staler than a process that never expires it.
+QUERY_METRICS_TTL_SECONDS = 6 * 3600.0
+_metrics_clock = time.monotonic
+
+
 async def _query_metrics(universe: list[dict]) -> dict[str, dict]:
     """Everything a themed query can filter on, per symbol.
 
@@ -577,13 +589,38 @@ async def _query_metrics(universe: list[dict]) -> dict[str, dict]:
     startup. Fetched concurrently and off-thread instead.
     """
     cached = STATE.get("query_metrics")
-    if cached and cached[0] is adapter:
+    if cached and cached[0] is adapter and _metrics_clock() - cached[2] < QUERY_METRICS_TTL_SECONDS:
         return cached[1]
+
+    # One walk at a time. Two requests arriving together (or a request arriving while the startup
+    # warm-up is still running) share it instead of each paying for the whole universe. Awaited
+    # through `shield`, so a caller that times out cancels only its own wait, not the walk.
+    loop = asyncio.get_running_loop()
+    inflight = STATE.get("query_metrics_inflight")
+    if inflight and inflight[0] is adapter and inflight[1] is loop and not inflight[2].done():
+        return await asyncio.shield(inflight[2])
+    task = loop.create_task(_walk_query_metrics(universe))
+    STATE["query_metrics_inflight"] = (adapter, loop, task)
+    return await asyncio.shield(task)
+
+
+async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
+    # One batched download for the whole universe before the per-name reads, so each `history()`
+    # below is a cache hit rather than its own request (S-7). 400 bars is what the cycle asks for
+    # later, so the same download serves it too. Best effort by the adapter's own contract.
+    prefetch = getattr(adapter, "prefetch_history", None)
+    if prefetch is not None:
+        try:
+            await asyncio.to_thread(prefetch, [row["symbol"] for row in universe], 400)
+        except Exception as exc:
+            log.warning("history prefetch failed (%s); reading names one at a time", exc)
 
     async def _one(symbol: str) -> tuple[str, dict]:
         entry = dict(await asyncio.to_thread(adapter.fundamentals, symbol))
 
-        if hasattr(adapter, "financials"):
+        # Statements cost three downloads per name. Fetch them only for the market cap, and only
+        # when the profile call did not already carry one (Yahoo's does; the mock's does not).
+        if hasattr(adapter, "financials") and entry.get("market_cap") is None:
             try:
                 current = (await asyncio.to_thread(adapter.financials, symbol) or {}).get(
                     "current"
@@ -603,9 +640,13 @@ async def _query_metrics(universe: list[dict]) -> dict[str, dict]:
             # Adjusted, like everywhere else: an unadjusted split reads as a
             # -79% "performance" and would sink a healthy company to the bottom
             # of any return-ranked query.
+            # An adapter whose actions are dividends only (factor 1.0) says so, and the download
+            # is skipped: it could not change the price. Silence means "ask", so a split is never
+            # missed on an adapter that has not declared it.
             actions = (
                 await asyncio.to_thread(adapter.corporate_actions, symbol)
-                if hasattr(adapter, "corporate_actions") else []
+                if hasattr(adapter, "corporate_actions")
+                and getattr(adapter, "CORPORATE_ACTIONS_ADJUST_PRICES", True) else []
             )
             if actions:
                 frame, _ = ca_mod.adjust_series(frame, ca_mod.dedupe_actions(actions))
@@ -622,8 +663,23 @@ async def _query_metrics(universe: list[dict]) -> dict[str, dict]:
     results = await asyncio.gather(*[_one(row["symbol"]) for row in universe])
     metrics = dict(results)
 
-    STATE["query_metrics"] = (adapter, metrics)
+    STATE["query_metrics"] = (adapter, metrics, _metrics_clock())
     return metrics
+
+
+async def _warm_query_metrics() -> None:
+    """Pay for the first walk at startup, in the background, so the first user does not.
+
+    Never blocks startup and never fails it: a feed that is down at boot just leaves the first
+    query to pay, exactly as before.
+    """
+    try:
+        await _query_metrics(adapter.universe())
+        log.info("filter metrics warmed for %d names", len(adapter.universe()))
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        log.warning("filter-metrics warm-up failed (%s); the first query will pay for it", exc)
 
 
 class ThemedQueryIn(BaseModel):
