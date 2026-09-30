@@ -171,6 +171,22 @@ function FilteredAnswer({
       <div>
         <h2 className="text-lg font-semibold text-white">{result.label}</h2>
         <p className="text-xs text-slate-500">{result.message}</p>
+        {result.ranked_for && result.status !== 'refused' && (
+          <p className="mt-1 text-[11px] text-slate-500" data-testid="ranked-for">
+            Ranked for: <span className="text-slate-300">{result.ranked_for}</span>
+            {result.pipeline?.order_by === 'ranker' && " · in the desk ranker's order"}
+          </p>
+        )}
+        {result.pipeline?.unavailable.map((u) => (
+          <p key={u.id} className="mt-1 text-[11px] text-warn">
+            {u.id} unavailable: {u.why}
+          </p>
+        ))}
+        {result.pipeline?.conflicts.map((c) => (
+          <p key={c} className="mt-1 text-[11px] text-slate-500">
+            {c}
+          </p>
+        ))}
       </div>
 
       {/* ---------------------------------------------------------- read as */}
@@ -347,8 +363,11 @@ function RowCard({ row }: { row: FilteredRow }) {
         </span>
       </div>
       <div className="text-[11px] text-slate-500">
-        {row.name} · {row.sector} · conviction {row.conviction.toFixed(1)}
+        {row.name} · {row.sector}
+        {row.conviction != null && <> · conviction {row.conviction.toFixed(1)}</>}
+        {row.profile_score != null && <> · profile score {row.profile_score.toFixed(1)}</>}
       </div>
+      {row.profile_flag && <div className="text-[11px] text-warn">{row.profile_flag}</div>}
       <p className="mt-2 text-xs text-slate-400">{row.reason}</p>
       {v.summary && <p className="mt-2 text-xs text-slate-300">{v.summary}</p>}
       {v.concerns.length > 0 && (

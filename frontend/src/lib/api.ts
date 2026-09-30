@@ -219,6 +219,9 @@ export interface FilteredRow {
   probability: number
   levels: Record<string, number | null>
   flags: string[]
+  /** The profile score the list was ordered by; null under the default ranker order. */
+  profile_score: number | null
+  profile_flag: string | null
   research: FilteredVerdict
 }
 
@@ -226,7 +229,7 @@ export interface FilteredRow {
 export interface FilteredResult {
   query: string
   request_id: string
-  status: 'ok' | 'partial' | 'no_exact_match'
+  status: 'ok' | 'partial' | 'no_exact_match' | 'refused'
   label: string
   message: string
   read_as: {
@@ -246,6 +249,16 @@ export interface FilteredResult {
     options: { dropped: string; label: string; count: number; symbols: string[] }[]
   }
   options?: { sectors: string[]; sizes: string[] }
+  /** "default weights", "mid profile, tilted to growth, long horizon" ... */
+  ranked_for?: string | null
+  pipeline?: {
+    order_by: 'ranker' | 'profile_score' | null
+    gates: string[]
+    unavailable: { id: string; why: string }[]
+    conflicts: string[]
+    refusal: string | null
+    pipeline_hash: string
+  } | null
   size_bands?: { label?: string } | string
   meta: {
     eligible: number

@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 from alphadesk.api.deps import ApiError, CurrentUser, requires
 from alphadesk.config import settings
-from alphadesk.services import themes
+from alphadesk.services import query_router, themes
 from alphadesk.services.filtered_top import (
     Candidate, Deps, FilteredTop, FilteredTopConfig, RankOutcome, VerdictCache, run_filtered_top,
 )
@@ -122,22 +122,42 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
     async def closest(reading):
         return await qr.closest_matches(reading, universe, fundamentals, size_of, tag_index)
 
-    async def rank(symbols: list[str]) -> RankOutcome:
+    # What the router may assume exists. Built from this run's real data, never from a wish list.
+    numeric = {f for m in fundamentals.values() for f, v in m.items() if isinstance(v, (int, float))}
+    available = {"sector"} | numeric
+    reasons: dict[str, str] = {}
+    if getattr(size_of, "available", False):
+        available.add("size_cutoffs")
+    else:
+        reasons["size_cutoffs"] = (getattr(size_of, "unavailable_reason", None)
+                                   or "no market-cap classification is available")
+    if tag_index:
+        available.add("company_tags")
+    else:
+        reasons["company_tags"] = "no industry tags on file (company tagging has not run)"
+    data = query_router.DataAvailability(frozenset(available), reasons)
+
+    def route(reading):
+        return query_router.route(reading.plan, data)
+
+    async def rank(symbols: list[str], pipeline=None) -> RankOutcome:
         result = await cycle.run_cycle(
             adapter, store=store, symbols=symbols, dossiers=state.get("dossiers"),
-            candidate_limit=config.max_candidates,
+            candidate_limit=config.max_candidates, pipeline=pipeline, tags=tag_index,
         )
         candidates = [
             Candidate(
                 symbol=q["symbol"], name=q["name"], sector=q["sector"], algo_rank=q["algo_rank"],
                 probability=q["probability"], action=q["action"], conviction=q["conviction"],
                 reason=q["reason"], blocked_by=q["blocked_by"], levels=q["levels"],
-                flags=q.get("flags", []),
+                flags=q.get("flags", []), profile_score=q.get("profile_score"),
+                profile_flag=q.get("profile_flag"),
             )
             for q in result.ranked_queue
         ]
         note = result.degraded_reason if (result.degraded and not candidates) else ""
-        return RankOutcome(candidates=candidates, unrankable=result.unranked, note=note or "")
+        return RankOutcome(candidates=candidates, unrankable=result.unranked, note=note or "",
+                           trace=result.profile_trace)
 
     async def research(candidate: Candidate, reading):
         return await agent.judge(candidate, reading.read_as)
@@ -159,7 +179,8 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
         return out
 
     return Deps(read=read, resolve=resolve, closest=closest, rank=rank, research=research,
-                cache=VERDICT_CACHE, save_verdicts=save, extras=extras)
+                cache=VERDICT_CACHE, save_verdicts=save, extras=extras,
+                route=route, rank_pipeline=rank)
 
 
 async def rehydrate_cache(store, cache: VerdictCache | None = None, now: datetime | None = None) -> int:

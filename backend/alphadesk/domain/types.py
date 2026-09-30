@@ -300,6 +300,8 @@ class CycleResult(BaseModel):
     # serialisation like the audit.
     ranked_queue: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
     unranked: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
+    # Candidate mode with a profile: how the profile scored the set (method, dropped features...).
+    profile_trace: dict[str, Any] = Field(default_factory=dict, exclude=True)
 
 
 # --------------------------------------------------------------------------- portfolio

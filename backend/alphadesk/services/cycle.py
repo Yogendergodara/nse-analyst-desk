@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 import uuid
 from datetime import datetime, timezone
@@ -25,6 +26,8 @@ from alphadesk.agents.orchestrator import fan_out
 from alphadesk.algo import advanced, evidence, factors, portfolio as pf
 from alphadesk.algo import forensics as forensics_mod
 from alphadesk.algo import leadlag as ll_mod
+from alphadesk.algo import profiles as profiles_mod
+from alphadesk.algo import size_profiles as size_profiles_mod
 from alphadesk.algo import publication, ranker, regime_hmm as hmm_mod
 from alphadesk.algo import signals as sig_mod
 from alphadesk.algo import risk as riskmod
@@ -156,6 +159,7 @@ async def run_cycle(
     adapter, horizon: str = "swing", on_progress=None, store=None,
     symbols: list[str] | None = None, dossiers: dict | None = None,
     candidate_limit: int | None = None,
+    pipeline=None, tags: dict[str, list[str]] | None = None,
 ) -> CycleResult:
     """The four-stage funnel.
 
@@ -438,10 +442,51 @@ async def run_cycle(
     for symbol, percentile in sig_mod.illiquidity_percentile(illiquidity).items():
         if symbol in character_map:
             character_map[symbol]["illiquidity_percentile"] = percentile
+    # Under a profile (H7) the list is ordered by the PROFILE score, so every eligible name must be
+    # scored before anything is cut to the candidate limit: taking the ranker's top 30 first would
+    # hand the profile the ranker's choice of who is even considered.
+    profile_order = (candidate_mode and pipeline is not None
+                     and pipeline.order_by == "profile_score" and pipeline.profile is not None)
     ranked = ranker.rank(
         screened_symbols, indicator_sets, factor_scores, pattern_map, market_regime,
-        limit=rank_limit,
+        limit=len(screened_symbols) if profile_order else rank_limit,
     )
+    profile_result = None
+    profile_scores: dict[str, object] = {}
+    if profile_order:
+        raw = profiles_mod.raw_features(
+            {s: indicator_sets[s] for s in screened_symbols}, fundamentals, financials)
+        tag_map = tags or {}
+        profile_result = profiles_mod.score_profile(
+            pipeline.profile, raw, sectors,
+            lambda s: profiles_mod.sleeves_for_sector(sectors.get(s), tag_map.get(s, ())),
+            features=profiles_mod.FEATURES, illiquidity=illiquidity,
+        )
+        profile_scores = profile_result.scores
+        by_symbol = {c.symbol: c for c in ranked}
+        for symbol in profile_result.unranked:
+            unranked.append({"symbol": symbol, "reason": profile_result.scores[symbol].flag})
+        ranked = [by_symbol[s] for s in profile_result.order if s in by_symbol][:rank_limit]
+        if not ranked:
+            log.info("profile %s scored none of %d names", pipeline.profile.id, len(screened_symbols))
+
+    # Size-band gate (H5b). Facts come from measured values only: a name with no liquidity reading
+    # has NO percentile (the signals helper would hand it an invented 0.5), and a missing Beneish or
+    # Altman stays missing so the small-cap junk gate reads it as "cannot be checked", not "clean".
+    size_verdicts: dict[str, object] = {}
+    if candidate_mode and pipeline is not None and pipeline.size_band:
+        measured = {s: v for s, v in illiquidity.items() if v is not None and math.isfinite(v)}
+        pct = ({s: 100.0 * p for s, p in sig_mod.illiquidity_percentile(measured).items()}
+               if len(measured) >= 2 else {})
+        for symbol in screened_symbols:
+            report = forensics.get(symbol)
+            pledge = (fundamentals.get(symbol) or {}).get("promoter_pledge")
+            size_verdicts[symbol] = size_profiles_mod.size_gate(pipeline.size_band, {
+                "illiquidity_percentile": pct.get(symbol),
+                "beneish_m": report.m_score.m if report is not None and report.m_score else None,
+                "altman_z": report.z_score.z if report is not None and report.z_score else None,
+                "promoter_pledge": pledge,
+            })
 
     # De-correlate before spending LLM calls on two versions of the same bet.
     returns = {
@@ -638,7 +683,10 @@ async def run_cycle(
         # An accounting veto outranks conviction: two independent screens
         # agreeing that the books are wrong is not a score to be outweighed by
         # a strong chart.
-        veto = accounting_vetoes.get(sym) or decision.veto_reason
+        size_verdict = size_verdicts.get(sym)
+        size_veto = (f"{pipeline.size_band}-cap gate: {size_verdict.reasons[0]}"
+                     if size_verdict is not None and size_verdict.status == "avoid" else None)
+        veto = accounting_vetoes.get(sym) or decision.veto_reason or size_veto
 
         gate = publication.decide_publication(
             conviction=decision.conviction,
@@ -661,7 +709,20 @@ async def run_cycle(
                 # Rules that would have removed this name in the normal funnel; here they
                 # only annotate it.
                 "flags": list(screen_notes.get(sym, [])),
+                "profile_score": getattr(profile_scores.get(sym), "score", None),
+                "profile_flag": getattr(profile_scores.get(sym), "flag", None),
             }
+            if size_verdict is not None:
+                queue_by_symbol[sym]["flags"] += list(size_verdict.flags)
+                if size_verdict.status == "insufficient":
+                    # Cannot be checked is not the same as safe: shown, in its rank position, as a
+                    # name we could not form a view on.
+                    queue_by_symbol[sym].update({
+                        "action": "INSUFFICIENT_DATA", "conviction": None,
+                        "reason": f"{pipeline.size_band}-cap gate: {size_verdict.reasons[0]}",
+                        "blocked_by": "size_gate"})
+            if profile_scores.get(sym) is not None and profile_scores[sym].flag:
+                queue_by_symbol[sym]["flags"].append(profile_scores[sym].flag)
 
         if not gate.actionable:
             # A WATCH that cleared every gate is not blocked, it is simply not
@@ -785,6 +846,13 @@ async def run_cycle(
         withheld=withheld,
         decision_audit=replay.build_audit(packs, fanout.verdicts),
         ranked_queue=ranked_queue, unranked=unranked,
+        profile_trace=({} if profile_result is None else {
+            "profile": pipeline.profile.id, "method": profile_result.method,
+            "sector_neutral": profile_result.sector_neutral,
+            "dropped_features": profile_result.dropped_features,
+            "sleeve_weights": profile_result.sleeve_weights,
+            "scored": len(profile_result.order), "not_ranked": len(profile_result.unranked),
+            "text": profile_result.trace_lines()}),
         kill_switch=KILL_SWITCH.to_dict(),
         degraded=degraded,
         degraded_reason=(

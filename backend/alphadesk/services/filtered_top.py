@@ -48,6 +48,10 @@ class Candidate:
     # Rules the normal funnel would have removed this name for (thin liquidity, price
     # floor...). Here they annotate the row; they do not remove it.
     flags: list[str] = field(default_factory=list)
+    # The profile score this name was ordered by (None under the default ranker order), and how
+    # many of the profile's sleeves it could be scored on when that was fewer than all.
+    profile_score: float | None = None
+    profile_flag: str | None = None
 
 
 @dataclass
@@ -71,6 +75,7 @@ class RankOutcome:
     candidates: list[Candidate]
     unrankable: list[dict] = field(default_factory=list)
     note: str = ""       # why nothing could be ranked (data outage, calendar...), if so
+    trace: dict = field(default_factory=dict)     # how the profile scored them (dropped features...)
 
 
 @dataclass
@@ -153,6 +158,10 @@ class Deps:
     # Extra top-level facts about how the reading was resolved (e.g. which size-band list was
     # used and its date). Called with the reading; shown in the response as given.
     extras: Callable[[Any], dict] | None = None
+    # The router (H6/H7): reading -> Pipeline, and a ranker that takes it. Both optional so the loop
+    # is testable without them; when set, the pipeline decides the profile, the gates and the order.
+    route: Callable[[Any], Any] | None = None
+    rank_pipeline: Callable[[list[str], Any], Awaitable[RankOutcome]] | None = None
 
 
 class FilteredTop:
@@ -177,6 +186,8 @@ class FilteredTop:
         self.rank_note = ""
         self.emptied_by: str | None = None
         self.closest: Closest | None = None
+        self.pipeline: Any = None
+        self.rank_trace: dict = {}
         self._started = clock()
 
     # ------------------------------------------------------------------ the loop
@@ -265,6 +276,8 @@ class FilteredTop:
 
     def _label(self) -> str:
         cfg, read_as, n = self.config, self.reading.read_as, len(self.rows)
+        if self.status == "refused":
+            return f"Not supported: {self.no_match_reason}"
         if self.status == "no_exact_match":
             return f"No exact match for {read_as}"
 
@@ -293,6 +306,8 @@ class FilteredTop:
 
     def _message(self) -> str:
         read_as = self.reading.read_as
+        if self.status == "refused":
+            return f"{self.no_match_reason}. Nothing was ranked and no fallback list is shown."
         if self.status == "no_exact_match":
             base = (f"No stock in the covered universe matches {read_as}. "
                     f"{self.no_match_reason}".strip())
@@ -329,6 +344,8 @@ class FilteredTop:
                     "sector": c.sector, "action": c.action, "conviction": c.conviction,
                     "reason": c.reason, "probability": c.probability, "levels": c.levels,
                     "flags": list(c.flags),
+                    "profile_score": None if c.profile_score is None else round(c.profile_score, 1),
+                    "profile_flag": c.profile_flag,
                     "research": v.to_dict(),
                 }
                 for i, (c, v) in enumerate(rows, start=1)
@@ -343,6 +360,10 @@ class FilteredTop:
                 "emptied_by": self.closest.emptied_by if self.closest else self.emptied_by,
                 "options": self.closest.options if self.closest else [],
             },
+            "pipeline": None if self.pipeline is None else {
+                **self.pipeline.to_dict(), "pipeline_hash": self.pipeline.pipeline_hash},
+            "ranked_for": None if self.pipeline is None else self.pipeline.ranked_for,
+            "trace": self.rank_trace,
             "meta": {
                 "eligible": self.eligible, "researched": self.researched,
                 "passed": len(self.passed), "rejected": len(self.rejected),
@@ -372,6 +393,14 @@ async def run_filtered_top(
     run = FilteredTop(query, reading, config, deps, clock)
     if deps.extras is not None:
         run.extras = deps.extras(reading)
+    pipeline = deps.route(reading) if deps.route is not None else None
+    run.pipeline = pipeline
+    if pipeline is not None and pipeline.refusal:
+        # Understood and declined: no filter run, no ranking, no closest matches (a fallback list
+        # here would answer a question the system has said it does not answer).
+        run.status = "refused"
+        run.no_match_reason = pipeline.refusal
+        return run
 
     eligible = await deps.resolve(reading)
     if not eligible.symbols:
@@ -382,9 +411,13 @@ async def run_filtered_top(
         return run
 
     run.eligible = len(eligible.symbols)
-    ranked = await deps.rank(eligible.symbols)
+    if pipeline is not None and deps.rank_pipeline is not None:
+        ranked = await deps.rank_pipeline(eligible.symbols, pipeline)
+    else:
+        ranked = await deps.rank(eligible.symbols)
     run.unrankable = ranked.unrankable
     run.rank_note = ranked.note
+    run.rank_trace = ranked.trace
     run.queue = sorted(ranked.candidates, key=lambda c: c.algo_rank)
     await run.advance()
     return run

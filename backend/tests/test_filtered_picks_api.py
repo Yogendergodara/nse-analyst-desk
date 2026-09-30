@@ -369,3 +369,73 @@ def test_a_correction_cannot_invent_a_sector(client, headers, monkeypatch):
     res = client.post("/api/picks/filtered", headers=headers, json={
         "query": "chemical companies", "correct": {"sector": "Unobtainium"}})
     assert res.status_code == 422
+
+
+def _profile_scores(out):
+    return [r["profile_score"] for r in out["rows"]]
+
+
+def test_a_size_query_is_ordered_by_the_bands_profile_not_by_the_rankers_probability(
+        client, headers, monkeypatch):
+    """The headline failure (H1, H7): 'top 10 mid tier' returned mid caps in the order of a
+    technical score that ignores what makes a mid cap good. The order must be the profile's."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top 10 mid tier companies").json()
+    scores = _profile_scores(out)
+
+    assert out["pipeline"]["order_by"] == "profile_score" and out["pipeline"]["size_band"] == "mid"
+    assert "mid" in out["ranked_for"] and len(out["rows"]) >= 5
+    assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
+    probabilities = [r["probability"] for r in out["rows"]]
+    assert probabilities != sorted(probabilities, reverse=True), (
+        "the rows are in the ranker's order: the profile changed nothing")
+
+
+def test_a_plain_sector_query_keeps_the_rankers_order_and_shows_no_profile_score(
+        client, headers, monkeypatch):
+    _agent(monkeypatch)
+    out = _post(client, headers).json()
+    probabilities = [r["probability"] for r in out["rows"]]
+    assert out["pipeline"]["order_by"] == "ranker" and out["ranked_for"] == "default weights"
+    assert probabilities == sorted(probabilities, reverse=True)
+    assert set(_profile_scores(out)) == {None}
+
+
+def test_a_tilt_word_reorders_the_same_names_and_says_how(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    plain = _post(client, headers, "top 10 chemical companies").json()
+    tilted = _post(client, headers, "top 10 chemical growth companies").json()
+    assert tilted["ranked_for"] == "default weights, tilted to growth"
+    assert tilted["pipeline"]["tilts"] == ["tilt.growth"]
+    assert [r["symbol"] for r in tilted["rows"]] != [r["symbol"] for r in plain["rows"]]
+    scores = _profile_scores(tilted)
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_intraday_is_refused_and_nothing_is_researched_or_listed(client, headers, monkeypatch):
+    agent = _agent(monkeypatch)
+    out = _post(client, headers, "intraday stocks for today").json()
+    assert out["status"] == "refused" and out["rows"] == [] and out["closest"]["options"] == []
+    assert "daily data only" in out["message"] and out["label"].startswith("Not supported")
+    assert agent.calls == []
+
+
+def test_a_gate_marks_a_name_avoid_but_never_moves_it(client, headers, monkeypatch):
+    """Gates label; they do not reorder (§5b rule 10). Small caps in the mock include illiquid names:
+    they stay at their profile-score position and say why."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top 10 small cap companies").json()
+    avoided = [r for r in out["rows"] if r["action"] == "AVOID"]
+
+    assert avoided, "the mock's small caps include names too illiquid for the gate"
+    assert all("small-cap gate" in r["reason"] and "illiquid" in r["reason"] for r in avoided)
+    assert "size_gate:small" in out["pipeline"]["gates"]
+    scores = _profile_scores(out)
+    assert scores == sorted(scores, reverse=True), "an AVOID row was moved out of profile order"
+
+
+def test_the_same_query_routes_to_the_same_pipeline_hash(client, headers, monkeypatch):
+    _agent(monkeypatch)
+    a = _post(client, headers, "top 10 mid tier companies").json()["pipeline"]
+    b = _post(client, headers, "top 10 mid tier companies").json()["pipeline"]
+    assert a["pipeline_hash"] == b["pipeline_hash"] and a["plan_hash"] == b["plan_hash"]
