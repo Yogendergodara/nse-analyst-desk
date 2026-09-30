@@ -41,7 +41,8 @@ class MarketDataAdapter(Protocol):
         ...
 
     def financials(self, symbol: str) -> dict:
-        """Full statements, as `{"current": {...}, "previous": {...}}`.
+        """Full statements, as `{"current": {...}, "previous": {...}}`, plus `"earlier"` (the year
+        before `previous`) where the vendor has a third annual period.
 
         Distinct from the ratio summary: the forensic screens need line items -
         receivables, accruals, retained earnings - and a ratio sheet cannot

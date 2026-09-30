@@ -441,6 +441,23 @@ def test_the_previous_period_is_the_prior_column():
     assert financials["current"]["revenue"] != financials["previous"]["revenue"]
 
 
+def test_a_third_year_is_passed_on_only_when_yahoo_has_it():
+    """A change in the Piotroski F-score needs three years (H17 turnaround). With two columns the
+    third is ABSENT, not a dict of Nones that a caller could mistake for a filed statement."""
+    assert "earlier" not in _adapter().financials("RELIANCE")
+
+    def with_third(frame, values):
+        out = frame.copy()
+        out[pd.Timestamp("2024-03-31")] = values
+        return out
+
+    three = (with_third(BALANCE, [700.0, 300.0, 200.0, 420.0, 280.0, 120.0, 90.0, 50.0, 260.0, 10.0]),
+             with_third(INCOME, [760.0, 210.0, 70.0, 110.0, 50.0]), with_third(CASHFLOW, [90.0, 35.0]))
+    earlier = _adapter(statements=three).financials("RELIANCE")["earlier"]
+    assert earlier["revenue"] == 760.0 and earlier["total_assets"] == 700.0
+    assert earlier["market_cap"] is None
+
+
 def test_an_empty_statement_returns_nothing_rather_than_zeros():
     """A Beneish M-score computed from zeros is a fraud accusation
     manufactured out of a missing file."""

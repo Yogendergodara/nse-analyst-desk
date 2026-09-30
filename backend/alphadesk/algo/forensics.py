@@ -228,6 +228,62 @@ def altman_z_score(financials: dict, variant: str = "emerging") -> ZScore:
 
 
 # ===========================================================================
+# Year-on-year changes (H17, preset.turnaround)
+# ===========================================================================
+
+# Fewer comparable signals than this and the F-score is not comparable to a real one (the same
+# line `FScore.usable` draws: at most three of nine missing).
+F_DELTA_MIN_SIGNALS = 6
+
+
+def piotroski_delta(current: dict | None, previous: dict | None,
+                    earlier: dict | None) -> int | None:
+    """F-score of the latest year minus the F-score of the year before.
+
+    The F-score of a year compares it with the year before it, so a change in the F-score needs
+    THREE annual statements. Counted over the signals measured in both years, so an input that is
+    missing in one year is not read as a signal lost. None when any statement is missing or fewer
+    than `F_DELTA_MIN_SIGNALS` signals are comparable.
+    """
+    if not current or not previous or not earlier:
+        return None
+    now = piotroski_f_score(current, previous)
+    before = piotroski_f_score(previous, earlier)
+    common = set(now.signals) & set(before.signals)
+    if len(common) < F_DELTA_MIN_SIGNALS:
+        return None
+    return sum(now.signals[k] for k in common) - sum(before.signals[k] for k in common)
+
+
+def _comparable_z(statement: dict | None, variant: str) -> ZScore | None:
+    if not statement:
+        return None
+    z = altman_z_score(statement, variant)
+    # A missing input gives z=0.0 as a placeholder; missing equity silently zeroes one term.
+    if z.missing or (variant == "emerging" and statement.get("book_equity") is None
+                     and statement.get("total_equity") is None):
+        return None
+    return z
+
+
+def altman_delta(current: dict | None, previous: dict | None,
+                 variant: str = "emerging") -> float | None:
+    """Change in Altman Z between the two statements; None unless both are fully measured."""
+    now, before = _comparable_z(current, variant), _comparable_z(previous, variant)
+    return None if now is None or before is None else now.z - before.z
+
+
+def altman_leaving_distress(current: dict | None, previous: dict | None,
+                            variant: str = "emerging") -> tuple[bool | None, ZScore | None, ZScore | None]:
+    """(in distress last year and not this year, this year's Z, last year's Z); None if either
+    year cannot be measured."""
+    now, before = _comparable_z(current, variant), _comparable_z(previous, variant)
+    if now is None or before is None:
+        return None, now, before
+    return before.distressed and not now.distressed, now, before
+
+
+# ===========================================================================
 # Beneish M-Score
 # ===========================================================================
 

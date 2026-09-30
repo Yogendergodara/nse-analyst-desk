@@ -21,6 +21,7 @@ from alphadesk.algo import new_listing as _new_listing  # noqa: F401  (registers
 from alphadesk.algo import presets as _presets  # noqa: F401  (registers the presets' profiles)
 from alphadesk.algo import profiles as P
 from alphadesk.algo import size_profiles as S
+from alphadesk.algo import turnaround as _turnaround  # noqa: F401  (registers the turnaround profile)
 from alphadesk.compute.indicators import SHORT_HISTORY_MIN_BARS
 from alphadesk.domain import concepts as C
 

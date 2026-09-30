@@ -170,6 +170,34 @@ def trend_character(hurst: float | None, n: int | None = None) -> str:
     return "random_walk"
 
 
+# The band above is centred on 0.5, but this estimator is biased LOW on random walks: its mean is
+# 0.33 at n=100, 0.43 at 200, 0.47 at 400, 0.48 at 800 (10,000 simulated Gaussian random walks per
+# length, seed 2026, H17). So `trend_character` still calls 8.5% of 400-bar random walks
+# "mean_reverting" (14% at 200 bars, 29% at 100), while its "trending" side is ~0.3%. A contrarian
+# screen that trusts that label buys noise. The mean-reversion test below uses the estimator's
+# own null instead: the 2.5% lower quantile of `hurst_exponent` on random walks of that length,
+# rounded DOWN (stricter). Re-measure if `hurst_exponent` or its `max_lag` changes.
+HURST_NULL_LOWER_2_5: dict[int, float] = {
+    100: 0.060, 120: 0.098, 150: 0.150, 200: 0.216, 250: 0.250,
+    300: 0.278, 400: 0.316, 500: 0.344, 600: 0.361, 800: 0.382,
+}
+
+
+def mean_reversion_established(hurst: float | None, n: int) -> bool | None:
+    """Is the exponent low enough that a random walk of this length would produce it < 2.5% of
+    the time? None when it cannot be said: no estimate, or fewer bars than the shortest length
+    calibrated (below 100 the estimator's null spans almost the whole range).
+
+    Between calibrated lengths the threshold of the next SHORTER length is used; the quantile
+    rises with n, so that is the stricter side, and claiming less is the safe way to be wrong.
+    """
+    if hurst is None or n < min(HURST_NULL_LOWER_2_5):
+        return None
+    length = max(k for k in HURST_NULL_LOWER_2_5 if k <= n)
+    threshold = min(HURST_NULL_LOWER_2_5[length], 0.5 - hurst_band(n))
+    return hurst < threshold
+
+
 # ===========================================================================
 # Ornstein-Uhlenbeck half-life (P1 #20)
 # ===========================================================================
@@ -358,6 +386,35 @@ def downside_break(
         "threshold": round(threshold_sigmas, 3),
         "recovered": recovered,
     }
+
+
+def upside_break(
+    series: pd.Series,
+    baseline_frac: float = 0.5,
+    drift_sigmas: float = 0.5,
+    threshold_sigmas: float | None = None,
+) -> dict:
+    """Has the level shifted *up* against an earlier baseline? (H17, turnaround.)
+
+    Computed BY `downside_break` on the mirrored path, whose daily change is exactly minus this
+    one's, so the detector, its constants and its null calibration are the same code. Not
+    `cusum_break`: its pooled-mean standardisation reads a fall-then-recovery as a break in
+    either direction (on 200 simulated V-shaped recoveries it said "upward" 30 times,
+    "downward" 27 and nothing 143), which is no use for "has this turned".
+    """
+    values = pd.Series(series).dropna().astype(float)
+    changes = values.pct_change().dropna()
+    if len(values) < 2 or float(values.min()) <= 0:
+        return {"detected": False, "reason": "not enough history"}
+    if bool((changes >= 1.0).any()):
+        return {"detected": False, "reason": "a one-day gain of 100% or more cannot be mirrored"}
+    mirrored = pd.concat([pd.Series([1.0], index=values.index[:1]), (1.0 - changes).cumprod()])
+    out = downside_break(mirrored, baseline_frac, drift_sigmas, threshold_sigmas)
+    if not out["detected"]:
+        return {k: v for k, v in out.items() if k in ("detected", "reason", "peak_statistic",
+                                                      "threshold")}
+    return {"detected": True, "direction": "upward", "statistic": out["statistic"],
+            "threshold": out["threshold"], "bars_since": out["bars_since"]}
 
 
 # ===========================================================================

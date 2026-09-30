@@ -278,6 +278,12 @@ FEATURES: dict[str, Feature] = {f.id: f for f in (
     Feature("pb", False),
     Feature("rev_growth_yoy", True),
     Feature("profit_growth_yoy", True),
+    # Technical tilts (H17, computed by algo/technical_tilts.py from the price history).
+    Feature("expected_reversion", True),
+    Feature("rsi14", False),                      # lower = more oversold
+    Feature("resistance_gap_atr", True),
+    Feature("adx_trend_confirmed", True),
+    Feature("volume_ratio", True),
 )}
 
 # sleeve -> {feature: weight within the sleeve}. Where a vendor lacks a feature (Yahoo has no ROCE,
@@ -289,6 +295,9 @@ DEFAULT_SLEEVES: SleeveSpec = {
     "quality": {"gross_profitability": 0.4, "roce": 0.2, "roe": 0.2, "debt_equity": 0.2},
     "value": {"pe": 0.7, "pb": 0.3},
     "growth": {"rev_growth_yoy": 0.6, "profit_growth_yoy": 0.4},
+    # Weighted only by tilt.contrarian / tilt.breakout (H17); inert under every other profile.
+    "reversion": {"expected_reversion": 0.6, "rsi14": 0.4},
+    "breakout": {"resistance_gap_atr": 0.5, "adx_trend_confirmed": 0.25, "volume_ratio": 0.25},
 }
 
 
@@ -433,7 +442,7 @@ FEATURES.update({f.id: f for f in (
     Feature("rev_growth_3y_avg", True, _NO_HISTORY),
 )})
 
-_TECH = {"momentum": DEFAULT_SLEEVES["momentum"], "low_vol": DEFAULT_SLEEVES["low_vol"]}
+_TECH = {sl: DEFAULT_SLEEVES[sl] for sl in ("momentum", "low_vol", "reversion", "breakout")}
 _G = {"rev_growth_yoy": 0.6, "profit_growth_yoy": 0.4}
 
 SECTOR_SLEEVES: dict[str, SleeveSpec] = {

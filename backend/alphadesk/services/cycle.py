@@ -33,6 +33,8 @@ from alphadesk.algo import new_listing as new_listing_mod
 from alphadesk.algo import presets as presets_mod
 from alphadesk.algo import profiles as profiles_mod
 from alphadesk.algo import size_profiles as size_profiles_mod
+from alphadesk.algo import technical_tilts as technical_tilts_mod
+from alphadesk.algo import turnaround as turnaround_mod
 from alphadesk.algo import publication, ranker, regime_hmm as hmm_mod
 from alphadesk.algo import signals as sig_mod
 from alphadesk.algo import risk as riskmod
@@ -441,6 +443,8 @@ async def run_cycle(
         statements = {s: {} for s in screened_symbols}
     financials = {s: f["current"] for s, f in statements.items() if f.get("current")}
     prior_financials = {s: f["previous"] for s, f in statements.items() if f.get("previous")}
+    # A third year, where the vendor has one: an F-score CHANGE needs it (turnaround, H17).
+    earlier_financials = {s: f["earlier"] for s, f in statements.items() if f.get("earlier")}
     results_dates = {
         s: f["results_date"] for s, f in statements.items() if f.get("results_date")
     }
@@ -581,6 +585,16 @@ async def run_cycle(
             if dividend_mod.pays_on_a_loss(record, as_of, financials.get(s)):
                 loss_payers.append(s)
         dividend_flags = dividend_mod.row_flags(dividend_rows, loss_payers)
+
+    # Turnaround eligibility (H17): measured improvement in the accounts, or excluded with why.
+    if candidate_mode and pipeline is not None and pipeline.preset == turnaround_mod.TURNAROUND.id:
+        for s in screened_symbols:
+            verdict = turnaround_mod.turnaround_check(
+                financials.get(s), prior_financials.get(s), earlier_financials.get(s))
+            if verdict.status != "pass":
+                preset_excluded[s] = "not a turnaround: " + "; ".join(verdict.reasons)
+                unranked.append({"symbol": s, "reason": preset_excluded[s], "stage": "preset",
+                                 "rule": "not a turnaround"})
     rankable = [s for s in screened_symbols if s not in preset_excluded]
 
     profile_order = (candidate_mode and pipeline is not None
@@ -599,7 +613,7 @@ async def run_cycle(
         if own_sleeves is not None and pipeline.preset == dividend_mod.DIVIDEND.id:
             for s in raw:
                 raw[s].update(dividend_rows.get(s, {}))
-        elif own_sleeves is not None:
+        elif own_sleeves is not None and pipeline.preset == new_listing_mod.STARTUP.id:
             for s in raw:
                 raw[s].update(new_listing_mod.startup_features(
                     financials.get(s), prior_financials.get(s), histories[s]["close"]))
@@ -608,6 +622,15 @@ async def run_cycle(
         for s, facts in dividend_rows.items():
             if s in raw:
                 raw[s]["dividend_yield"] = facts.get("trailing_yield")
+        if pipeline.preset == turnaround_mod.TURNAROUND.id:
+            for s in raw:
+                raw[s].update(turnaround_mod.turnaround_features(
+                    financials.get(s), prior_financials.get(s), earlier_financials.get(s),
+                    histories[s]["close"]))
+        # The technical tilts' sleeves (H17) are measured only when the profile weights them.
+        if technical_tilts_mod.SLEEVES & set(pipeline.profile.weights):
+            for s in raw:
+                raw[s].update(technical_tilts_mod.technical_features(histories[s]))
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
             (lambda s: own_sleeves) if own_sleeves is not None else

@@ -477,3 +477,86 @@ def test_a_startup_query_on_a_feed_without_listing_dates_is_empty_and_says_so(
     assert out["status"] == "no_exact_match" and out["rows"] == []
     assert "listing date" in out["message"]
     assert out["pipeline"]["unavailable"][0]["id"] == "preset.startup"
+
+
+def _no_technical_features(monkeypatch):
+    import alphadesk.services.cycle as cycle_module
+    blank = dict.fromkeys(("expected_reversion", "rsi14", "resistance_gap_atr",
+                           "adx_trend_confirmed", "volume_ratio"))
+    monkeypatch.setattr(cycle_module.technical_tilts_mod, "technical_features", lambda f: dict(blank))
+
+
+@pytest.mark.parametrize("query,sector,tilt,sleeve", [
+    ("oversold auto stocks", "Auto", "tilt.contrarian", "reversion"),
+    ("breakout FMCG stocks for swing trading", "FMCG", "tilt.breakout", "breakout"),
+])
+def test_a_technical_tilt_orders_the_list_by_its_own_price_features(
+        client, headers, monkeypatch, query, sector, tilt, sleeve):
+    """H17 through the running app. The failure it guards: the tilt is read and reported, but the
+    list is ordered without its features (the cycle never computes them). Proof both ways: with the
+    features the names are in profile-score order under a 60% technical sleeve, none of whose
+    features was dropped; with the features blanked, no name can be ranked at all."""
+    _agent(monkeypatch)
+    out = _post(client, headers, query).json()
+    universe = {u["symbol"]: u for u in app_module.adapter.universe()}
+    assert out["pipeline"]["tilts"] == [tilt] and out["pipeline"]["order_by"] == "profile_score"
+    assert out["ranked_for"] == f"default weights, tilted to {tilt.split('.')[1]}"
+    assert out["rows"] and all(universe[r["symbol"]]["sector"] == sector for r in out["rows"])
+    scores = _profile_scores(out)
+    assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
+    assert out["trace"]["sleeve_weights"][sleeve] == pytest.approx(0.6)
+    from alphadesk.algo.profiles import DEFAULT_SLEEVES
+    assert not set(DEFAULT_SLEEVES[sleeve]) & {d["feature"] for d in out["trace"]["dropped_features"]}
+
+    _no_technical_features(monkeypatch)
+    blind = _post(client, headers, query).json()
+    assert blind["rows"] == []
+    assert any("insufficient data" in (u.get("reason") or "") for u in blind["unrankable"])
+
+
+def test_a_turnaround_query_lists_only_names_whose_accounts_turned(client, headers, monkeypatch):
+    """H17 through the running app, on a feed with three years of statements for a few IT names
+    (the plain mock has two, so an F-score change is never measurable there). Every listed name
+    passed a measured test; the rest are excluded with the reason, not ranked lower."""
+    from alphadesk.adapters.mock_nse import MockNSEAdapter
+
+    base = {"total_assets": 1000.0, "current_liabilities": 250.0, "total_liabilities": 400.0,
+            "total_equity": 600.0, "retained_earnings": 400.0, "ebit": 10.0, "sga": 100.0,
+            "receivables": 150.0, "net_ppe": 300.0, "depreciation": 30.0}
+    earlier = {**base, "net_income": 50.0, "cash_flow_ops": 60.0, "long_term_debt": 200.0,
+               "current_assets": 400.0, "current_liabilities": 200.0, "shares_outstanding": 100.0,
+               "gross_profit": 300.0, "revenue": 1000.0}
+    bad = {**base, "net_income": -20.0, "cash_flow_ops": -10.0, "long_term_debt": 300.0,
+           "current_assets": 300.0, "shares_outstanding": 110.0, "gross_profit": 200.0,
+           "revenue": 900.0}
+    turned = {**base, "net_income": 40.0, "cash_flow_ops": 60.0, "long_term_debt": 250.0,
+              "current_assets": 350.0, "current_liabilities": 200.0, "shares_outstanding": 110.0,
+              "gross_profit": 270.0, "revenue": 1000.0}
+
+    class ThreeYears(MockNSEAdapter):
+        TURNED: set = set()
+
+        def financials(self, symbol):
+            if symbol in self.TURNED:
+                return {"current": dict(turned), "previous": dict(bad), "earlier": dict(earlier),
+                        "results_date": None}
+            return super().financials(symbol)
+
+    adapter = ThreeYears(502)
+    it = sorted(u["symbol"] for u in adapter.universe() if u["sector"] == "IT")
+    ThreeYears.TURNED = set(it[:6])
+    monkeypatch.setattr(app_module, "adapter", adapter)
+    monkeypatch.setitem(app_module.STATE, "query_metrics", None)
+    _agent(monkeypatch)
+
+    out = _post(client, headers, "turnaround IT stocks").json()
+    assert out["pipeline"]["preset"] == "preset.turnaround"
+    assert out["ranked_for"] == "turnaround profile"
+    assert out["rows"] and {r["symbol"] for r in out["rows"]} <= ThreeYears.TURNED
+    scores = _profile_scores(out)
+    assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
+    excluded = [u for u in out["unrankable"] if "not a turnaround" in (u.get("reason") or "")]
+    earlier_stage = {u["symbol"] for u in out["unrankable"] if u.get("stage") == "data"}
+    assert {u["symbol"] for u in excluded} == set(it) - ThreeYears.TURNED - earlier_stage
+    assert len(excluded) > 10
+    assert all("F-score change cannot be measured" in u["reason"] for u in excluded)

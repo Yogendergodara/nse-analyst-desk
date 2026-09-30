@@ -124,6 +124,19 @@ TILT_WEIGHTS: dict[str, dict[str, float]] = {
     "tilt.momentum": {"momentum": 0.60, "quality": 0.20, "low_vol": 0.20},
     "tilt.quality": {"quality": 0.60, "low_vol": 0.20, "value": 0.20},
     "tilt.defensive": {"low_vol": 0.60, "quality": 0.30, "value": 0.10},
+    # Technical tilts (H17): their own sleeve dominates, as the other tilts' does; the rest keeps an
+    # oversold junk name or a breakout in a broken business from topping the list.
+    "tilt.contrarian": {"reversion": 0.60, "quality": 0.20, "value": 0.20},
+    "tilt.breakout": {"breakout": 0.60, "momentum": 0.20, "quality": 0.20},
+}
+_TECHNICAL_TILTS = frozenset({"tilt.contrarian", "tilt.breakout"})
+_TILT_QUESTIONS = {
+    "tilt.contrarian": (
+        "Why has the price fallen: is there news (a results miss, guidance cut, regulatory or "
+        "governance problem) that makes the fall a repricing rather than an overreaction?",),
+    "tilt.breakout": (
+        "What is behind the move and the volume: results, an order win, a block deal, or "
+        "speculative trading with no news?",),
 }
 _TILT_TRIGGERS = {
     "tilt.growth": ("growth", "fast growing", "high growth"),
@@ -131,10 +144,15 @@ _TILT_TRIGGERS = {
     "tilt.momentum": ("momentum", "trending", "strong stocks"),
     "tilt.quality": ("quality", "strong business", "compounders"),
     "tilt.defensive": ("defensive", "stable", "low volatility"),
+    "tilt.contrarian": ("oversold", "beaten down", "beaten-down", "mean reversion",
+                        "mean reverting", "contrarian"),
+    "tilt.breakout": ("breakout", "breakouts", "breaking out", "near highs", "near high",
+                      "near 52 week high", "new highs"),
 }
 for _tid, _weights in TILT_WEIGHTS.items():
     CATALOGUE[_tid] = Concept(
         _tid, "tilt", triggers=_TILT_TRIGGERS[_tid], tilt=dict(_weights),
+        technical=_tid in _TECHNICAL_TILTS, research_questions=_TILT_QUESTIONS.get(_tid, ()),
         read_as="tilted to " + _tid.split(".")[1])
 
 
@@ -177,6 +195,19 @@ CATALOGUE["preset.dividend"] = Concept(
         "dividend that inflates the trailing yield?",),
     read_as="Dividend payers: paid in each of the last 3 financial years, ranked for yield, cover "
             "and consistency")
+
+
+CATALOGUE["preset.turnaround"] = Concept(
+    "preset.turnaround", "preset",
+    triggers=("turnaround", "turnarounds", "turn around", "turning around", "recovery",
+              "comeback", "comebacks"),
+    profile="preset.turnaround",
+    eligibility=("turnaround.piotroski_delta", "turnaround.altman_exit"),
+    research_questions=(
+        "Is the improvement in the accounts operating (margins, cash flow, debt repaid) or "
+        "one-off (an asset sale, a tax credit, an accounting change)? What changed in the "
+        "business or its management, and has the reason for the earlier decline gone away?",),
+    read_as="Turnaround: F-score up 2+ year on year, or Altman Z out of distress")
 
 
 def register(concept: Concept) -> None:

@@ -713,6 +713,12 @@ class YFinanceNSEAdapter:
                 results_date = None
 
         out = {"current": current, "previous": previous, "results_date": results_date}
+        # The year before `previous`, where Yahoo has it: a CHANGE in the Piotroski F-score needs
+        # three years (H17). Absent rather than a dict of Nones when the column is not there.
+        earlier = _statement(balance, income, cash, 2)
+        if any(v is not None for v in earlier.values()):
+            earlier["market_cap"] = None
+            out["earlier"] = earlier
         self._statement_cache.put(symbol, out)
         return out
 

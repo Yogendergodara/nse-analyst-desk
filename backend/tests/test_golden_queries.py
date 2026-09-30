@@ -98,9 +98,9 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("defensive power stocks", {"filter.sector:Power", "tilt.defensive"}, set(), None),
     ("high growth IT under 30 PE",
      {"filter.sector:IT", "constraint:pe ≤ 30", "tilt.growth"}, set(), None),
-    ("oversold auto stocks", {"filter.sector:Auto", "tilt.contrarian"}, set(), "H17"),
+    ("oversold auto stocks", {"filter.sector:Auto", "tilt.contrarian"}, set(), None),
     ("breakout FMCG stocks for swing trading",
-     {"filter.sector:FMCG", "tilt.breakout"}, set(), "H17"),
+     {"filter.sector:FMCG", "tilt.breakout"}, set(), None),
     ("stocks under 500 rupees", {"constraint:price ≤ 500"}, set(), None),
 ]
 
