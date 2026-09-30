@@ -38,6 +38,7 @@ LOAD_BEARING = {
     "services/query_reader.py": "reads the query into validated filters and resolves them on the real universe",
     "algo/profiles.py": "profile scoring - unwired, every query is ordered by the technical score and a profile changes nothing",
     "services/fuzzy.py": "typo and plural tolerance - unwired, 'mid tire' and 'pharama' are ignored words again",
+    "algo/new_listing.py": "the startup profile and its features - unwired, a query for recent listings is ranked like any other stock",
     "algo/presets.py": "preset eligibility - unwired, a beginner query lists volatile, illiquid and unverifiable names as safe",
     "algo/size_profiles.py": "size-band profiles and the small-cap junk gate - unwired, a small cap with unverifiable books is shown as safe",
     "services/query_router.py": "the deterministic router - unwired, no query is routed to a profile, gate or refusal",

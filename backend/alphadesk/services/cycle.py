@@ -27,6 +27,7 @@ from alphadesk.agents.orchestrator import fan_out
 from alphadesk.algo import advanced, evidence, factors, portfolio as pf
 from alphadesk.algo import forensics as forensics_mod
 from alphadesk.algo import leadlag as ll_mod
+from alphadesk.algo import new_listing as new_listing_mod
 from alphadesk.algo import presets as presets_mod
 from alphadesk.algo import profiles as profiles_mod
 from alphadesk.algo import size_profiles as size_profiles_mod
@@ -496,9 +497,15 @@ async def run_cycle(
         raw = profiles_mod.raw_features(
             {s: indicator_sets[s] for s in rankable}, fundamentals, financials)
         tag_map = tags or {}
+        own_sleeves = pipeline.profile.sleeve_spec
+        if own_sleeves is not None:
+            for s in raw:
+                raw[s].update(new_listing_mod.startup_features(
+                    financials.get(s), prior_financials.get(s), histories[s]["close"]))
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
-            lambda s: profiles_mod.sleeves_for_sector(sectors.get(s), tag_map.get(s, ())),
+            (lambda s: own_sleeves) if own_sleeves is not None else
+            (lambda s: profiles_mod.sleeves_for_sector(sectors.get(s), tag_map.get(s, ()))),
             features=profiles_mod.FEATURES, illiquidity=illiquidity,
         )
         profile_scores = profile_result.scores

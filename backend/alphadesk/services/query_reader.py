@@ -17,9 +17,11 @@ import dataclasses
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Callable
 
 from alphadesk.agents.contracts import register_prompt
+from alphadesk.algo import new_listing
 from alphadesk.domain import concepts
 from alphadesk.services import fuzzy, themes
 from alphadesk.services.filtered_top import Closest, Eligible
@@ -449,7 +451,7 @@ async def read_query(
 async def resolve_reading(
     reading: QueryReading, universe: list[dict], fundamentals: dict[str, dict],
     size_of: SizeBands | None = None, tags: dict[str, list[str]] | None = None,
-    drop: frozenset[str] | set[str] = frozenset(),
+    drop: frozenset[str] | set[str] = frozenset(), today: date | None = None,
 ) -> Eligible:
     """The real names that satisfy every filter in the reading. `drop` relaxes named filters."""
     size_of = size_of or SizeBands()
@@ -498,6 +500,23 @@ async def resolve_reading(
         dropped["preset"] = before - len(rows)
         if not rows:
             return result([], "preset", f"no covered company is a {'/'.join(implied_bands)} cap")
+
+    # A preset limited to recent listings (startup). A company whose listing date is unknown is
+    # neither old nor new: it is left out and counted, never passed on a guess.
+    years = preset_concept.max_listing_years if preset_concept else None
+    if years and "preset" not in drop:
+        dated = [(r, (fundamentals.get(r["symbol"]) or {}).get("listing_date")) for r in rows]
+        if not any(d is not None for _, d in dated):
+            return result([], "preset", (
+                f"{preset_concept.id.split('.', 1)[1]} needs each company's listing date, and the "
+                "data feed does not provide one"))
+        before = len(rows)
+        as_of = today or date.today()
+        rows = [r for r, d in dated if d is not None and new_listing.listed_within(d, as_of, years)]
+        dropped["preset"] = before - len(rows)
+        dropped["listing date unknown"] = sum(1 for _, d in dated if d is None)
+        if not rows:
+            return result([], "preset", f"no covered company was listed within the last {years} years")
 
     if f.size and "size" not in drop:
         if not size_of.available:

@@ -70,6 +70,9 @@ class Profile:
     weights: dict[str, float]                 # sleeve -> weight, sums to 1
     source: str                               # where the weights come from: a rule, a paper, a prior
     order_by: str = "profile_score"
+    # A profile whose sleeves are not the default five (the startup profile) names its own; every
+    # symbol is scored on these, whatever its sector.
+    sleeve_spec: dict | None = None
 
     def __post_init__(self) -> None:
         if not self.weights or any(w < 0 for w in self.weights.values()):
@@ -356,7 +359,7 @@ def build_profile(base: Profile | None = None, tilts: list[str] | None = None,
     if horizon != "swing":
         weights = apply_horizon(weights, horizon)
         parts.append(f"horizon.{horizon}")
-    return Profile("+".join(parts), weights, source=base.source
+    return Profile("+".join(parts), weights, sleeve_spec=base.sleeve_spec, source=base.source
                    + (f"; tilts {tilts}" if tilts else "") + (f"; horizon {horizon}" if horizon != "swing" else ""))
 
 

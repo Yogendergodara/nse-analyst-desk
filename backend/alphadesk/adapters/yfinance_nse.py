@@ -609,6 +609,20 @@ class YFinanceNSEAdapter:
             "return_6m": self._trailing_return(symbol, 126),
         }
 
+    def listing_date(self, symbol: str) -> date | None:
+        """The first day Yahoo has a price for this company (its first NSE trading day for a
+        recent IPO; the start of Yahoo's data - 1996 - for an old one). None when Yahoo has none,
+        e.g. a renamed ticker. Good for 'listed within N years', not an official listing date."""
+        info = self._info(symbol)
+        epoch = info.get("firstTradeDateEpochUtc") or info.get("firstTradeDateMilliseconds")
+        if epoch is None:
+            return None
+        try:
+            seconds = epoch / 1000.0 if epoch > 1e11 else float(epoch)
+            return datetime.fromtimestamp(seconds, tz=timezone.utc).date()
+        except (TypeError, ValueError, OverflowError, OSError):
+            return None
+
     def _trailing_return(self, symbol: str, bars: int) -> float | None:
         frame = self.history(symbol, bars + 10)
         if len(frame) < bars // 2:

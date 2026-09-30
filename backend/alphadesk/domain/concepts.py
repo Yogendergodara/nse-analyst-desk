@@ -59,6 +59,8 @@ class Concept:
     technical: bool = False
     # Size bands a preset is restricted to when the query names no size of its own.
     size_bands: tuple[str, ...] | None = None
+    # A preset restricted to companies listed within this many years (needs a listing date).
+    max_listing_years: int | None = None
     requires: frozenset[str] = frozenset()
     min_history_bars: int | None = None
     read_as: str = ""
@@ -146,6 +148,18 @@ CATALOGUE["preset.beginner"] = Concept(
         "promoter pledges, pending litigation, or a business that swings hard with the cycle?",),
     requires=frozenset({"market_cap", "size_cutoffs"}),
     read_as="Beginner-safe: large/mid cap, below-median volatility, liquid, clean books")
+
+
+CATALOGUE["preset.startup"] = Concept(
+    "preset.startup", "preset",
+    triggers=("startup", "startups", "new age", "new-age", "next big thing", "recently listed",
+              "recent ipo", "ipo stocks", "new listing", "new listings"),
+    profile="preset.startup", max_listing_years=5, min_history_bars=64,
+    requires=frozenset({"listing_date"}),
+    research_questions=(
+        "What is the path to profitability and how much cash does it need? Are promoters or early "
+        "investors selling after the lock-in ends? What protects the business from competitors?",),
+    read_as="Recently listed (last 5 years), ranked for growth and cash runway")
 
 
 def register(concept: Concept) -> None:

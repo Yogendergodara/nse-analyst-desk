@@ -630,6 +630,14 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
             except Exception:
                 pass
 
+        # When the company first traded (recent-listing queries). Absent when the adapter has no
+        # such feed: an unknown date is left unknown, never inferred from how much history exists.
+        if hasattr(adapter, "listing_date"):
+            try:
+                entry["listing_date"] = await asyncio.to_thread(adapter.listing_date, symbol)
+            except Exception:
+                entry["listing_date"] = None
+
         # One unit for every market cap the queries and size bands compare: Rs crore. Feeds differ
         # (yfinance: rupees, the mock: crore) and an unconverted value is a 10^7 error.
         if "market_cap" in entry:

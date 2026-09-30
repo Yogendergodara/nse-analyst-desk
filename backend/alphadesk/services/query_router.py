@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from alphadesk.algo import new_listing as _new_listing  # noqa: F401  (registers the startup profile)
 from alphadesk.algo import presets as _presets  # noqa: F401  (registers the presets' profiles)
 from alphadesk.algo import profiles as P
 from alphadesk.algo import size_profiles as S
@@ -161,6 +162,13 @@ def route(plan: C.QueryPlan, data: DataAvailability) -> Pipeline:
     if secondary:
         conflicts.append(f"{secondary[0].id} is secondary: its eligibility applies, its profile does not")
 
+    if base.sleeve_spec is not None and tilts:
+        # A tilt reweights the default five sleeves; this profile has its own, so a tilt has nothing
+        # to act on. Said, not silently dropped.
+        for t in tilts:
+            ignored.append({"text": t, "why": f"{t.split('.', 1)[1]} does not apply to the "
+                                              f"{base.id.split('.', 1)[1]} profile, which has its own sleeves"})
+        tilts = []
     profile = P.build_profile(base, tilts, horizon)
     unchanged = base is P.DEFAULT_PROFILE and not tilts and horizon == "swing"
     gates = list(ALWAYS_ON_GATES) + ([f"size_gate:{band}"] if band else [])

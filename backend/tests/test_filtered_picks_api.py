@@ -439,3 +439,41 @@ def test_the_same_query_routes_to_the_same_pipeline_hash(client, headers, monkey
     a = _post(client, headers, "top 10 mid tier companies").json()["pipeline"]
     b = _post(client, headers, "top 10 mid tier companies").json()["pipeline"]
     assert a["pipeline_hash"] == b["pipeline_hash"] and a["plan_hash"] == b["plan_hash"]
+
+
+def test_a_startup_query_lists_only_recent_listings_ordered_by_the_startup_profile(
+        client, headers, monkeypatch):
+    """H13 through the running app, with a feed that HAS listing dates (the plain mock has none)."""
+    from datetime import date
+
+    from alphadesk.adapters.mock_nse import MockNSEAdapter
+
+    class Dated(MockNSEAdapter):
+        RECENT: set = set()
+
+        def listing_date(self, symbol):
+            return date(2024, 1, 1) if symbol in self.RECENT else date(1996, 1, 1)
+
+    adapter = Dated(502)
+    Dated.RECENT = {u["symbol"] for u in adapter.universe() if u["sector"] == "IT"}
+    monkeypatch.setattr(app_module, "adapter", adapter)
+    monkeypatch.setitem(app_module.STATE, "query_metrics", None)
+    _agent(monkeypatch)
+
+    out = _post(client, headers, "top 10 startups").json()
+    assert out["pipeline"]["preset"] == "preset.startup" and out["ranked_for"] == "startup profile"
+    assert out["rows"] and {r["symbol"] for r in out["rows"]} <= Dated.RECENT
+    scores = _profile_scores(out)
+    assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
+    assert "cash_runway_quarters" in {d["feature"] for d in out["trace"]["dropped_features"]}
+    assert "Recently listed" in out["read_as"]["text"]
+
+
+def test_a_startup_query_on_a_feed_without_listing_dates_is_empty_and_says_so(
+        client, headers, monkeypatch):
+    monkeypatch.setitem(app_module.STATE, "query_metrics", None)
+    _agent(monkeypatch)
+    out = _post(client, headers, "top 10 startups").json()
+    assert out["status"] == "no_exact_match" and out["rows"] == []
+    assert "listing date" in out["message"]
+    assert out["pipeline"]["unavailable"][0]["id"] == "preset.startup"

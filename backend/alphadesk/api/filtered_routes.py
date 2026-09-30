@@ -131,6 +131,10 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
     else:
         reasons["size_cutoffs"] = (getattr(size_of, "unavailable_reason", None)
                                    or "no market-cap classification is available")
+    if any((m or {}).get("listing_date") is not None for m in fundamentals.values()):
+        available.add("listing_date")
+    else:
+        reasons["listing_date"] = "the data feed does not provide listing dates"
     if tag_index:
         available.add("company_tags")
     else:
