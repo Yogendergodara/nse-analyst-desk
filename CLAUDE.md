@@ -27,6 +27,12 @@ What the LLM **may** do, and nothing more:
   out, never the order.
 - **Write** the thesis, the bull and bear case, and the risks, with citations.
 
+A **fixed, version-pinned classifier run locally** (for example FinBERT for
+headline sentiment) counts as an algorithm, not as the LLM: the same input
+always gives the same number. It ships as an optional extra with a
+deterministic fallback, and its version is recorded with every score. It
+replaces an existing signal only after it beats that signal on IC.
+
 Deterministic safety vetoes (forensics, circuit bands, risk-reward, kill
 switch) outrank any research approval. Every research verdict is stored, so
 whether research actually improves the picks can be measured rather than

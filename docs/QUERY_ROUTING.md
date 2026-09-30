@@ -760,10 +760,158 @@ done.
    Accept them as the starting point, knowing Stage 6 may show some profiles
    don't work.
 4. **Penny stocks:** refuse by policy (proposed), or support with a warning?
-5. **FinBERT (§14.6)** is a trained model that outputs a number. `CLAUDE.md`
-   reserves numbers for algorithms. Is a version-pinned classifier an
-   "algorithm" here? It needs an explicit yes before it's built.
+5. ~~**FinBERT (§14.6)**~~ **Decided 2026-09-29:** approved, on the conditions in
+   §14.6. `CLAUDE.md` now says a fixed, version-pinned classifier counts as an
+   algorithm, not as the LLM.
 6. **Size and sector profile weights** (§5.7) are declared priors as well.
    Accept them as a starting point, or change them now, before any
    measurement. Don't change them after looking at results on the mock.
-6. **Small-cap pledge veto at 25%:** strict enough?
+7. **Small-cap pledge veto at 25%:** strict enough?
+
+---
+
+## 14. Not yet in the project: newer methods to add
+
+Everything in this section was **checked as absent** from `backend/alphadesk`
+on 2026-09-29 (grep for each name; the only hit was FinBERT, mentioned in a
+comment as *not* implemented). Nothing already in the project is repeated
+here. Each entry gives: what it is, why it's needed here, the reference, where
+it goes, and how it's checked.
+
+Every method below is **deterministic arithmetic or a fixed, version-pinned
+model**. None of them is an LLM producing a number. Each one must beat or match
+what it replaces on IC (Stage 6), or it doesn't ship.
+
+### 14.1 Query understanding
+
+| # | Method | Why | Reference | Where | Check |
+|---|---|---|---|---|---|
+| N1 | **Fuzzy trigger matching** (Damerau-Levenshtein, `rapidfuzz`) | The keyword fallback misses typos like "mid tire", "pharama" and "dividand". Today a typo becomes an ignored word or, worse, a name filter | Damerau 1964 | `query_reader` fallback, over the catalogue `triggers` only (never over company names) | golden typos; "a typo never becomes a name filter" |
+| N2 | **Semantic search over company descriptions** (sentence embeddings + pgvector) | "Companies making EV batteries" or "semiconductor plays" match no tag word. Migration 001 already has `VECTOR(1024)` columns and `handlers.py:219` says "keyword fallback until pgvector embeddings are populated": **never populated** | Reimers & Gurevych 2019 (Sentence-BERT); a local 1024-dim multilingual model such as BGE-M3 (Chen et al. 2024), which also covers Hindi / Hinglish | `data/company_tags.py`: embed each company's own description once; query → cosine top-k **within the real universe** | Recall only: a semantic hit is shown as "possible match" until a quoted tag confirms it. The similarity cut-off is a declared constant, with a null test (random text matches nothing) |
+
+### 14.2 Ranking signals (fill gaps in existing sleeves)
+
+| # | Method | Why | Reference | Concepts | Check |
+|---|---|---|---|---|---|
+| N3 | **Residual momentum**: momentum of returns net of market beta | Plain momentum is partly just beta, and it crashes when the market turns. Residual momentum is steadier. `kalman_beta` already exists to compute the residual | Blitz, Huij & Martens 2011 | `tilt.momentum`, momentum sleeve in every profile | null test; IC vs plain momentum |
+| N4 | **Volatility-scaled momentum**: scale the momentum weight by target vol ÷ recent momentum-factor vol | Momentum's worst losses cluster in high-volatility periods. Scaling cuts the crash risk | Barroso & Santa-Clara 2015; Daniel & Moskowitz 2016 | momentum weight in every profile | a high-vol regime lowers the weight; weights still sum to 1 |
+| N5 | **52-week-high proximity** = price ÷ 52-week high | A documented, simple breakout / anchoring signal. Only `support_resistance` exists today | George & Hwang 2004 | `tilt.breakout`, momentum sleeve | published formula test |
+| N6 | **Quality-minus-junk composite**: profitability + growth + safety + payout | The quality sleeve today is ROCE + gross profitability. QMJ is the precise published definition, and it's what makes the small-cap profile's "control your junk" real | Asness, Frazzini & Pedersen 2019 | quality sleeve; `size.small`, `preset.beginner` | each component tested; null test |
+
+### 14.3 Risk estimation
+
+| # | Method | Why | Reference | Where | Check |
+|---|---|---|---|---|---|
+| N7 | **Ledoit-Wolf shrinkage correlation** | `risk.correlation_matrix` is the plain sample correlation (`.corr()`), which is noisy with few names or short history (startups, 60 bars). That noise drives `diversify` and beta | Ledoit & Wolf 2004 | `algo/risk.correlation_matrix` | on random returns, shrunk correlations sit nearer 0 than sample ones; the matrix is positive-definite |
+
+### 14.4 Learned ranking (gated: only after enough real outcomes)
+
+| # | Method | Why | Reference | Gate | Check |
+|---|---|---|---|---|---|
+| N8 | **Learning-to-rank per profile** (LambdaMART; LightGBM `lambdarank` objective) | Declared weights are a starting point. With enough outcomes per profile, a model trained on *ranking* quality can replace them. `algo/ltr.py` has the NDCG metrics, but there's no LTR trainer | Burges 2010 | the existing cold-start ladder per profile (shadow → candidate → champion); **no real outcomes exist yet** | must beat declared weights on out-of-sample NDCG@10 **and** IC, purged walk-forward |
+| N9 | **Meta-labelling**: a second model predicts whether a primary pick (or a research APPROVE) will actually work | It answers "is research helping?" per profile with a number, and can later set how much a research verdict counts | López de Prado 2018, *Advances in Financial Machine Learning*, ch. 3 | Stage 6, after the research-effect report has ≥ 30 matured verdicts per group | AUC vs 0.5 with a standard error (`auc_beats_chance` exists) |
+
+### 14.5 Uncertainty and explanation (every row)
+
+| # | Method | Why | Reference | Where | Check |
+|---|---|---|---|---|---|
+| N10 | **Rank range by bootstrap**: resample the eligible set, recompute standardisation and scores, report the 5th–95th percentile rank | "Rank 3" and "rank 3, could be anywhere from 2 to 9" are different claims. Users should see which | Efron 1979 | `algo/profiles.py` → row field `rank_range` | a clear leader has a narrow range; a near-tie has a wide one; deterministic seed |
+| N11 | **Conformal intervals** on the ML probability | The isotonic-calibrated probability is a point estimate. Split conformal gives coverage-guaranteed intervals with no distribution assumption | Vovk, Gammerman & Shafer 2005; Angelopoulos & Bates 2021 | `algo/ranker` output | empirical coverage ≈ nominal on held-out data |
+| N12 | **TreeSHAP explanations** for the GBDT ranker | GAPS M-10 (explainability) is open. Linear profiles don't need it (contribution = weight × z, exact); the tree model does | Lundberg et al. 2020 | "How this was ranked" panel | contributions sum to the model output |
+
+### 14.6 Text signals: FinBERT (**approved by the owner 2026-09-29, conditional**)
+
+| # | Method | Why | Reference | Where | Check |
+|---|---|---|---|---|---|
+| N13 | **FinBERT headline sentiment**, upgrading the lexicon in `algo/news_sentiment.py` | See "Why it's needed" below | Araci 2019 (model `ProsusAI/finbert`, trained on Financial PhraseBank, Malo et al. 2014) | `news_sentiment.score_headline`; model version pinned; runs locally | must beat the lexicon on IC, or it's not adopted |
+
+**Why it's needed.** Headline sentiment is not decoration here. It feeds three
+things (traced 2026-09-29):
+1. the news analyst's deterministic score (`agents/analysts.py:112`), and so
+   conviction and the action label;
+2. position health, where it carries 15% of the weight (`algo/health.py:28`);
+3. the evidence pack every analyst and the research stage see
+   (`algo/evidence.py:316`).
+
+The lexicon it uses today is a fixed phrase list. Its own docstring says it has
+"no context and no negation handling": *"results were not as bad as feared"*
+scores as **negative**. Every headline that matches no phrase is `None`, which
+is honest but means those headlines count for nothing. FinBERT reads the whole
+sentence, so it handles negation, comparisons ("profit falls less than
+expected") and headlines with no listed phrase.
+
+**Why it might not help (and so must be measured).**
+- It's trained on English financial news, not Indian headlines specifically.
+- Yahoo gives only a few headlines per NSE stock (4 were seen for RELIANCE).
+- Nothing yet shows headline sentiment predicts returns here at all.
+
+**Conditions (the owner's approval covers these, not an unconditional switch):**
+1. **Measure first:** run the lexicon on real headlines and record how many come
+   back `None`. If coverage is already high and the negation errors are rare,
+   say so. FinBERT may not be worth its cost.
+2. **An optional extra**, like LightGBM (`pip install -e ".[nlp]"`). Without it,
+   the lexicon runs exactly as today and the logs say which scorer is active.
+   This is the repo's standard degrade path.
+3. **Version-pinned, run locally,** with no network call at scoring time. The
+   model version is stored with every score, so an old score can be explained.
+4. **Materiality stays with the lexicon.** FinBERT gives a sentiment, not a
+   1–5 materiality. "Fraud" and "regulatory probe" still come from the phrase
+   list.
+5. **FinBERT's "neutral" is a measurement** (0.0 is correct there). A headline
+   it wasn't run on stays `None`.
+6. **Adopted only if** its IC beats the lexicon's on the same headlines,
+   BH-corrected with the other signals (Stage 6). Otherwise it stays off, with
+   the result recorded.
+7. **Cost:** BERT-base is about 110M parameters, adds several hundred MB of
+   PyTorch to the image, and runs in roughly tens of ms per headline on CPU.
+   Measure this, and cache scores per headline hash.
+
+### 14.7 Validation across many profiles (overfitting guard)
+
+With ~20 profiles × 3 horizons, some will look good by luck. IC with BH covers
+the signal test. These two cover the backtests:
+
+| # | Method | Why | Reference | Where | Check |
+|---|---|---|---|---|---|
+| N14 | **Deflated Sharpe ratio** | It corrects each profile's backtest Sharpe for how many profiles were tried | Bailey & López de Prado 2014 | backtest report per profile | published formula test |
+| N15 | **Probability of backtest overfitting** (CSCV) | It measures how often the in-sample best profile is below median out of sample | Bailey, Borwein, López de Prado & Zhu 2017 | the Stage 6 report | on random profiles PBO ≈ 0.5 (the null) |
+
+### 14.8 Concept-specific evidence (facts and flags, not scores)
+
+| # | Item | Why | Reference | Where |
+|---|---|---|---|---|
+| N16 | **IPO long-run underperformance** disclosure on every `preset.startup` answer | On average, recent IPOs have underperformed for 3–5 years after listing. A "top startups" list without that fact misleads | Ritter 1991 | a fixed note on the answer + a research question |
+| N17 | **Lock-in expiry flag** | Prices tend to fall around lock-up expiry, when insiders can first sell | Field & Hanka 2001; lock-in periods per SEBI ICDR Regulations: **verify the current periods before coding them** | `preset.startup` row flag |
+| N18 | **CAMELS-style bank sleeve**: capital adequacy (CRAR), asset quality (GNPA, NNPA, provision coverage), earnings (ROA, NIM), liquidity (CASA) | Banks need these, not D/E or ROCE (§5.7.2) | the RBI supervisory framework (CAMELS) | bank quality sleeve; **data availability unverified**: if the vendor lacks them, research questions only, never a score |
+
+### 14.9 Considered and rejected (so nobody adds them later)
+
+| Method | Why not |
+|---|---|
+| LSTM / Transformer price forecasting | Too little clean data (154 names, synthetic history), severe overfitting risk, and no published evidence it beats simple factors out of sample after costs in a setting like this |
+| Reinforcement learning | There's no sequential decision to optimise. Already rejected in GAPS §8.3 |
+| An LLM producing scores, or its embeddings fed straight into a score | `CLAUDE.md`: no model produces a number, and embeddings are used for recall only (N2) |
+| Social-media sentiment | No licensed data source, and easy to manipulate on small caps |
+
+### 14.10 Order to add them (tasks H20–H37 in `TRACKER.md`)
+
+| # | ID | Item | Priority | Depends |
+|---|---|---|---|---|
+| 1 | H20 | Remaining sector groups + full sector mapping + "unmapped sector fails a test" (§5.7.2) | HIGH | H5c |
+| 2 | H21 | N1 fuzzy trigger matching | HIGH | H4 |
+| 3 | H22 | N7 Ledoit-Wolf correlation | HIGH | — |
+| 4 | H23 | N6 quality-minus-junk quality sleeve | HIGH | H5 |
+| 5 | H24 | N3 residual momentum | MEDIUM | H5 |
+| 6 | H25 | N5 52-week-high proximity | MEDIUM | H5 |
+| 7 | H26 | N4 volatility-scaled momentum weight | MEDIUM | H24 |
+| 8 | H27 | N10 bootstrap rank range on every row | MEDIUM | H5 |
+| 9 | H28 | N16 IPO disclosure + N17 lock-in flag (verify the SEBI periods first) | MEDIUM | H13 |
+| 10 | H29 | N2 semantic search: populate the pgvector columns, recall-only "possible match" | MEDIUM | H4, G9 |
+| 11 | H30 | N12 TreeSHAP for the GBDT ranker | LOW | — |
+| 12 | H31 | N14 deflated Sharpe per profile | MEDIUM | H19 |
+| 13 | H32 | N15 PBO / CSCV | MEDIUM | H19 |
+| 14 | H33 | N18 bank CAMELS sleeve: data check first | MEDIUM | H5c |
+| 15 | H34 | N11 conformal intervals | LOW | real outcomes |
+| 16 | H35 | N13 FinBERT: approved, conditional (§14.6); measure the lexicon's `None` rate first; must beat the lexicon on IC | MEDIUM | — |
+| 17 | H36 | N8 learning-to-rank per profile: gated on real outcomes | LOW | real outcomes |
+| 18 | H37 | N9 meta-labelling of research verdicts: gated on ≥ 30 matured verdicts per group | LOW | H19 |
