@@ -53,6 +53,10 @@ class Concept:
     profile: str | None = None
     tilt: dict[str, float] | None = None
     research_questions: tuple[str, ...] = ()
+    # Registry ids of the data rules a preset adds to eligibility (defined by the task that builds it).
+    eligibility: tuple[str, ...] = ()
+    # A short-term technical signal: dropped under a long horizon (§7.2).
+    technical: bool = False
     requires: frozenset[str] = frozenset()
     min_history_bars: int | None = None
     read_as: str = ""

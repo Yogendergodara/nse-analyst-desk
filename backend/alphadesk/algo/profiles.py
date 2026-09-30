@@ -293,6 +293,10 @@ def default_sleeves(_symbol: str) -> SleeveSpec:
     return DEFAULT_SLEEVES
 
 
+# Profiles of presets, keyed by the id a preset concept names in `Concept.profile`. Filled by the
+# module that builds each preset (H8 beginner, H10 dividend, ...); empty until then.
+PRESET_PROFILES: dict[str, Profile] = {}
+
 DEFAULT_PROFILE = Profile(
     "default", dict(_factors.WEIGHTS),
     source="algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4)")
