@@ -84,10 +84,10 @@ def screen(
 
         score, reasons = 0.0, []
 
-        if ind.close > ind.ema200:
+        if ind.ema200 is not None and ind.close > ind.ema200:
             score += 20
             reasons.append("above 200-EMA")
-        if ind.ema20 > ind.ema50 > ind.ema200:
+        if ind.ema200 is not None and ind.ema20 > ind.ema50 > ind.ema200:
             score += 15
             reasons.append("EMA stack aligned")
         if ind.adx14 > 22:
@@ -108,14 +108,14 @@ def screen(
         if ind.rel_strength > 0:
             score += 13
             reasons.append("outperforming the index")
-        if ind.dist_from_52w_high > -8:
+        if ind.dist_from_52w_high is not None and ind.dist_from_52w_high > -8:
             score += 10
             reasons.append("near 52-week high")
 
         # In risk-off, demand stronger trend confirmation before spending an LLM call.
         if regime is Regime.RISK_OFF:
             score -= 10
-            if not data_rules_only and ind.close < ind.ema200:
+            if not data_rules_only and ind.ema200 is not None and ind.close < ind.ema200:
                 rejected[symbol] = "below 200-EMA in a risk-off regime"
                 continue
 

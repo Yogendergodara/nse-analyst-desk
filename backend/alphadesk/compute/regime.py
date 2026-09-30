@@ -11,7 +11,7 @@ import pandas as pd
 from alphadesk.domain.types import Regime
 
 
-def classify(index_df: pd.DataFrame, breadth_pct: float, vix: float) -> tuple[Regime, dict]:
+def classify(index_df: pd.DataFrame, breadth_pct: float | None, vix: float) -> tuple[Regime, dict]:
     """Score three independent signals; the majority decides.
 
     breadth_pct — % of universe trading above its own 200-EMA
@@ -24,7 +24,8 @@ def classify(index_df: pd.DataFrame, breadth_pct: float, vix: float) -> tuple[Re
 
     score = 0
     score += 1 if above_200 else -1
-    score += 1 if breadth_pct > 55 else (-1 if breadth_pct < 40 else 0)
+    if breadth_pct is not None:            # no vote when breadth could not be measured
+        score += 1 if breadth_pct > 55 else (-1 if breadth_pct < 40 else 0)
     score += 1 if vix < 14 else (-1 if vix > 20 else 0)
 
     regime = Regime.RISK_ON if score >= 2 else Regime.RISK_OFF if score <= -2 else Regime.NEUTRAL
@@ -32,7 +33,7 @@ def classify(index_df: pd.DataFrame, breadth_pct: float, vix: float) -> tuple[Re
     return regime, {
         "index_above_200ema": above_200,
         "index_20d_change_pct": round(slope_20, 2),
-        "breadth_pct": round(breadth_pct, 1),
+        "breadth_pct": None if breadth_pct is None else round(breadth_pct, 1),
         "vix": round(vix, 2),
         "score": score,
     }

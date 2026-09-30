@@ -190,7 +190,7 @@ def score(
 
     d["technical_state"] = _clamp(
         0.5
-        + 0.25 * (1 if ltp > ind.ema200 else -1)
+        + (0.0 if ind.ema200 is None else 0.25 * (1 if ltp > ind.ema200 else -1))
         + 0.15 * (1 if ltp > ind.ema50 else -1)
         + 0.10 * (1 if ind.ema20 > ind.ema50 else -1)
     )

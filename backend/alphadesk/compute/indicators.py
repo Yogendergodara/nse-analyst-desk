@@ -125,10 +125,34 @@ def compute_all(df: pd.DataFrame, benchmark: pd.Series | None = None) -> pd.Data
     return out
 
 
+# The 200-day average needs 200 bars; the 63-bar relative strength needs 64. Below EMA200_MIN_BARS
+# those two fields that need a full year are None rather than computed from what exists.
+EMA200_MIN_BARS = 200
+SHORT_HISTORY_MIN_BARS = 64
+
+
+def short_history_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
+    """The indicator snapshot for a recent listing. `ema200` and `dist_from_52w_high` are None
+    (never back-filled); everything that fits in the available bars is measured as usual."""
+    if len(df) < SHORT_HISTORY_MIN_BARS:
+        raise ValueError(f"{symbol}: {len(df)} bars, need {SHORT_HISTORY_MIN_BARS} for any indicator set")
+    return latest_indicator_set(symbol, df)
+
+
+def breadth_above_200(sets) -> float | None:
+    """Percent of the names that HAVE a 200-day average trading above it; None if none do.
+    A name with no average is not 'below' it, it is not counted."""
+    measured = [i for i in sets if i.ema200 is not None]
+    if not measured:
+        return None
+    return 100.0 * sum(1 for i in measured if i.close > i.ema200) / len(measured)
+
+
 def latest_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
     """Snapshot of the last CLOSED candle — never the forming one (spec DI-1)."""
     row = df.iloc[-1]
     ts = row.name if isinstance(row.name, datetime) else datetime.fromisoformat(str(row.name))
+    full = len(df) >= EMA200_MIN_BARS
     return IndicatorSet(
         symbol=symbol,
         ts=ts,
@@ -139,7 +163,7 @@ def latest_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
         macd_hist=float(row["macd_hist"]),
         ema20=float(row["ema20"]),
         ema50=float(row["ema50"]),
-        ema200=float(row["ema200"]),
+        ema200=float(row["ema200"]) if full else None,
         atr14=float(row["atr14"]),
         adx14=float(row["adx14"]),
         bb_upper=float(row["bb_upper"]),
@@ -147,6 +171,6 @@ def latest_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
         vwap=float(row["vwap"]),
         volume_ratio_20d=float(row["volume_ratio_20d"]),
         rel_strength=float(row["rel_strength"]),
-        dist_from_52w_high=float(row["dist_from_52w_high"]),
+        dist_from_52w_high=float(row["dist_from_52w_high"]) if full else None,
         realised_vol=float(row["realised_vol"]),
     )

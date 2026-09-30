@@ -209,17 +209,21 @@ def build(
         b.add("close", ind.close, SRC_IND, "INR")
         b.add("rsi14", ind.rsi14, SRC_IND)
         b.add("macd_hist", ind.macd_hist, SRC_IND)
-        b.add("close_vs_ema200", (ind.close / ind.ema200 - 1) * 100, SRC_IND, "%")
+        if ind.ema200 is not None:
+            b.add("close_vs_ema200", (ind.close / ind.ema200 - 1) * 100, SRC_IND, "%")
         b.add("close_vs_ema50", (ind.close / ind.ema50 - 1) * 100, SRC_IND, "%")
-        b.add("ema_stack_aligned", "yes" if ind.ema20 > ind.ema50 > ind.ema200 else "no", SRC_IND)
+        if ind.ema200 is not None:
+            b.add("ema_stack_aligned", "yes" if ind.ema20 > ind.ema50 > ind.ema200 else "no", SRC_IND)
         b.add("adx14", ind.adx14, SRC_IND)
         b.add("volume_ratio_20d", ind.volume_ratio_20d, SRC_IND, "x")
         b.add("rel_strength_3m", ind.rel_strength, SRC_IND, "%")
-        b.add("dist_from_52w_high", ind.dist_from_52w_high, SRC_IND, "%")
+        if ind.dist_from_52w_high is not None:
+            b.add("dist_from_52w_high", ind.dist_from_52w_high, SRC_IND, "%")
 
     if "technical_rs" in allowed:
         b.add("rel_strength_3m", ind.rel_strength, SRC_IND, "%")
-        b.add("close_vs_ema200", (ind.close / ind.ema200 - 1) * 100, SRC_IND, "%")
+        if ind.ema200 is not None:
+            b.add("close_vs_ema200", (ind.close / ind.ema200 - 1) * 100, SRC_IND, "%")
 
     if "technical_vol" in allowed:
         b.add("realised_vol", ind.realised_vol, SRC_IND, "%")

@@ -142,7 +142,10 @@ def compute(
     prior_financials = prior_financials or {}
 
     momentum_raw = {
-        s: 0.6 * i.rel_strength + 0.4 * i.dist_from_52w_high for s, i in indicators.items()
+        # Without a 52-week high (a recent listing) momentum is the relative strength alone.
+        s: (i.rel_strength if i.dist_from_52w_high is None
+            else 0.6 * i.rel_strength + 0.4 * i.dist_from_52w_high)
+        for s, i in indicators.items()
     }
     low_vol_raw = {s: -i.realised_vol for s, i in indicators.items()}
     quality_raw = {

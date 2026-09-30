@@ -94,7 +94,7 @@ def algo_critique(
         penalty += 10
 
     # 4. buying strength after it has already been paid for
-    if ind.rsi14 > 75 and ind.dist_from_52w_high > -2:
+    if ind.rsi14 > 75 and ind.dist_from_52w_high is not None and ind.dist_from_52w_high > -2:
         concerns.append(
             f"RSI {ind.rsi14:.0f} at the highs - entering after the move, with a poor "
             "risk-adjusted entry"

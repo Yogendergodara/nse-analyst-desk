@@ -169,13 +169,19 @@ def _technical_score(ind: IndicatorSet, patterns: list[Pattern]) -> tuple[float,
     """Bounded, interpretable contributions. Every driver is inspectable in the UI."""
     d: dict[str, float] = {}
 
-    d["trend"] = 1.0 if ind.close > ind.ema200 else -1.0
-    d["ema_stack"] = 1.0 if ind.ema20 > ind.ema50 > ind.ema200 else 0.0
+    if ind.ema200 is None:
+        # No 200-day average (a recent listing): neutral, not "below the line" and not "above it".
+        d["trend"] = 0.0
+        d["ema_stack"] = 0.0
+    else:
+        d["trend"] = 1.0 if ind.close > ind.ema200 else -1.0
+        d["ema_stack"] = 1.0 if ind.ema20 > ind.ema50 > ind.ema200 else 0.0
     d["adx"] = min(1.0, max(0.0, (ind.adx14 - 15) / 25))
     d["macd"] = 1.0 if ind.macd_hist > 0 else -0.5
     d["volume"] = min(1.0, max(0.0, (ind.volume_ratio_20d - 1.0) / 1.5))
     d["rel_strength"] = max(-1.0, min(1.0, ind.rel_strength / 15))
-    d["proximity_high"] = max(-1.0, min(1.0, (ind.dist_from_52w_high + 15) / 15))
+    d["proximity_high"] = (0.0 if ind.dist_from_52w_high is None
+                           else max(-1.0, min(1.0, (ind.dist_from_52w_high + 15) / 15)))
 
     rsi = ind.rsi14
     d["rsi"] = 1.0 if 45 <= rsi <= 68 else (-1.0 if rsi > 78 or rsi < 30 else 0.0)
@@ -242,7 +248,8 @@ def _features(
     return {
         "rsi14": ind.rsi14,
         "macd_hist": ind.macd_hist,
-        "close_vs_ema200": (ind.close / ind.ema200 - 1) * 100 if ind.ema200 else 0.0,
+        "close_vs_ema200": None if ind.ema200 is None else (
+            (ind.close / ind.ema200 - 1) * 100 if ind.ema200 else 0.0),
         "close_vs_ema50": (ind.close / ind.ema50 - 1) * 100 if ind.ema50 else 0.0,
         "adx14": ind.adx14,
         "volume_ratio_20d": ind.volume_ratio_20d,

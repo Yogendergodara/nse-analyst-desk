@@ -110,7 +110,9 @@ class IndicatorSet(BaseModel):
     macd_hist: float
     ema20: float
     ema50: float
-    ema200: float
+    # None when there are under 200 bars: an average of fewer bars is not the 200-day average and
+    # is never presented as one (H12).
+    ema200: float | None
     atr14: float
     adx14: float
     bb_upper: float
@@ -118,7 +120,7 @@ class IndicatorSet(BaseModel):
     vwap: float
     volume_ratio_20d: float
     rel_strength: float
-    dist_from_52w_high: float
+    dist_from_52w_high: float | None       # None under 200 bars: "high since listing" is not a 52-week high
     realised_vol: float
 
 

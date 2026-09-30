@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from alphadesk.algo import presets as _presets  # noqa: F401  (registers the presets' profiles)
 from alphadesk.algo import profiles as P
 from alphadesk.algo import size_profiles as S
+from alphadesk.compute.indicators import SHORT_HISTORY_MIN_BARS
 from alphadesk.domain import concepts as C
 
 # Removed by no concept: the forensic veto, surveillance / circuit bands, the publication readiness
@@ -60,6 +61,8 @@ class Pipeline:
     gates: tuple[str, ...]
     research_questions: tuple[str, ...]
     ranked_for: str
+    # Fewest bars of history a name needs to be ranked under this pipeline; None = the default 210.
+    min_history_bars: int | None = None
 
     @property
     def read_as(self) -> str:
@@ -78,7 +81,7 @@ class Pipeline:
             "eligibility": list(self.eligibility),
             "secondary_eligibility": list(self.secondary_eligibility),
             "gates": list(self.gates), "research_questions": list(self.research_questions),
-            "ranked_for": self.ranked_for,
+            "ranked_for": self.ranked_for, "min_history_bars": self.min_history_bars,
         }
 
     @property
@@ -177,7 +180,9 @@ def route(plan: C.QueryPlan, data: DataAvailability) -> Pipeline:
         eligibility=tuple(primary.eligibility) if primary else (),
         secondary_eligibility=tuple(e for c in secondary for e in c.eligibility),
         gates=tuple(gates), research_questions=tuple(questions),
-        ranked_for=_ranked_for(base, tilts, horizon))
+        ranked_for=_ranked_for(base, tilts, horizon),
+        min_history_bars=(max(primary.min_history_bars, SHORT_HISTORY_MIN_BARS)
+                          if primary is not None and primary.min_history_bars else None))
 
 
 def _ranked_for(base: P.Profile, tilts: list[str], horizon: str) -> str:

@@ -260,15 +260,19 @@ async def run_cycle(
 
     # R-5: a symbol that cannot be read is *reported*, never silently dropped.
     data_unavailable: list[dict] = []
+    # The minimum history is 210 bars because the 200-day average needs 200. A query that is about
+    # recent listings lowers it (never below what the indicators need); everything else keeps 210.
+    min_bars = (pipeline.min_history_bars if pipeline is not None and pipeline.min_history_bars
+                else 210)
 
     for symbol, outcome in zip(tradable_symbols, fetched):
         if isinstance(outcome, BaseException):
             data_unavailable.append({"symbol": symbol, "reason": f"fetch failed: {outcome}"})
             continue
         df, _ = outcome
-        if len(df) < 210:
+        if len(df) < min_bars:
             data_unavailable.append(
-                {"symbol": symbol, "reason": f"{len(df)} bars of history, need 210"}
+                {"symbol": symbol, "reason": f"{len(df)} bars of history, need {min_bars}"}
             )
             continue
 
@@ -303,11 +307,7 @@ async def run_cycle(
             f"{len(tradable_symbols)} symbols (need {settings.min_data_coverage:.0%})",
         )
 
-    breadth = (
-        100.0
-        * sum(1 for i in indicator_sets.values() if i.close > i.ema200)
-        / max(len(indicator_sets), 1)
-    )
+    breadth = ind_mod.breadth_above_200(indicator_sets.values())
     market_regime, regime_detail = regime_mod.classify(index_df, breadth, vix)
 
     # The rule vote decides; the HMM says how confident that call is and how
@@ -745,7 +745,9 @@ async def run_cycle(
                 "reason": gate.reason, "blocked_by": gate.blocked_by, "levels": rp_levels,
                 # Rules that would have removed this name in the normal funnel; here they
                 # only annotate it.
-                "flags": list(screen_notes.get(sym, [])),
+                "flags": list(screen_notes.get(sym, [])) + (
+                    [f"short history: {len(histories[sym])} sessions, so no 200-day average or "
+                     "52-week high"] if indicator_sets[sym].ema200 is None else []),
                 "profile_score": getattr(profile_scores.get(sym), "score", None),
                 "profile_flag": getattr(profile_scores.get(sym), "flag", None),
             }
