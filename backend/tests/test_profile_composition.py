@@ -127,7 +127,8 @@ def test_the_null_no_profile_finds_signal_in_noise(profile):
         ics.append(ic)
         t = ic * np.sqrt((n - 2) / (1 - ic * ic))
         hits += ic_module.t_two_sided_p(float(t), n - 2) < 0.05
-    assert abs(np.mean(ics)) < 0.04
+    # 4.5 standard errors of a mean of `trials` rank correlations on `n` names.
+    assert abs(np.mean(ics)) < 4.5 / np.sqrt(n - 1) / np.sqrt(trials)
     assert hits / trials < 0.12
 
 

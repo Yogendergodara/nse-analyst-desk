@@ -203,5 +203,6 @@ def test_the_null_a_profile_on_random_features_predicts_random_returns_no_better
         ics.append(ic)
         t = ic * np.sqrt((n - 2) / (1 - ic * ic))
         hits += ic_module.t_two_sided_p(float(t), n - 2) < 0.05
-    assert abs(np.mean(ics)) < 0.03
+    # 4.5 standard errors of a mean of 300 rank correlations on 40 names.
+    assert abs(np.mean(ics)) < 4.5 / np.sqrt(39) / np.sqrt(300)
     assert hits / 300 < 0.10

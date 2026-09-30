@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable, Mapping
+from typing import Callable, Iterable, Mapping
 
 import numpy as np
 
@@ -59,6 +59,9 @@ _EPS = 1e-9
 class Feature:
     id: str
     higher_is_better: bool
+    # Why a feature may never be measured (no vendor field, needs multi-year history). Shown in the
+    # trace beside its "measured for 0 of N" so a dropped metric explains itself.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -108,7 +111,7 @@ class ProfileResult:
 
     def trace_lines(self) -> str:
         lines = [f"{d['feature']} dropped: measured for {d['measured']} of {d['of']}"
-                 for d in self.dropped_features]
+                 + (f" ({d['note']})" if d.get("note") else "") for d in self.dropped_features]
         lines.append(f"standardised by {self.method}"
                      + (", within sector" if self.sector_neutral else ", across the whole set"))
         if self.regime:
@@ -189,7 +192,8 @@ def score_profile(
         where = applicable[fid]
         measured = [s for s in where if _finite(raw[s].get(fid))]
         if len(measured) < COVERAGE_MIN * len(where) - _EPS:
-            dropped.append({"feature": fid, "measured": len(measured), "of": len(where)})
+            dropped.append({"feature": fid, "measured": len(measured), "of": len(where),
+                            "note": feature.note})
             continue
         groups: dict[str, list[str]] = {}
         if neutral:
@@ -368,7 +372,9 @@ def raw_features(indicators: Mapping[str, object], fundamentals: Mapping[str, Ma
     out: dict[str, dict[str, float | None]] = {}
     for symbol, ind in indicators.items():
         fund = fundamentals.get(symbol) or {}
+        derived = derived_features(financials.get(symbol))
         out[symbol] = {
+            **derived,
             "rel_strength": _num(getattr(ind, "rel_strength", None)),
             "dist_from_52w_high": _num(getattr(ind, "dist_from_52w_high", None)),
             "realised_vol": _num(getattr(ind, "realised_vol", None)),
@@ -382,3 +388,155 @@ def raw_features(indicators: Mapping[str, object], fundamentals: Mapping[str, Ma
             "profit_growth_yoy": _num(fund.get("profit_growth_yoy")),
         }
     return out
+
+
+# =============================================================================================
+# Sector sleeves (H5c / H20, QUERY_ROUTING §5.7.2)
+# =============================================================================================
+# Some metrics are WRONG for some sectors, not merely weak: debt/equity and ROCE mean nothing for a
+# bank (debt is its raw material); P/E at the top of a commodity cycle is cheapest exactly when the
+# stock is most expensive. A sector therefore changes WHICH feature fills a sleeve; the weights still
+# come from the profile.
+#
+# Only what the feeds provide can be measured. Where the design prescribes a metric no feed carries
+# (net debt, interest expense, dividend history, a 5-year median of a multiple), it is DECLARED here
+# with a note and left unmeasured: the coverage rule drops it with a visible reason, its sleeve-mates
+# take the weight, and if the whole sleeve is unmeasurable the profile is scored on fewer sleeves
+# and says so. It is never filled with a default, and it is never asked of the model.
+
+_NO_HISTORY = "needs a multi-year history of this ratio; no feed provides one"
+_NO_FIELD = "no vendor field for this in any configured feed"
+
+FEATURES.update({f.id: f for f in (
+    Feature("roa", True), Feature("ebit_margin", True), Feature("gross_margin", True),
+    Feature("asset_turnover", True), Feature("cash_conversion", True),
+    Feature("debt_to_ebitda", False, "long-term debt only: the feed has no cash, so not NET debt"),
+    Feature("ocf_to_ebitda", True), Feature("receivable_days", False), Feature("ocf_to_assets", True),
+    # Prescribed by the design, not measurable today. Never filled in.
+    Feature("ev_ebitda", False, "needs net debt; the feed has no cash balance"),
+    Feature("ev_ebitda_vs_own_median", False, _NO_HISTORY),
+    Feature("pe_vs_own_median", False, _NO_HISTORY),
+    Feature("ebit_margin_vs_own_average", True, _NO_HISTORY),
+    Feature("interest_coverage", True, "no interest-expense field in any configured feed"),
+    Feature("dividend_yield", True, "no dividend feed yet (H10)"),
+    Feature("volume_growth", True, _NO_FIELD),
+    Feature("inventory_turnover", True, "no inventory field in any configured feed"),
+    Feature("capacity_addition", True, _NO_FIELD),
+    Feature("rev_growth_3y_avg", True, _NO_HISTORY),
+)})
+
+_TECH = {"momentum": DEFAULT_SLEEVES["momentum"], "low_vol": DEFAULT_SLEEVES["low_vol"]}
+_G = {"rev_growth_yoy": 0.6, "profit_growth_yoy": 0.4}
+
+SECTOR_SLEEVES: dict[str, SleeveSpec] = {
+    "banks": {**_TECH, "value": {"pb": 1.0}, "quality": {"roe": 0.6, "roa": 0.4},
+              "growth": {"rev_growth_yoy": 0.5, "profit_growth_yoy": 0.5}},
+    "holding": {**_TECH, "value": {"pb": 1.0}, "quality": {"roe": 1.0}},
+    "it": {**_TECH, "value": {"pe": 1.0}, "quality": {"ebit_margin": 0.5, "cash_conversion": 0.5},
+           "growth": dict(_G)},
+    "pharma": {**_TECH, "value": {"pe": 1.0},
+               "quality": {"gross_margin": 0.5, "roe": 0.25, "roce": 0.25}, "growth": dict(_G)},
+    "cyclicals": {**_TECH, "value": {"ev_ebitda_vs_own_median": 0.6, "pb": 0.4},
+                  "quality": {"ebit_margin_vs_own_average": 0.4, "interest_coverage": 0.2,
+                              "ebit_margin": 0.2, "roe": 0.2},
+                  "growth": {"volume_growth": 0.4, "rev_growth_yoy": 0.4, "profit_growth_yoy": 0.2}},
+    "specialty_chem": {**_TECH, "value": {"pe": 1.0},
+                       "quality": {"gross_profitability": 0.4, "roce": 0.3, "asset_turnover": 0.3},
+                       "growth": dict(_G)},
+    "utilities": {**_TECH, "value": {"dividend_yield": 0.5, "pb": 0.5},
+                  "quality": {"interest_coverage": 0.3, "debt_to_ebitda": 0.7},
+                  "growth": {"capacity_addition": 0.5, "rev_growth_yoy": 0.5}},
+    "fmcg": {**_TECH, "value": {"pe_vs_own_median": 1.0},
+             "quality": {"gross_margin": 0.4, "roce": 0.3, "cash_conversion": 0.3},
+             "growth": {"volume_growth": 0.4, "rev_growth_yoy": 0.6}},
+    "durables": {**_TECH, "value": {"pe": 1.0},
+                 "quality": {"roce": 0.4, "receivable_days": 0.3, "inventory_turnover": 0.3},
+                 "growth": dict(_G)},
+    "capital_goods": {**_TECH, "value": {"pe": 1.0},
+                      "quality": {"roce": 0.4, "receivable_days": 0.3, "ocf_to_ebitda": 0.3},
+                      "growth": dict(_G)},
+    # The design lists no growth metric for oil & gas: the sleeve is absent, not zero.
+    "energy": {**_TECH, "value": {"ev_ebitda_vs_own_median": 0.6, "pb": 0.4},
+               "quality": {"debt_to_ebitda": 0.6, "interest_coverage": 0.4}},
+    "telecom": {**_TECH, "value": {"ev_ebitda": 1.0},
+                "quality": {"debt_to_ebitda": 0.5, "ocf_to_ebitda": 0.5},
+                "growth": {"rev_growth_yoy": 1.0}},
+    "realty": {**_TECH, "value": {"pb": 1.0}, "quality": {"debt_equity": 0.5, "ocf_to_assets": 0.5},
+               "growth": {"rev_growth_3y_avg": 0.7, "rev_growth_yoy": 0.3}},
+}
+
+# Every sector the universe has. A sector missing here falls back to the default sleeves AND fails
+# tests/test_sector_sleeves.py until someone maps it on purpose (the PUBLIC_ROUTES pattern).
+SECTOR_GROUP: dict[str, str] = {
+    "Banking": "banks", "Financials": "banks", "IT": "it", "Pharma": "pharma",
+    "Chemicals": "specialty_chem", "Metals": "cyclicals", "Auto": "cyclicals",
+    "Energy": "energy", "Power": "utilities", "Infra": "utilities", "FMCG": "fmcg",
+    "Consumer Durables": "durables", "Capital Goods": "capital_goods",
+    "Industrials": "capital_goods", "Telecom": "telecom", "Realty": "realty",
+}
+
+# A company tag (verbatim-quoted, see data/company_tags) moves a name to a different group.
+TAG_GROUP: dict[tuple[str, str], str] = {
+    ("Chemicals", "commodity_chemicals"): "cyclicals",
+    ("Infra", "cement"): "cyclicals",
+    ("Financials", "holding_co"): "holding",
+}
+
+# Metrics the design names as RESEARCH QUESTIONS for a group because no feed carries them. They are
+# never scored - a model asked to estimate a NIM would be inventing a number.
+RESEARCH_ONLY: dict[str, tuple[str, ...]] = {
+    "banks": ("net interest margin", "gross/net NPA", "CASA ratio", "credit cost", "loan/AUM growth"),
+    "holding": ("discount to net asset value",),
+    "it": ("deal wins", "attrition", "margin stability across quarters"),
+    "pharma": ("USFDA observations and warning letters", "R&D as a share of sales"),
+    "cyclicals": ("capacity utilisation", "input-cost trend", "margin against its own cycle average"),
+    "specialty_chem": ("customer concentration", "capex cycle"),
+    "utilities": ("regulatory changes", "capacity addition"),
+    "fmcg": ("rural demand", "input costs", "distribution reach", "volume growth"),
+    "durables": ("demand cycle", "inventory turnover"),
+    "capital_goods": ("order book as a multiple of sales", "order inflow"),
+    "energy": ("refining and marketing margins", "government pricing"),
+    "telecom": ("ARPU", "subscriber additions", "spectrum dues"),
+    "realty": ("pre-sales and bookings", "land bank"),
+}
+
+
+def sector_group(sector: str | None, tags: Iterable[str] = ()) -> str | None:
+    """The sleeve group for a sector, or None when the sector is not mapped."""
+    for tag in tags:
+        if (sector, tag) in TAG_GROUP:
+            return TAG_GROUP[(sector, tag)]
+    return SECTOR_GROUP.get(sector or "")
+
+
+def sleeves_for_sector(sector: str | None, tags: Iterable[str] = ()) -> SleeveSpec:
+    group = sector_group(sector, tags)
+    return SECTOR_SLEEVES[group] if group else DEFAULT_SLEEVES
+
+
+def _ratio_of(num: object, den: object) -> float | None:
+    n, d = _num(num), _num(den)
+    return n / d if n is not None and d not in (None, 0.0) else None
+
+
+def derived_features(statement: Mapping | None) -> dict[str, float | None]:
+    """Ratios from one filed statement. `None` whenever a part is missing or a denominator cannot
+    support the ratio (negative earnings make 'cash per rupee of profit' meaningless, not zero)."""
+    st = statement or {}
+    ni, rev, cfo = _num(st.get("net_income")), _num(st.get("revenue")), _num(st.get("cash_flow_ops"))
+    ebit, dep = _num(st.get("ebit")), _num(st.get("depreciation"))
+    ebitda = ebit + dep if ebit is not None and dep is not None else None
+    if ebitda is not None and ebitda <= 0:
+        ebitda = None
+    rec = _ratio_of(st.get("receivables"), rev)
+    return {
+        "roa": _ratio_of(ni, st.get("total_assets")),
+        "ebit_margin": _ratio_of(ebit, rev),
+        "gross_margin": _ratio_of(st.get("gross_profit"), rev),
+        "asset_turnover": _ratio_of(rev, st.get("total_assets")),
+        "cash_conversion": _ratio_of(cfo, ni) if ni is not None and ni > 0 else None,
+        "debt_to_ebitda": _ratio_of(st.get("long_term_debt"), ebitda),
+        "ocf_to_ebitda": _ratio_of(cfo, ebitda),
+        "receivable_days": rec * 365.0 if rec is not None else None,
+        "ocf_to_assets": _ratio_of(cfo, st.get("total_assets")),
+    }
