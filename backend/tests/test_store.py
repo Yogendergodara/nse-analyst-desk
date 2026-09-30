@@ -520,12 +520,15 @@ async def test_company_tags_and_research_verdicts_round_trip(kind):
             "prompt_version": "v", "reading": "chem|mid", "reading_text": "Chemicals",
             "decided_at": _now().isoformat(), "cached": False,
             "payload": {"verdict": "reject", "summary": "s", "sources": [{"id": "d1", "url": "https://x/1"}]},
+            "profile_id": "size.mid", "profile_score": 1.234567891,
         }
         await store.save_research_verdicts([row])
         saved = [r for r in await store.get_research_verdicts() if r["request_id"] == "req-1"]
         assert len(saved) == 1 and saved[0]["verdict"] == "reject" and saved[0]["algo_rank"] == 3
         assert saved[0]["concerns"][0]["cites"] == ["d1"]
         assert saved[0]["payload"]["sources"][0]["url"] == "https://x/1", "the whole verdict is kept"
+        assert saved[0]["profile_id"] == "size.mid" and saved[0]["profile_score"] == 1.234567891, (
+            "the score the list was ordered by is kept, unrounded (Stage 6 joins outcomes to it)")
         assert await store.get_research_verdicts(since=_now() + timedelta(days=1)) == []
     finally:
         if close:

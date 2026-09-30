@@ -46,6 +46,7 @@ LOAD_BEARING = {
     "agents/research_verdict.py": "cited approve/flag/reject - unwired, research cannot remove or flag a name",
     "data/company_tags.py": "industry tags read from company disclosures",
     "services/research_effect.py": "measures whether research helped - unwired, nobody would know",
+    "algo/ic.py": "IC with Benjamini-Hochberg, incl. Stage 6 per profile - unwired, no profile is ever tested against what followed",
     "api/filtered_routes.py": "the filtered Top 10 endpoint",
     "services/replay.py": "the decision audit trail - unwired, no decision is stored or replayable",
     "agents/contracts.py": "prompt registry, schema migration, circuit breaker, memory provenance",

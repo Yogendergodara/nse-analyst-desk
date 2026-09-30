@@ -495,3 +495,174 @@ def quantile_spread(
         "t_stat": round(t_stat, 3) if math.isfinite(t_stat) else None,
         "quantiles": quantiles,
     }
+
+
+# ===========================================================================
+# scoring profiles: Stage 6 (QUERY_ROUTING §5b rule 12)
+# ===========================================================================
+
+LABEL_SIGNIFICANT = "significant"
+LABEL_NOT_SIGNIFICANT = "not significant"
+LABEL_INVERTED = "inverted"
+LABEL_CANNOT_TELL = "cannot tell yet"
+
+# Only for the "what correction removed" count shown beside the BH result. Nothing is labelled
+# significant at this level; the label comes from Benjamini-Hochberg alone.
+NOMINAL_ALPHA = 0.05
+
+# Two ranked lists decided this close together share one forward window: they are one period.
+SAME_PERIOD = pd.Timedelta(days=1)
+
+
+def _num(value: float, digits: int) -> float | None:
+    """A finite value rounded for display; None - never 0.0 - when it was not measured."""
+    return round(float(value), digits) if value is not None and math.isfinite(value) else None
+
+
+def _periods(cross_sections: list[dict], window: pd.Timedelta) -> tuple[list[list[dict]], int]:
+    """Group ranked lists into non-overlapping periods; returns (periods, lists skipped).
+
+    A period starts at the earliest list not yet used and takes every list decided within
+    `SAME_PERIOD` of it (they share a forward window). Lists decided after that but before the
+    window has passed would overlap it - their returns are mostly the same days - and are
+    skipped, not counted as fresh evidence. Overlapping windows are the time-series twin of
+    treating breadth as sample size: they inflate the t-statistic.
+    """
+    periods: list[list[dict]] = []
+    skipped = 0
+    start = None
+    for cs in sorted(cross_sections, key=lambda c: (c["decided"], str(c["key"]))):
+        if start is None or cs["decided"] >= start + window:
+            start = cs["decided"]
+            periods.append([cs])
+        elif cs["decided"] - start < SAME_PERIOD:
+            periods[-1].append(cs)
+        else:
+            skipped += 1
+    return periods, skipped
+
+
+def profile_ic(
+    observations, window_days: dict[int, float], fdr: float = 0.10,
+) -> dict:
+    """Rank IC of each scoring profile against the return that followed, per horizon.
+
+    `observations`: one mapping per scored name, with `profile`, `horizon` (sessions),
+    `cross_section` (the ranked list it belonged to), `decided` (datetime), `symbol`, `score`
+    (the unrounded profile score) and `forward` (the return over the horizon, or None while it
+    has not matured). A score of None is not a score and is ignored, never read as 0.
+
+    One ranked list gives one cross-sectional Spearman IC; lists in the same period are
+    averaged into that period's IC, and the t-statistic uses the number of non-overlapping
+    periods, never the number of names. Benjamini-Hochberg runs across EVERY profile x horizon
+    test together - running it per profile, or per horizon, is exactly the procedure that finds
+    a winner in noise. Below `MIN_PERIODS` periods a test is not in the family and says
+    "cannot tell yet".
+    """
+    groups: dict[tuple[str, int], dict] = {}
+    for obs in observations:
+        score = obs.get("score")
+        if obs.get("profile") is None or score is None or not math.isfinite(float(score)):
+            continue
+        group = groups.setdefault(
+            (str(obs["profile"]), int(obs["horizon"])), {"lists": {}, "unmatured": 0})
+        forward = obs.get("forward")
+        if forward is None or not math.isfinite(float(forward)):
+            group["unmatured"] += 1
+            continue
+        cs = group["lists"].setdefault(
+            obs["cross_section"], {"key": obs["cross_section"], "decided": pd.Timestamp(obs["decided"]),
+                                   "names": {}})
+        cs["decided"] = min(cs["decided"], pd.Timestamp(obs["decided"]))
+        cs["names"].setdefault(str(obs["symbol"]), (float(score), float(forward)))
+
+    tests: list[dict] = []
+    for (profile, horizon), group in sorted(groups.items()):
+        window = pd.Timedelta(days=float(window_days[horizon]))
+        periods, skipped = _periods(list(group["lists"].values()), window)
+
+        period_ics, used = [], []
+        for period in periods:
+            ics = []
+            for cs in period:
+                scores, forwards = zip(*cs["names"].values())
+                ics.append(information_coefficient(np.array(scores), np.array(forwards)))
+                used.append(cs)
+            finite = [v for v in ics if math.isfinite(v)]
+            period_ics.append(float(np.mean(finite)) if finite else float("nan"))
+
+        report = summarise_ic(period_ics, factor=profile, horizon_days=horizon)
+
+        spread = {"periods": 0, "mean_spread": None, "mean_top": None, "mean_bottom": None,
+                  "hit_rate": None}
+        if used:
+            index = [str(cs["key"]) for cs in used]
+            factor = pd.DataFrame([{s: v[0] for s, v in cs["names"].items()} for cs in used], index=index)
+            future = pd.DataFrame([{s: v[1] for s, v in cs["names"].items()} for cs in used], index=index)
+            raw = quantile_spread(factor, future)
+            # Its own t-statistic treats every list as a period; the IC's t is the one to read.
+            spread = {"periods": raw["periods"], "mean_spread": _num(raw["mean_spread"], 5),
+                      "mean_top": _num(raw.get("mean_top", float("nan")), 5),
+                      "mean_bottom": _num(raw.get("mean_bottom", float("nan")), 5),
+                      "hit_rate": _num(raw.get("hit_rate", float("nan")), 4)}
+
+        tests.append({
+            "profile": profile, "horizon_sessions": horizon, "report": report,
+            "lists": len(used), "overlapping_skipped": skipped,
+            "names": sum(len(cs["names"]) for cs in used), "unmatured": group["unmatured"],
+            "quantile_spread": spread,
+        })
+
+    family = [t for t in tests if t["report"].interpretable]
+    survives = benjamini_hochberg([t["report"].p_value for t in family], fdr=fdr)
+    for test, passed in zip(family, survives):
+        test["report"].survives_fdr = passed
+    m = len(family)
+
+    out_tests = []
+    for t in tests:
+        r: ICReport = t["report"]
+        tested = r.interpretable
+        if not tested:
+            label = LABEL_CANNOT_TELL
+            reason = (f"cannot tell yet: {r.n_periods} non-overlapping period(s) with at least "
+                      f"{MIN_BREADTH} scored, matured names; {MIN_PERIODS} are needed")
+        elif r.survives_fdr and r.mean_ic < 0:
+            label = LABEL_INVERTED
+            reason = (f"rank IC {r.mean_ic:+.4f} is negative and survives Benjamini-Hochberg across "
+                      f"all {m} profile x horizon tests: the profile orders names backwards")
+        elif r.survives_fdr:
+            label = LABEL_SIGNIFICANT
+            reason = (f"rank IC {r.mean_ic:+.4f} survives Benjamini-Hochberg at FDR {fdr} across "
+                      f"all {m} profile x horizon tests")
+        else:
+            label = LABEL_NOT_SIGNIFICANT
+            reason = (f"rank IC {r.mean_ic:+.4f} (p={r.p_value:.3f}) does not survive correction "
+                      f"across all {m} profile x horizon tests - treat as noise")
+        spread = t["quantile_spread"]
+        agrees = (None if not tested or spread["mean_spread"] is None or spread["mean_spread"] == 0
+                  else (spread["mean_spread"] > 0) == (r.mean_ic > 0))
+        out_tests.append({
+            "profile": t["profile"], "horizon_sessions": t["horizon_sessions"], "label": label,
+            "reason": reason, "periods": r.n_periods, "periods_needed": MIN_PERIODS,
+            "lists": t["lists"], "overlapping_skipped": t["overlapping_skipped"],
+            "names": t["names"], "unmatured": t["unmatured"],
+            "mean_ic": _num(r.mean_ic, 5),
+            # Not in the family below MIN_PERIODS: an uncorrected p there is the number that
+            # gets misread, so it is not shown.
+            "icir": _num(r.icir, 4) if tested else None,
+            "t_stat": _num(r.t_stat, 3) if tested else None,
+            "p_value": _num(r.p_value, 5) if tested else None,
+            "survives_fdr": r.survives_fdr if tested else None,
+            "hit_rate": _num(r.hit_rate, 4),
+            "quantile_spread": spread,
+            "spread_agrees": agrees,
+        })
+
+    discoveries = sum(1 for t in out_tests if t["label"] in (LABEL_SIGNIFICANT, LABEL_INVERTED))
+    return {
+        "measured": m > 0, "tests": out_tests, "tested": m, "fdr": fdr,
+        "discoveries": discoveries,
+        "nominal_below_0_05": sum(1 for t in family if t["report"].p_value < NOMINAL_ALPHA),
+        "min_periods": MIN_PERIODS, "min_breadth": MIN_BREADTH,
+    }

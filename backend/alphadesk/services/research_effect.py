@@ -7,6 +7,12 @@ removing good stocks and replacing them with worse ones, and that is worth knowi
 
 This is one comparison, uncorrected, on whatever few verdicts exist; it says "cannot tell"
 until both groups reach `MIN_GROUP`. It is a measurement, not a verdict on the model.
+
+Stage 6 (QUERY_ROUTING §5b rule 12, H19) rides on the same stored rows: each verdict row carries
+the profile that ordered its list and the unrounded profile score, so `profile_ic` reports each
+profile's rank IC against the matured forward return, Benjamini-Hochberg corrected across every
+profile x horizon together (`algo.ic.profile_ic`). That measures the ALGORITHM's ordering, so
+every scored row counts whatever research then decided about it.
 """
 
 from __future__ import annotations
@@ -17,6 +23,8 @@ import math
 import statistics
 from datetime import datetime, timedelta, timezone
 
+from alphadesk.algo import ic as ic_mod
+
 log = logging.getLogger(__name__)
 
 MIN_GROUP = 30
@@ -26,6 +34,20 @@ NOTE = (
     "matured verdicts behind it. A difference within about two standard errors is not evidence "
     "either way."
 )
+IC_NOTE = (
+    "Rank IC of each profile's score against the forward return, Benjamini-Hochberg corrected "
+    "across all profile x horizon tests together. A period is one forward window: lists decided "
+    "within a day are averaged into one period and lists whose windows overlap an earlier one are "
+    "skipped, so the t-statistic counts independent periods, never names. Only researched names "
+    "are stored, so this is the IC within the top of each list, not across the whole universe. "
+    "A negative IC that survives is 'inverted': the profile orders names backwards. A profile is "
+    "reported as measured, not re-tuned until it looks good."
+)
+
+
+def _mature_after(sessions: int) -> timedelta:
+    """Calendar days after which `sessions` trading days have certainly passed."""
+    return timedelta(days=math.ceil(sessions * 7 / 5))
 
 
 def _when(value) -> datetime:
@@ -34,9 +56,19 @@ def _when(value) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def _forward_return(adapter, symbol: str, decided: datetime, sessions: int) -> float | None:
-    """Close at `sessions` bars after the decision, over the close the algorithm saw."""
-    frame = adapter.history(symbol, 500)
+def _forward_return(adapter, symbol: str, decided: datetime, sessions: int,
+                    frames: dict | None = None) -> float | None:
+    """Close at `sessions` bars after the decision, over the close the algorithm saw.
+
+    `frames` caches each symbol's history for one report, so several horizons and rows of the
+    same name cost one fetch.
+    """
+    if frames is not None and symbol in frames:
+        frame = frames[symbol]
+    else:
+        frame = adapter.history(symbol, 500)
+        if frames is not None:
+            frames[symbol] = frame
     if frame is None or frame.empty:
         return None
     index = frame.index
@@ -62,23 +94,76 @@ def _summary(returns: list[float]) -> dict:
     }
 
 
+async def _profile_ic(rows: list[dict], adapter, now: datetime, horizons: tuple[int, ...],
+                      frames: dict) -> dict:
+    """Stage 6: each profile's rank IC per horizon, BH-corrected across all of them together.
+
+    Only rows whose list was ORDERED by a profile count: a row with no profile id or no profile
+    score (the default ranker order, or written before migration 012) has no score to test and
+    is counted as `unscored_rows`, never as a score of 0. Cached and 'unavailable' research rows
+    still count - the score was computed for that request whatever research did.
+    """
+    observations: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    unscored = 0
+    for row in rows:
+        key = (row["request_id"], row["symbol"])
+        if key in seen:
+            continue
+        seen.add(key)
+        if row.get("profile_id") is None or row.get("profile_score") is None:
+            unscored += 1
+            continue
+        decided = _when(row["decided_at"])
+        for horizon in horizons:
+            forward = None
+            if now >= decided + _mature_after(horizon):
+                try:
+                    forward = await asyncio.to_thread(
+                        _forward_return, adapter, row["symbol"], decided, horizon, frames)
+                except Exception as exc:
+                    log.warning("no forward return for %s: %s", row["symbol"], exc)
+            observations.append({
+                "profile": row["profile_id"], "horizon": horizon,
+                "cross_section": row["request_id"], "decided": decided, "symbol": row["symbol"],
+                "score": float(row["profile_score"]), "forward": forward,
+            })
+
+    result = ic_mod.profile_ic(
+        observations, window_days={h: _mature_after(h).days for h in horizons})
+    result.update(horizons=list(horizons), unscored_rows=unscored, note=IC_NOTE)
+    if not result["tests"]:
+        result["reason"] = "no stored verdict came from a list ordered by a scoring profile yet"
+    elif not result["measured"]:
+        result["reason"] = (f"cannot tell yet: no profile has {ic_mod.MIN_PERIODS} non-overlapping "
+                            "periods of matured outcomes")
+    else:
+        result["reason"] = ""
+    return result
+
+
 async def research_effect_report(
     store, adapter, now: datetime | None = None, horizon_sessions: int = HORIZON_SESSIONS,
-    min_group: int = MIN_GROUP,
+    min_group: int = MIN_GROUP, ic_horizons: tuple[int, ...] | None = None,
 ) -> dict:
     now = now or datetime.now(timezone.utc)
     rows = await store.get_research_verdicts()
+    frames: dict = {}
     out = {
         "measured": False, "horizon_sessions": horizon_sessions, "min_group": min_group,
         "groups": {"passed": _summary([]), "rejected": _summary([])},
         "difference_pct": None, "standard_error": None, "pending": 0, "unavailable": 0,
         "reason": "", "note": NOTE,
+        # The IC is measured at the horizon this report already matures outcomes at, unless a
+        # caller asks for more; every horizon asked for joins the one BH family.
+        "profile_ic": await _profile_ic(
+            rows, adapter, now, tuple(ic_horizons or (horizon_sessions,)), frames),
     }
     if not rows:
         out["reason"] = "no research verdicts have been recorded yet"
         return out
 
-    mature_after = timedelta(days=math.ceil(horizon_sessions * 7 / 5))
+    mature_after = _mature_after(horizon_sessions)
     seen: set[tuple[str, str]] = set()
     passed: list[float] = []
     rejected: list[float] = []
@@ -100,7 +185,7 @@ async def research_effect_report(
             continue
         try:
             forward = await asyncio.to_thread(
-                _forward_return, adapter, row["symbol"], decided, horizon_sessions)
+                _forward_return, adapter, row["symbol"], decided, horizon_sessions, frames)
         except Exception as exc:
             log.warning("no forward return for %s: %s", row["symbol"], exc)
             forward = None

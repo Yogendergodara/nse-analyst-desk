@@ -1318,14 +1318,16 @@ class PostgresStore:
                 """INSERT INTO research_verdicts
                      (id, request_id, symbol, algo_rank, probability, action, verdict, summary,
                       concerns, uncited, model, prompt_version, reading, reading_text,
-                      decided_at, cached, payload)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)""",
+                      decided_at, cached, payload, profile_id, profile_score)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)""",
                 [
                     (uuid.uuid4(), r["request_id"], r["symbol"], r["algo_rank"], r["probability"],
                      r["action"], r["verdict"], r["summary"], json.dumps(r["concerns"]),
                      json.dumps(r["uncited"]), r["model"], r["prompt_version"], r["reading"],
                      r["reading_text"], _as_dt(r["decided_at"]), bool(r["cached"]),
-                     json.dumps(r["payload"]) if r.get("payload") is not None else None)
+                     json.dumps(r["payload"]) if r.get("payload") is not None else None,
+                     r.get("profile_id"),
+                     float(r["profile_score"]) if r.get("profile_score") is not None else None)
                     for r in rows
                 ],
             )
@@ -1335,7 +1337,7 @@ class PostgresStore:
             rows = await c.fetch(
                 """SELECT request_id, symbol, algo_rank, probability, action, verdict, summary,
                           concerns, uncited, model, prompt_version, reading, reading_text,
-                          decided_at, cached, payload
+                          decided_at, cached, payload, profile_id, profile_score
                    FROM research_verdicts
                    WHERE ($1::timestamptz IS NULL OR decided_at >= $1) ORDER BY decided_at""",
                 since,

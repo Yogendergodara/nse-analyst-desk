@@ -246,6 +246,7 @@ class FilteredTop:
 
         if self.deps.save_verdicts is not None:
             now = datetime.now(timezone.utc).isoformat()
+            profile_id = self._ordering_profile_id()
             await self.deps.save_verdicts([
                 {
                     "request_id": self.request_id, "symbol": c.symbol, "algo_rank": c.algo_rank,
@@ -257,6 +258,11 @@ class FilteredTop:
                     # The whole verdict, sources included, so a restart can serve it again with
                     # its citations still resolving.
                     "payload": v.to_dict(),
+                    # What ordered the list, so a matured outcome can be joined to the score it
+                    # was ranked by (Stage 6 IC, H19). The score is unrounded; both are None
+                    # under the default ranker order, where no profile score ordered anything.
+                    "profile_id": profile_id,
+                    "profile_score": c.profile_score if profile_id is not None else None,
                 }
                 for c, (v, hit) in zip(batch, results)
             ])
@@ -267,6 +273,14 @@ class FilteredTop:
                 verdict = _copy_cached(verdict)
             out.append(verdict)
         return out
+
+    def _ordering_profile_id(self) -> str | None:
+        """The profile whose score ordered the queue, or None when the ranker's order stands."""
+        p = self.pipeline
+        profile = getattr(p, "profile", None)
+        if profile is None or getattr(p, "order_by", None) != "profile_score":
+            return None
+        return profile.id
 
     # ------------------------------------------------------------------ the answer
 
