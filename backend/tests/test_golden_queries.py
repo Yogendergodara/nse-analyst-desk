@@ -41,6 +41,9 @@ def plan_of(reading) -> set[str]:
         out.add(f"filter.size:{f.size}")
     out |= {f"company:{s}" for s in reading.names}
     out |= {f"constraint:{c.describe()}" for c in reading.intent.constraints}
+    out |= set(f.tilts)
+    if f.preset:
+        out.add(f.preset)
     if f.horizon != "swing":
         out.add(f"horizon:{f.horizon}")
     return out
@@ -89,11 +92,11 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("safe stocks for beginners", {"preset.beginner"}, set(), "H8"),
     ("beginner small cap", {"preset.beginner", "filter.size:small"}, set(), "H8"),
     ("safe dividend stocks", {"preset.beginner", "preset.dividend"}, set(), "H8"),
-    ("momentum stocks", {"tilt.momentum"}, set(), "H5a"),
-    ("cheap quality stocks", {"tilt.value", "tilt.quality"}, set(), "H5a"),
-    ("defensive power stocks", {"filter.sector:Power", "tilt.defensive"}, set(), "H5a"),
+    ("momentum stocks", {"tilt.momentum"}, set(), None),
+    ("cheap quality stocks", {"tilt.value", "tilt.quality"}, set(), None),
+    ("defensive power stocks", {"filter.sector:Power", "tilt.defensive"}, set(), None),
     ("high growth IT under 30 PE",
-     {"filter.sector:IT", "constraint:pe ≤ 30", "tilt.growth"}, set(), "H5a"),
+     {"filter.sector:IT", "constraint:pe ≤ 30", "tilt.growth"}, set(), None),
     ("oversold auto stocks", {"filter.sector:Auto", "tilt.contrarian"}, set(), "H17"),
     ("breakout FMCG stocks for swing trading",
      {"filter.sector:FMCG", "tilt.breakout"}, set(), "H17"),

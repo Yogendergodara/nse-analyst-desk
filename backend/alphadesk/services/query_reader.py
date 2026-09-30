@@ -29,7 +29,8 @@ log = logging.getLogger(__name__)
 SIZES = ("large", "mid", "small")
 HORIZONS = ("intraday", "swing", "positional", "long")
 # Kinds of concept recognised from the catalogue's trigger phrases. Grown as each kind is built.
-TRIGGER_KINDS: tuple = ("horizon",)
+TRIGGER_KINDS: tuple = ("horizon", "tilt")
+MAX_TILTS = 2
 MAX_CLOSEST_SYMBOLS = 30
 
 # Phrases that name a size band. Taken out of the text BEFORE the keyword parser sees it:
@@ -249,9 +250,27 @@ async def read_query(
     size_words, stripped = _extract_size(themes.strip_company_phrases(text, named))
     # Concepts recognised by their catalogue trigger phrases ("long term", "retirement"). Their
     # words are consumed, so they are not also reported as words the parser could not use.
-    hits = concepts.match_triggers(stripped, TRIGGER_KINDS)
+    # Words the numeric parser already owns ("growth", "cheap", "quality", "momentum") are left to
+    # it: with a number they stay a constraint ("revenue growth above 20"); without one they are a
+    # tilt (below). Everything else in the catalogue is matched here.
+    theme_words = {w for spec in themes.CONSTRAINTS.values() for w in spec["words"]}
+    hits = concepts.match_triggers(stripped, TRIGGER_KINDS, skip=theme_words)
+    lowered = text.lower()
+    tilt_hits: list[tuple[int, str]] = [
+        (lowered.find(phrase), c.id) for c, phrase in hits if c.kind == "tilt"]
     stripped = concepts.strip_triggers(stripped, [phrase for _, phrase in hits])
     intent = themes.parse_query(stripped)
+    # A relative constraint ("growth", "cheap") whose words are a tilt trigger is a tilt, not a
+    # one-sided numeric filter. A constraint with a number stays a constraint.
+    by_phrase = {t: c.id for c in concepts.of_kind("tilt") for t in c.triggers}
+    kept_constraints = []
+    for c in intent.constraints:
+        tid = by_phrase.get(c.source) if c.value is None else None
+        if tid is None:
+            kept_constraints.append(c)
+        else:
+            tilt_hits.append((lowered.find(c.source), tid))
+    intent.constraints = kept_constraints
     intent.names = [r["symbol"] for r in named]
     intent.name_labels = [r["name"] for r in named]
     ignored: list[str] = []
@@ -262,6 +281,16 @@ async def read_query(
     filters = Filters(size=size_words)
     source = "keywords"
     sources: dict[str, str] = {}          # which of the two readers supplied each field
+    tilts_from_words: list[str] = []
+    for _pos, tid in sorted(tilt_hits):
+        if tid not in tilts_from_words:
+            tilts_from_words.append(tid)
+    if len(tilts_from_words) > MAX_TILTS:
+        ignored.append(f"Ignored: tilts {tilts_from_words[MAX_TILTS:]} "
+                       f"(at most {MAX_TILTS} tilts combine; the first two in the text were used)")
+        tilts_from_words = tilts_from_words[:MAX_TILTS]
+    if tilts_from_words:
+        filters.tilts, sources["tilts"] = tilts_from_words, "keywords"
     horizons = [c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")]
     if horizons:
         filters.horizon, sources["horizon"] = horizons[0], "keywords"
@@ -342,7 +371,7 @@ async def read_query(
                         "the words in the query were used (model reading overridden)")
                 if preset:
                     filters.preset, sources["preset"] = preset, "llm"
-                if tilts:
+                if tilts and not tilts_from_words:
                     filters.tilts, sources["tilts"] = tilts, "llm"
 
     if not filters.sectors and intent.sectors:

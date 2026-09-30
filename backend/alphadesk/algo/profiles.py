@@ -33,7 +33,9 @@ from typing import Callable, Mapping
 
 import numpy as np
 
+from alphadesk.algo import factors as _factors
 from alphadesk.algo.ic import _rank
+from alphadesk.domain import concepts as _concepts
 
 # A feature measured for fewer than this share of the names it applies to says too little about the
 # set to rank on (a 50%-covered ratio ranks the covered half against itself and ignores the rest).
@@ -249,3 +251,134 @@ def score_profile(
         unranked=[s for s in symbols if not scores[s].ranked], dropped_features=dropped,
         method=method if methods else "z", sector_neutral=neutral, sleeve_weights=sleeve_weights,
         regime=multipliers if regime else {})
+
+
+# =============================================================================================
+# Features, default sleeves, profile composition (H5a)
+# =============================================================================================
+
+
+# Every feature declares its direction (rule 5). Adding a feature means adding it here.
+FEATURES: dict[str, Feature] = {f.id: f for f in (
+    Feature("rel_strength", True),
+    Feature("dist_from_52w_high", True),          # 0 at the high, negative below it: closer is better
+    Feature("realised_vol", False),
+    Feature("gross_profitability", True),
+    Feature("roce", True),
+    Feature("roe", True),
+    Feature("debt_equity", False),
+    Feature("pe", False),
+    Feature("pb", False),
+    Feature("rev_growth_yoy", True),
+    Feature("profit_growth_yoy", True),
+)}
+
+# sleeve -> {feature: weight within the sleeve}. Where a vendor lacks a feature (Yahoo has no ROCE,
+# the mock has no ROE) the coverage rule drops it for the request and its sleeve-mates take the
+# weight; nothing here is ever filled with a default.
+DEFAULT_SLEEVES: SleeveSpec = {
+    "momentum": {"rel_strength": 0.6, "dist_from_52w_high": 0.4},
+    "low_vol": {"realised_vol": 1.0},
+    "quality": {"gross_profitability": 0.4, "roce": 0.2, "roe": 0.2, "debt_equity": 0.2},
+    "value": {"pe": 0.7, "pb": 0.3},
+    "growth": {"rev_growth_yoy": 0.6, "profit_growth_yoy": 0.4},
+}
+
+
+def default_sleeves(_symbol: str) -> SleeveSpec:
+    return DEFAULT_SLEEVES
+
+
+DEFAULT_PROFILE = Profile(
+    "default", dict(_factors.WEIGHTS),
+    source="algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4)")
+
+# Horizon multipliers on the sleeve weights (§5.5), then renormalised. Declared priors.
+HORIZON_MULTIPLIERS: dict[str, dict[str, float]] = {
+    "swing": {},
+    "positional": {"momentum": 0.8, "quality": 1.2},
+    "long": {"momentum": 0.5, "quality": 1.5, "value": 1.3},
+}
+
+
+def _normalise(weights: Mapping[str, float]) -> dict[str, float]:
+    total = sum(weights.values())
+    return {k: v / total for k, v in weights.items() if v > 0}
+
+
+def tilt_weights(tilt_ids: list[str]) -> dict[str, float]:
+    """Two tilts combine by averaging their weight vectors; more than two is refused."""
+    if not tilt_ids or len(tilt_ids) > 2:
+        raise ValueError("between one and two tilts")
+    vectors = []
+    for tid in tilt_ids:
+        concept = _concepts.CATALOGUE.get(tid)
+        if concept is None or concept.kind != "tilt" or not concept.tilt:
+            raise ValueError(f"{tid} is not a tilt")
+        vectors.append(concept.tilt)
+    sleeves = sorted({k for v in vectors for k in v})
+    return _normalise({k: sum(v.get(k, 0.0) for v in vectors) / len(vectors) for k in sleeves})
+
+
+def apply_horizon(weights: Mapping[str, float], horizon: str) -> dict[str, float]:
+    if horizon == "intraday":
+        raise ValueError("intraday is refused: daily data only")
+    mult = HORIZON_MULTIPLIERS[horizon]
+    return _normalise({k: w * mult.get(k, 1.0) for k, w in weights.items()})
+
+
+def build_profile(base: Profile | None = None, tilts: list[str] | None = None,
+                  horizon: str = "swing") -> Profile:
+    """base (preset / size profile / default) -> tilts -> horizon (§5.7.3).
+
+    On the default base a tilt states the opinion, so it IS the weight vector. On a preset or size
+    base, which is already an opinion, the tilts are averaged 50/50 with it.
+    """
+    base = base or DEFAULT_PROFILE
+    weights = dict(base.weights)
+    parts = [base.id]
+    if tilts:
+        t = tilt_weights(tilts)
+        if base.id == DEFAULT_PROFILE.id:
+            weights = t
+        else:
+            weights = _normalise({k: 0.5 * base.weights.get(k, 0.0) + 0.5 * t.get(k, 0.0)
+                                  for k in set(base.weights) | set(t)})
+        parts += tilts
+    if horizon != "swing":
+        weights = apply_horizon(weights, horizon)
+        parts.append(f"horizon.{horizon}")
+    return Profile("+".join(parts), weights, source=base.source
+                   + (f"; tilts {tilts}" if tilts else "") + (f"; horizon {horizon}" if horizon != "swing" else ""))
+
+
+def _num(value: object) -> float | None:
+    return float(value) if _finite(value) else None
+
+
+def raw_features(indicators: Mapping[str, object], fundamentals: Mapping[str, Mapping],
+                 financials: Mapping[str, Mapping] | None = None) -> dict[str, dict[str, float | None]]:
+    """Raw feature values per symbol, `None` wherever a value was not measured.
+
+    Point in time (rule 1): a pure function of what it is handed. The indicators come from history
+    up to the run's as_of and the statements are the latest filed; nothing here reads a clock or
+    fetches anything.
+    """
+    financials = financials or {}
+    out: dict[str, dict[str, float | None]] = {}
+    for symbol, ind in indicators.items():
+        fund = fundamentals.get(symbol) or {}
+        out[symbol] = {
+            "rel_strength": _num(getattr(ind, "rel_strength", None)),
+            "dist_from_52w_high": _num(getattr(ind, "dist_from_52w_high", None)),
+            "realised_vol": _num(getattr(ind, "realised_vol", None)),
+            "gross_profitability": _num(_factors.gross_profitability(financials.get(symbol))),
+            "roce": _num(fund.get("roce")),
+            "roe": _num(fund.get("roe")),
+            "debt_equity": _num(fund.get("debt_equity")),
+            "pe": _num(fund.get("pe")),
+            "pb": _num(fund.get("pb")),
+            "rev_growth_yoy": _num(fund.get("rev_growth_yoy")),
+            "profit_growth_yoy": _num(fund.get("profit_growth_yoy")),
+        }
+    return out

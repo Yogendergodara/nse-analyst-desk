@@ -107,6 +107,29 @@ for _field in ("pe", "debt_equity", "roce", "rev_growth_yoy", "profit_growth_yoy
         read_as=_field.replace("_", " "), requires=frozenset({_field}), llm_allowed=False)
 
 
+# Tilts (QUERY_ROUTING §5.4): they change the sleeve weights, not who is eligible. The weights are
+# DECLARED PRIORS, chosen before looking at any result and never tuned to the mock; Stage 6 (IC with
+# Benjamini-Hochberg across profiles) is what decides whether one earns its place.
+TILT_WEIGHTS: dict[str, dict[str, float]] = {
+    "tilt.growth": {"growth": 0.50, "momentum": 0.20, "quality": 0.20, "value": 0.10},
+    "tilt.value": {"value": 0.50, "quality": 0.30, "momentum": 0.20},
+    "tilt.momentum": {"momentum": 0.60, "quality": 0.20, "low_vol": 0.20},
+    "tilt.quality": {"quality": 0.60, "low_vol": 0.20, "value": 0.20},
+    "tilt.defensive": {"low_vol": 0.60, "quality": 0.30, "value": 0.10},
+}
+_TILT_TRIGGERS = {
+    "tilt.growth": ("growth", "fast growing", "high growth"),
+    "tilt.value": ("value", "cheap", "undervalued"),
+    "tilt.momentum": ("momentum", "trending", "strong stocks"),
+    "tilt.quality": ("quality", "strong business", "compounders"),
+    "tilt.defensive": ("defensive", "stable", "low volatility"),
+}
+for _tid, _weights in TILT_WEIGHTS.items():
+    CATALOGUE[_tid] = Concept(
+        _tid, "tilt", triggers=_TILT_TRIGGERS[_tid], tilt=dict(_weights),
+        read_as="tilted to " + _tid.split(".")[1])
+
+
 def register(concept: Concept) -> None:
     """Add a concept (used by the tasks that build presets and tilts, and by tests)."""
     CATALOGUE[concept.id] = concept
@@ -212,11 +235,13 @@ def validate_uses(items: Any, *, from_model: bool = True) -> tuple[list[ConceptU
     return uses, ignored
 
 
-def match_triggers(text: str, kinds: tuple[Kind, ...]) -> list[tuple[Concept, str]]:
+def match_triggers(text: str, kinds: tuple[Kind, ...],
+                   skip: frozenset[str] | set[str] = frozenset()) -> list[tuple[Concept, str]]:
     """Concepts of the given kinds whose trigger phrase appears in `text` as whole words.
 
     The longest phrase wins, and a phrase consumed by one concept is not matched again, so
     "long term" is horizon.long once and never also "term". Company names are never matched here.
+    Phrases in `skip` are left alone (the numeric parser owns them).
     """
     import re
 
@@ -224,7 +249,7 @@ def match_triggers(text: str, kinds: tuple[Kind, ...]) -> list[tuple[Concept, st
     hits: list[tuple[Concept, str]] = []
     phrases = sorted(
         ((t, c) for c in CATALOGUE.values() if c.kind in kinds and c.status == "exists"
-         for t in c.triggers),
+         for t in c.triggers if t not in skip),
         key=lambda tc: (-len(tc[0]), tc[0]))
     for phrase, concept in phrases:
         pattern = rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])"
