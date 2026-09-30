@@ -565,6 +565,7 @@ def resolve(
 
     rows = list(universe)
     dropped: dict[str, int] = {}
+    unmeasured: str | None = None
 
     # ---- sector
     if intent.sectors:
@@ -587,7 +588,12 @@ def resolve(
         }
         usable = {s: v for s, v in values.items() if isinstance(v, (int, float))}
         if not usable:
-            continue
+            # Nobody has this measure. Skipping the constraint would let every remaining company
+            # through as if it had passed: a data outage presented as an answer. Empty, and say why.
+            dropped[constraint.describe()] = len(rows)
+            unmeasured = constraint.describe()
+            rows = []
+            break
 
         before = len(rows)
 
@@ -644,6 +650,13 @@ def resolve(
     result.symbols = [r["symbol"] for r in rows]
     result.ordered_by = ordering.describe() if ordering is not None else None
     result.dropped = dropped
+
+    if not result.symbols and unmeasured is not None:
+        result.reason = (
+            f"No covered company has a measured value for '{unmeasured}', so it cannot be applied "
+            "- and it is not skipped, because skipping would list every company as a match."
+        )
+        return result
 
     if not result.symbols:
         emptied = max(dropped, key=dropped.get) if dropped else "the filters"

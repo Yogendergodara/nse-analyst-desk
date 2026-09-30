@@ -244,3 +244,22 @@ def test_an_invalid_size_is_reported_not_silently_dropped():
 
 def _resolve_plain(reading):
     return asyncio.run(resolve_reading(reading, UNIVERSE, {}, size_of=SizeBands(), tags={}))
+
+
+def test_a_constraint_nobody_has_data_for_empties_the_list_instead_of_widening_it():
+    """The headline failure: fundamentals are missing (a data outage), so 'lowest debt' cannot be
+    applied to anyone - and the old code skipped the constraint, returning every pharma company as
+    if all of them passed. An unmeasurable filter must say so and return nothing."""
+    import asyncio
+
+    from alphadesk.adapters.mock_nse import get_adapter
+    from alphadesk.services import query_reader as qr
+
+    universe = get_adapter("mock", 502).universe()
+    reading = asyncio.run(qr.read_query("low debt pharma", universe, llm_factory=None,
+                                        tag_vocabulary=[]))
+    eligible = asyncio.run(qr.resolve_reading(reading, universe, {}, None, {}))
+
+    assert eligible.symbols == []
+    assert eligible.emptied_by == "lowest debt equity"
+    assert "has a measured value" in eligible.reason
