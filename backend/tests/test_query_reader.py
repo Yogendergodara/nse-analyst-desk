@@ -226,7 +226,7 @@ def test_an_explicit_size_phrase_in_the_query_beats_the_models_guess():
 
 def test_a_horizon_only_reading_is_accepted_and_selects_nothing():
     """It is a true reading of what was asked, and honestly nothing to filter on."""
-    r = _read("stocks for the long term", _LLM({"horizon": "positional"}))
+    r = _read("stocks to hold", _LLM({"horizon": "positional"}))
     assert r.filters.horizon == "positional" and r.source == "llm"
     assert _resolve_plain(r).symbols == [] and _resolve_plain(r).emptied_by == "query"
 
@@ -263,3 +263,9 @@ def test_a_constraint_nobody_has_data_for_empties_the_list_instead_of_widening_i
     assert eligible.symbols == []
     assert eligible.emptied_by == "lowest debt equity"
     assert "has a measured value" in eligible.reason
+
+
+def test_a_horizon_stated_in_the_words_beats_the_models_guess_and_says_so():
+    r = _read("stocks for the long term", _LLM({"horizon": "positional"}))
+    assert r.filters.horizon == "long" and r.sources["horizon"] == "keywords"
+    assert any("positional" in note and "overridden" in note for note in r.ignored)

@@ -20,13 +20,16 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from alphadesk.agents.contracts import register_prompt
+from alphadesk.domain import concepts
 from alphadesk.services import themes
 from alphadesk.services.filtered_top import Closest, Eligible
 
 log = logging.getLogger(__name__)
 
 SIZES = ("large", "mid", "small")
-HORIZONS = ("intraday", "swing", "positional")
+HORIZONS = ("intraday", "swing", "positional", "long")
+# Kinds of concept recognised from the catalogue's trigger phrases. Grown as each kind is built.
+TRIGGER_KINDS: tuple = ("horizon",)
 MAX_CLOSEST_SYMBOLS = 30
 
 # Phrases that name a size band. Taken out of the text BEFORE the keyword parser sees it:
@@ -51,10 +54,12 @@ Use ONLY these vocabularies, exactly as written:
 - sectors: the list given
 - industries: the list given (may be empty)
 - size: "large", "mid", "small" or null
-- horizon: "intraday", "swing", "positional" or null
+- horizon: "intraday", "swing", "positional", "long" or null
+- preset: one id from the list given, or null
+- tilts: ids from the list given (at most two), or []
 
 Leave a field empty if the request does not ask for it. Reply with ONE JSON object:
-{"sectors": [], "industries": [], "size": null, "horizon": null}"""
+{"sectors": [], "industries": [], "size": null, "horizon": null, "preset": null, "tilts": []}"""
 
 register_prompt("query_reader", QUERY_READER_SYSTEM)
 
@@ -80,10 +85,13 @@ class Filters:
     industries: list[str] = field(default_factory=list)
     size: str | None = None
     horizon: str = "swing"
+    preset: str | None = None                       # a preset concept id, e.g. "preset.dividend"
+    tilts: list[str] = field(default_factory=list)  # tilt concept ids, at most two
 
     def to_dict(self) -> dict:
         return {"sectors": self.sectors, "industries": self.industries,
-                "size": self.size, "horizon": self.horizon}
+                "size": self.size, "horizon": self.horizon,
+                "preset": self.preset, "tilts": self.tilts}
 
 
 @dataclass
@@ -99,6 +107,27 @@ class QueryReading:
     def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
         return cls(text=text, filters=Filters(list(sectors), list(industries), size),
                    intent=themes.QueryIntent(query=text), source="keywords")
+
+    @property
+    def plan(self) -> concepts.QueryPlan:
+        """This reading as a QueryPlan: catalogue concepts only, never a symbol from a model."""
+        f = self.filters
+        uses = [concepts.ConceptUse("filter.sector", {"name": s}) for s in f.sectors]
+        uses += [concepts.ConceptUse("filter.industry", {"name": i}) for i in f.industries]
+        if f.size:
+            uses.append(concepts.ConceptUse("filter.size", {"band": f.size}))
+        uses += [concepts.ConceptUse("filter.company", {"symbol": s}) for s in self.intent.names]
+        for c in self.intent.constraints:
+            uses.append(concepts.ConceptUse(f"constraint.{c.field}",
+                                            {"operator": c.operator, "value": c.value}))
+        if f.preset:
+            uses.append(concepts.ConceptUse(f.preset))
+        uses += [concepts.ConceptUse(t) for t in f.tilts]
+        if f.horizon != "swing":
+            uses.append(concepts.ConceptUse(f"horizon.{f.horizon}"))
+        ignored = [concepts.Ignored(i["text"], i["why"]) for i in self.intent.ignored]
+        return concepts.QueryPlan(text=self.text, concepts=tuple(uses), ignored=tuple(ignored),
+                                  source=self.source)
 
     @property
     def names(self) -> list[str]:
@@ -190,6 +219,11 @@ def _extract_size(text: str) -> tuple[str | None, str]:
     return None, lowered
 
 
+def _catalogue_ids(kind: str) -> list[str]:
+    """Ids of the usable concepts of a kind the model may name (the prompt's vocabulary)."""
+    return sorted(c.id for c in concepts.of_kind(kind, llm_only=True))
+
+
 def _canonical(values: Any, vocabulary: list[str], label: str, ignored: list[str]) -> list[str]:
     """Keep only values that are in the vocabulary (case-insensitive), report the rest."""
     lookup = {v.lower(): v for v in vocabulary}
@@ -213,6 +247,10 @@ async def read_query(
     # company, not also a chemicals filter. Nothing else is ever matched against a name.
     named = themes.company_matches(text, universe)
     size_words, stripped = _extract_size(themes.strip_company_phrases(text, named))
+    # Concepts recognised by their catalogue trigger phrases ("long term", "retirement"). Their
+    # words are consumed, so they are not also reported as words the parser could not use.
+    hits = concepts.match_triggers(stripped, TRIGGER_KINDS)
+    stripped = concepts.strip_triggers(stripped, [phrase for _, phrase in hits])
     intent = themes.parse_query(stripped)
     intent.names = [r["symbol"] for r in named]
     intent.name_labels = [r["name"] for r in named]
@@ -224,6 +262,11 @@ async def read_query(
     filters = Filters(size=size_words)
     source = "keywords"
     sources: dict[str, str] = {}          # which of the two readers supplied each field
+    horizons = [c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")]
+    if horizons:
+        filters.horizon, sources["horizon"] = horizons[0], "keywords"
+        ignored += [f"Ignored: horizon '{h}' (the query already asked for '{horizons[0]}')"
+                    for h in horizons[1:]]
 
     factory = _default_llm if llm_factory is _DEFAULT else llm_factory
     llm = factory() if factory is not None else None
@@ -234,6 +277,8 @@ async def read_query(
             f"REQUEST: {text}\n"
             f"sectors: {sectors_vocab}\n"
             f"industries: {sorted(tag_vocabulary)}\n"
+            f"presets: {_catalogue_ids('preset')}\n"
+            f"tilts: {_catalogue_ids('tilt')}\n"
         )
         try:
             data, _ms = await llm.complete_json(
@@ -245,7 +290,7 @@ async def read_query(
 
         if isinstance(data, dict):
             for key in data:
-                if key not in ("sectors", "industries", "size", "horizon"):
+                if key not in ("sectors", "industries", "size", "horizon", "preset", "tilts"):
                     ignored.append(
                         f"field '{key}' ({data[key]!r}) is not something a reading may contain")
             sectors = _canonical(data.get("sectors"), sectors_vocab, "sector", ignored)
@@ -261,7 +306,21 @@ async def read_query(
             # ANY valid field is a reading (a size alone, a horizon alone): the model may
             # understand what the keyword parser cannot ("mid tire"). Each field then takes the
             # model's value, or falls back to the words for the fields the model left empty.
-            if sectors or industries or size or horizon:
+            preset = data.get("preset")
+            if preset is not None and preset not in _catalogue_ids("preset"):
+                ignored.append(f"preset '{preset}' is not in the catalogue")
+                preset = None
+            tilts: list[str] = []
+            for t in data.get("tilts") if isinstance(data.get("tilts"), list) else []:
+                if t in _catalogue_ids("tilt"):
+                    if t not in tilts:
+                        tilts.append(t)
+                else:
+                    ignored.append(f"tilt '{t}' is not in the catalogue")
+            if len(tilts) > 2:
+                ignored.append(f"tilts {tilts[2:]} dropped: at most two tilts combine")
+                tilts = tilts[:2]
+            if sectors or industries or size or horizon or preset or tilts:
                 source = "llm"
                 filters.industries = industries
                 if sectors:
@@ -274,8 +333,17 @@ async def read_query(
                             "the words in the query were used (model reading overridden)")
                 elif size:
                     filters.size, sources["size"] = size, "llm"
-                if horizon:
+                if horizon and not horizons:
                     filters.horizon, sources["horizon"] = horizon, "llm"
+                elif horizon and horizon != horizons[0]:
+                    # Words in the query beat the model's guess, and the disagreement is shown.
+                    ignored.append(
+                        f"the model read horizon '{horizon}' but the query says '{horizons[0]}': "
+                        "the words in the query were used (model reading overridden)")
+                if preset:
+                    filters.preset, sources["preset"] = preset, "llm"
+                if tilts:
+                    filters.tilts, sources["tilts"] = tilts, "llm"
 
     if not filters.sectors and intent.sectors:
         filters.sectors, sources["sectors"] = list(intent.sectors), "keywords"

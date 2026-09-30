@@ -36,6 +36,7 @@ LOAD_BEARING = {
     "algo/mlops.py": "the model stage ladder and drift logic",
     "services/filtered_top.py": "the research loop with backfill - unwired, a filtered query has no research or replacement",
     "services/query_reader.py": "reads the query into validated filters and resolves them on the real universe",
+    "domain/concepts.py": "the concept catalogue - unwired, the reader has no vocabulary to validate a model against",
     "agents/research_verdict.py": "cited approve/flag/reject - unwired, research cannot remove or flag a name",
     "data/company_tags.py": "industry tags read from company disclosures",
     "services/research_effect.py": "measures whether research helped - unwired, nobody would know",

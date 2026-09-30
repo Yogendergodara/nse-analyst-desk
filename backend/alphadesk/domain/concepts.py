@@ -1,0 +1,245 @@
+"""The concept catalogue and the QueryPlan (QUERY_ROUTING §4, H4).
+
+A **concept** is something a user can ask for: a sector, a size band, a horizon, a numeric
+constraint, and later presets and tilts. The catalogue is the *only* vocabulary the query reader
+may use, so it is also the guard: whatever the model returns is validated against it, and anything
+that is not a catalogue id with declared parameters is dropped into `ignored` - never used.
+
+A `QueryPlan` therefore never contains a ticker, a weight, a threshold the user did not state, or an
+algorithm name. Those belong to the router and to `algo/`, not to a model's output.
+
+Only concepts that WORK are listed as `exists`. A concept that is not built yet is either absent or
+carries `status="blocked"` with its reason, so the reader can say "unavailable: needs X" instead of
+silently dropping the word.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+Kind = Literal["filter", "preset", "tilt", "horizon", "constraint"]
+Status = Literal["exists", "new", "blocked"]
+
+
+@dataclass(frozen=True)
+class ParamSpec:
+    """A declared parameter: a value from `choices`, or a number within `[low, high]`."""
+
+    choices: tuple[str, ...] | None = None
+    low: float | None = None
+    high: float | None = None
+
+    def accepts(self, value: Any) -> bool:
+        if self.choices == ():                     # any short string; the caller checks the vocabulary
+            return isinstance(value, str) and 0 < len(value) <= 60
+        if self.choices is not None:
+            return isinstance(value, str) and value in self.choices
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        return (self.low is None or value >= self.low) and (self.high is None or value <= self.high)
+
+
+@dataclass(frozen=True)
+class Concept:
+    id: str
+    kind: Kind
+    triggers: tuple[str, ...] = ()
+    params: dict[str, ParamSpec] = field(default_factory=dict)
+    # Weight deltas for a tilt, or the profile id for a preset / size band. Filled by the tasks that
+    # introduce them; the catalogue itself never holds a weight the user did not ask for.
+    profile: str | None = None
+    tilt: dict[str, float] | None = None
+    research_questions: tuple[str, ...] = ()
+    requires: frozenset[str] = frozenset()
+    min_history_bars: int | None = None
+    read_as: str = ""
+    status: Status = "exists"
+    blocked_reason: str | None = None
+    # May the query-reading MODEL name this concept? Constraints and company matches carry numbers
+    # or symbols the user typed; they come from the deterministic parser only.
+    llm_allowed: bool = True
+    # A refusal concept is understood and declined ("intraday": daily data only), not searched.
+    refuses: str | None = None
+
+
+def _c(*concepts: Concept) -> dict[str, Concept]:
+    return {c.id: c for c in concepts}
+
+
+SIZE_BANDS = ("large", "mid", "small")
+
+CATALOGUE: dict[str, Concept] = _c(
+    Concept("filter.sector", "filter", params={"name": ParamSpec(choices=())},
+            read_as="{name}", requires=frozenset({"sector"})),
+    Concept("filter.industry", "filter", params={"name": ParamSpec(choices=())},
+            read_as="{name}", requires=frozenset({"company_tags"})),
+    Concept("filter.size", "filter",
+            triggers=("large cap", "mid cap", "mid tier", "midcap", "small cap", "small companies"),
+            params={"band": ParamSpec(choices=SIZE_BANDS)}, read_as="{band} cap",
+            requires=frozenset({"market_cap", "size_cutoffs"})),
+    Concept("filter.company", "filter", params={"symbol": ParamSpec(choices=())},
+            read_as="company: {symbol}", llm_allowed=False),
+    Concept("horizon.swing", "horizon",
+            triggers=("short term", "short-term", "swing", "swing trading", "weeks"),
+            read_as="swing (weeks)"),
+    Concept("horizon.positional", "horizon",
+            triggers=("medium term", "medium-term", "positional", "1-3 months", "few months"),
+            read_as="positional (1-3 months)"),
+    Concept("horizon.long", "horizon",
+            triggers=("long term", "long-term", "for years", "sip", "retirement", "retire"),
+            read_as="long term"),
+    Concept("horizon.intraday", "horizon",
+            triggers=("intraday", "scalping", "day trading", "for today", "today"),
+            read_as="intraday", refuses="daily data only; intraday is not supported"),
+)
+
+# Numeric constraints come from the deterministic parser (`themes.py`), one concept per field, so a
+# model cannot state a number the user did not.
+for _field in ("pe", "debt_equity", "roce", "rev_growth_yoy", "profit_growth_yoy", "market_cap",
+               "return_6m", "promoter_pledge"):
+    CATALOGUE[f"constraint.{_field}"] = Concept(
+        f"constraint.{_field}", "constraint",
+        params={"operator": ParamSpec(choices=("<=", ">=")),
+                "value": ParamSpec(low=-1e12, high=1e12)},
+        read_as=_field.replace("_", " "), requires=frozenset({_field}), llm_allowed=False)
+
+
+def register(concept: Concept) -> None:
+    """Add a concept (used by the tasks that build presets and tilts, and by tests)."""
+    CATALOGUE[concept.id] = concept
+
+
+def of_kind(kind: Kind, *, llm_only: bool = False, usable_only: bool = True) -> list[Concept]:
+    return [c for c in CATALOGUE.values()
+            if c.kind == kind and (not llm_only or c.llm_allowed)
+            and (not usable_only or c.status == "exists")]
+
+
+# ------------------------------------------------------------------------------------------ plan
+
+
+@dataclass(frozen=True)
+class ConceptUse:
+    id: str
+    params: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "params": dict(sorted(self.params.items()))}
+
+
+@dataclass(frozen=True)
+class Ignored:
+    text: str
+    why: str
+
+    def to_dict(self) -> dict:
+        return {"text": self.text, "why": self.why}
+
+
+@dataclass(frozen=True)
+class QueryPlan:
+    text: str
+    concepts: tuple[ConceptUse, ...]
+    ignored: tuple[Ignored, ...] = ()
+    alternatives: tuple["QueryPlan", ...] = ()
+    source: Literal["llm", "keywords"] = "keywords"
+
+    def ids(self) -> list[str]:
+        return [c.id for c in self.concepts]
+
+    def get(self, concept_id: str) -> list[ConceptUse]:
+        return [c for c in self.concepts if c.id == concept_id]
+
+    def to_dict(self) -> dict:
+        return {"text": self.text, "concepts": [c.to_dict() for c in self.concepts],
+                "ignored": [i.to_dict() for i in self.ignored], "source": self.source}
+
+    @property
+    def plan_hash(self) -> str:
+        return "sha256:" + canonical_hash({"concepts": [c.to_dict() for c in self.concepts]})
+
+
+def canonical_hash(obj: Any) -> str:
+    """sha256 of the canonical JSON: sorted keys, no whitespace, so equal plans hash equal."""
+    blob = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def validate_uses(items: Any, *, from_model: bool = True) -> tuple[list[ConceptUse], list[Ignored]]:
+    """Turn a model's `[{"id": ..., "params": {...}}]` into concept uses, dropping the rest.
+
+    An unknown id, a concept the model may not name, an undeclared parameter, or a parameter value
+    outside its spec is dropped and reported. This is the guard behind "the LLM never picks an
+    algorithm, sets a weight, invents a threshold or names a ticker" (§8.4).
+    """
+    uses: list[ConceptUse] = []
+    ignored: list[Ignored] = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict) or "id" not in item:
+            ignored.append(Ignored(repr(item)[:60], "not a concept use"))
+            continue
+        concept = CATALOGUE.get(str(item["id"]))
+        if concept is None or concept.status != "exists":
+            ignored.append(Ignored(str(item["id"]), "not a concept in the catalogue"))
+            continue
+        if from_model and not concept.llm_allowed:
+            ignored.append(Ignored(concept.id, "this comes from the query's own words, not the model"))
+            continue
+        raw = item.get("params") or {}
+        if not isinstance(raw, dict):
+            ignored.append(Ignored(concept.id, "params must be an object"))
+            continue
+        params: dict[str, Any] = {}
+        bad = False
+        for key, value in raw.items():
+            spec = concept.params.get(key)
+            if spec is None:
+                ignored.append(Ignored(f"{concept.id}.{key}", "not a declared parameter"))
+                bad = True
+            elif not spec.accepts(value):
+                ignored.append(Ignored(f"{concept.id}.{key}={value!r}", "outside the declared values"))
+                bad = True
+            else:
+                params[key] = value
+        if bad or any(k not in params for k in concept.params):
+            if not bad:
+                ignored.append(Ignored(concept.id, "missing a required parameter"))
+            continue
+        uses.append(ConceptUse(concept.id, params))
+    return uses, ignored
+
+
+def match_triggers(text: str, kinds: tuple[Kind, ...]) -> list[tuple[Concept, str]]:
+    """Concepts of the given kinds whose trigger phrase appears in `text` as whole words.
+
+    The longest phrase wins, and a phrase consumed by one concept is not matched again, so
+    "long term" is horizon.long once and never also "term". Company names are never matched here.
+    """
+    import re
+
+    lowered = f" {text.lower()} "
+    hits: list[tuple[Concept, str]] = []
+    phrases = sorted(
+        ((t, c) for c in CATALOGUE.values() if c.kind in kinds and c.status == "exists"
+         for t in c.triggers),
+        key=lambda tc: (-len(tc[0]), tc[0]))
+    for phrase, concept in phrases:
+        pattern = rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])"
+        if re.search(pattern, lowered):
+            lowered = re.sub(pattern, " ", lowered)
+            if all(concept.id != c.id for c, _ in hits):
+                hits.append((concept, phrase))
+    return hits
+
+
+def strip_triggers(text: str, phrases: list[str]) -> str:
+    import re
+
+    out = f" {text} "
+    for phrase in sorted(phrases, key=len, reverse=True):
+        out = re.sub(rf"(?<![A-Za-z0-9]){re.escape(phrase)}(?![A-Za-z0-9])", " ", out,
+                     flags=re.IGNORECASE)
+    return " ".join(out.split())
