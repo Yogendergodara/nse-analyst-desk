@@ -41,7 +41,10 @@ _CORE: list[tuple[str, str, str]] = [
     ("KOTAKBANK", "Kotak Mahindra Bank", "Banking"),
     ("MARUTI", "Maruti Suzuki", "Auto"),
     ("SUNPHARMA", "Sun Pharmaceutical", "Pharma"),
-    ("TATAMOTORS", "Tata Motors", "Auto"),
+    # Was TATAMOTORS, which Yahoo no longer serves (404). TMPV's previous name on Yahoo is
+    # "Tata Motors Limited" and it carries the old history (first trade 1991): the same company,
+    # renamed. Found and verified by scripts/find_recent_listings.py (P-7), 2026-09-30.
+    ("TMPV", "Tata Motors Passenger Vehicles", "Auto"),
     ("TITAN", "Titan Company", "Consumer Durables"),
     ("ULTRACEMCO", "UltraTech Cement", "Infra"),
     ("ASIANPAINT", "Asian Paints", "Chemicals"),
@@ -98,7 +101,8 @@ _CORE: list[tuple[str, str, str]] = [
     # resolve is already logged and skipped (`$X.NS: No data found`), never
     # fabricated into a price. Expect a handful to need pruning or correcting
     # over time - e.g. a corporate action changes the listed symbol - the same
-    # way TATAMOTORS above already needed a look.
+    # way TATAMOTORS above already needed a look. `scripts/find_recent_listings.py` lists every
+    # entry Yahoo cannot serve and looks for its successor in the data (P-7).
     ("BANKBARODA", "Bank of Baroda", "Banking"),
     ("PNB", "Punjab National Bank", "Banking"),
     ("CANBK", "Canara Bank", "Banking"),
@@ -107,6 +111,8 @@ _CORE: list[tuple[str, str, str]] = [
     ("AUBANK", "AU Small Finance Bank", "Banking"),
     ("BANDHANBNK", "Bandhan Bank", "Banking"),
 
+    # Yahoo does not serve LTIM (404) and no field in its data names a successor, so it stays
+    # here, logged and skipped, until one is confirmed (P-7). Not replaced from memory.
     ("LTIM", "LTIMindtree", "IT"),
     ("MPHASIS", "Mphasis", "IT"),
     ("PERSISTENT", "Persistent Systems", "IT"),
@@ -155,7 +161,9 @@ _CORE: list[tuple[str, str, str]] = [
     ("AMBUJACEM", "Ambuja Cements", "Infra"),
     ("ACC", "ACC Ltd", "Infra"),
     ("IRB", "IRB Infrastructure Developers", "Infra"),
-    ("GMRINFRA", "GMR Airports Infrastructure", "Infra"),
+    # Was GMRINFRA, which Yahoo no longer serves. GMRAIRPORT is the one NSE quote whose name
+    # starts "GMR Airports" (previous name "GMR Infrastructure"); first trade 2006. P-7.
+    ("GMRAIRPORT", "GMR Airports", "Infra"),
 
     ("OBEROIRLTY", "Oberoi Realty", "Realty"),
     ("PRESTIGE", "Prestige Estates Projects", "Realty"),
@@ -207,6 +215,40 @@ _CORE: list[tuple[str, str, str]] = [
     ("COCHINSHIP", "Cochin Shipyard", "Capital Goods"),
     ("BEML", "BEML Ltd", "Capital Goods"),
     ("MAZDOCK", "Mazagon Dock Shipbuilders", "Capital Goods"),
+
+    # Recent listings (P-7). Not typed from memory: every row below is the output of
+    # `scripts/find_recent_listings.py` run on 2026-09-30 - an NSE quote in Yahoo's screener,
+    # first traded within 5 years, market cap at least AMFI's mid-cap cut-off, at least 64 daily
+    # bars through YFinanceNSEAdapter, a listing date from the adapter, Yahoo's company name, and a
+    # sector from the script's fixed SECTOR_TABLE. Largest first. Re-run the script to refresh; a
+    # name Yahoo's industry does not map (internet retail, hotels, education...) is left out.
+    ("HYUNDAI", "Hyundai Motor India", "Auto"),
+    ("VAML", "Vedanta Aluminium Metal", "Metals"),
+    ("TMCV", "Tata Motors", "Auto"),
+    ("ICICIAMC", "ICICI Prudential Asset Management Company", "Financials"),
+    ("JIOFIN", "Jio Financial Services", "Financials"),
+    ("TATACAP", "Tata Capital", "Financials"),
+    ("LENSKART", "Lenskart Solutions", "Pharma"),
+    ("LGEINDIA", "LG Electronics India", "Consumer Durables"),
+    ("ENRIN", "Siemens Energy India", "Power"),
+    ("GROWW", "Billionbrains Garage Ventures", "Financials"),
+    ("PAYTM", "One97 Communications", "IT"),
+    ("LLOYDSME", "Lloyds Metals and Energy", "Metals"),
+    ("NTPCGREEN", "NTPC Green Energy", "Power"),
+    ("BHARTIHEXA", "Bharti Hexacom", "Telecom"),
+    ("BAJAJHFL", "Bajaj Housing Finance", "Financials"),
+    ("WAAREEENER", "Waaree Energies", "Capital Goods"),
+    ("ATHERENERG", "Ather Energy", "Auto"),
+    ("HDBFS", "HDB Financial Services", "Financials"),
+    ("POLICYBZR", "PB Fintech", "Financials"),
+    ("PIRAMALFIN", "Piramal Finance", "Financials"),
+    ("ANTHEM", "Anthem Biosciences", "Pharma"),
+    ("CPPLUS", "Aditya Infotech", "Capital Goods"),
+    ("AIIL", "Authum Investment & Infrastructure", "Financials"),
+    ("PREMIERENE", "Premier Energies", "Capital Goods"),
+    ("EMCURE", "Emcure Pharmaceuticals", "Pharma"),
+    ("MEDANTA", "Global Health", "Pharma"),
+    ("ANANDRATHI", "Anand Rathi Wealth", "Financials"),
 ]
 
 
