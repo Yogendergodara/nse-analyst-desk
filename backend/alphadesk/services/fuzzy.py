@@ -38,6 +38,7 @@ NOT_TYPOS = frozenset({
     "banker", "bankers",          # banks
     "cheer", "poser", "powder",   # cheap / power / poser
     "carpet", "metallic",         # car / metal
+    "prices", "pricey",           # priced (a price filter only ever comes with a number)
 })
 
 

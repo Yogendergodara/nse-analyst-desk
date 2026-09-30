@@ -100,7 +100,7 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("oversold auto stocks", {"filter.sector:Auto", "tilt.contrarian"}, set(), "H17"),
     ("breakout FMCG stocks for swing trading",
      {"filter.sector:FMCG", "tilt.breakout"}, set(), "H17"),
-    ("stocks under 500 rupees", {"filter.price:500"}, set(), "H14"),
+    ("stocks under 500 rupees", {"constraint:price ≤ 500"}, set(), None),
 ]
 
 

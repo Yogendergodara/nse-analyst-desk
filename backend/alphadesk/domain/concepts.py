@@ -107,7 +107,7 @@ CATALOGUE: dict[str, Concept] = _c(
 # Numeric constraints come from the deterministic parser (`themes.py`), one concept per field, so a
 # model cannot state a number the user did not.
 for _field in ("pe", "debt_equity", "roce", "rev_growth_yoy", "profit_growth_yoy", "market_cap",
-               "return_6m", "promoter_pledge"):
+               "return_6m", "promoter_pledge", "price"):
     CATALOGUE[f"constraint.{_field}"] = Concept(
         f"constraint.{_field}", "constraint",
         params={"operator": ParamSpec(choices=("<=", ">=")),

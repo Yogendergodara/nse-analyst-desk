@@ -659,6 +659,9 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
             if actions:
                 frame, _ = ca_mod.adjust_series(frame, ca_mod.dedupe_actions(actions))
             closes = frame["close"]
+            # The last close, for "under 500 rupees". Unknown stays unknown (no entry).
+            if len(closes):
+                entry["price"] = float(closes.iloc[-1])
             if len(closes) >= 120:
                 entry["return_6m"] = float(
                     (closes.iloc[-1] / closes.iloc[-120] - 1) * 100

@@ -126,6 +126,11 @@ CONSTRAINTS: dict[str, dict] = {
                        # then filter on market cap. Paired with a company
                        # noun it is unambiguous.
                        "small company", "small companies", "small firm", "small firms", "small stock", "small stocks", "small cap", "small caps", "small tier", "small tiers", "small-tier", "tiny company", "tiny companies", "tiny firm", "tiny firms", "tiny stock", "tiny stocks", "tiny cap", "tiny caps", "tiny tier", "tiny tiers", "micro company", "micro companies", "micro firm", "micro firms", "micro stock", "micro stocks", "micro cap", "micro caps", "micro tier", "micro tiers", "mid company", "mid companies", "mid firm", "mid firms", "mid stock", "mid stocks", "mid cap", "mid caps", "mid tier", "mid tiers", "mid-tier", "midtier", "middle tier", "middle tiers", "medium company", "medium companies", "medium firm", "medium firms", "medium stock", "medium stocks", "medium cap", "medium caps", "medium tier", "medium tiers", "large company", "large companies", "large firm", "large firms", "large stock", "large stocks", "large cap", "large caps", "large tier", "large tiers", "large-tier", "big company", "big companies", "big firm", "big firms", "big stock", "big stocks", "big cap", "big caps", "big tier", "big tiers", "huge company", "huge companies", "huge firm", "huge firms", "huge stock", "huge stocks", "huge cap", "huge caps", "huge tier", "huge tiers", "mega company", "mega companies", "mega firm", "mega firms", "mega stock", "mega stocks", "mega cap", "mega caps", "mega tier", "mega tiers", "top tier", "top tiers", "top-tier"]},
+    # "under 500 rupees" - the last close. Only ever with the user's own number (see parse_query):
+    # "low price" alone is not a threshold, and inventing one would be a number the system made up.
+    # Bare "price" is not a word here: it is inside "price to earnings".
+    "price": {"field": "price", "lower_is_better": True, "needs_number": True,
+              "words": ["rupees", "rupee", "priced", "share price", "stock price"]},
     # "best performing" - measured, not asserted. Trailing return over the
     # window the rest of the system uses.
     "performance": {"field": "return_6m", "lower_is_better": False,
@@ -323,6 +328,10 @@ def _number_owners(text: str, positions: dict[str, tuple[int, int]]) -> dict[str
     owners: dict[str, float] = {}
 
     for match in _NUMBER.finditer(text):
+        # "top 10" is a count, never a threshold: skip it here, or it claims the constraint word
+        # nearest to it and the real number ("under 500 rupees") is never considered.
+        if re.search(r"\btop\s*$", text[: match.start()]):
+            continue
         centre = (match.start() + match.end()) / 2
         nearest, best = None, float("inf")
 
@@ -449,6 +458,9 @@ def parse_query(query: str) -> QueryIntent:
     text = (query or "").lower().strip()
     if not text:
         return intent
+    # "₹500", "rs 500", "rs.500" -> "rupees 500": one spelling for the price constraint to find.
+    text = re.sub(r"₹\s*", " rupees ", text)
+    text = re.sub(r"(?<![a-z])rs\.?\s*(?=\d)", " rupees ", text)
 
     consumed: set[str] = set()
 
@@ -489,10 +501,14 @@ def parse_query(query: str) -> QueryIntent:
         if value is not None and re.search(rf"\btop\s+{value:g}\b", text):
             value = None
 
+        consumed.update(word.split())
+        if spec.get("needs_number") and value is None:
+            intent.ignored.append({"text": word, "why": f"a {name} filter needs a number, "
+                                                        "e.g. 'under 500 rupees'"})
+            continue
         intent.constraints.append(
             Constraint(spec["field"], operator, value, source=word)
         )
-        consumed.update(word.split())
 
     # ---- leftover words are REPORTED, never used as filters
     silent = FUNCTION_WORDS | consumed | NEGATIONS
