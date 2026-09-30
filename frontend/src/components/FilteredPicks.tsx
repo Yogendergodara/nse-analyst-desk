@@ -1,0 +1,372 @@
+import { useEffect, useState } from 'react'
+import {
+  api,
+  type FilteredCorrection,
+  type FilteredResult,
+  type FilteredRow,
+} from '../lib/api'
+import { ActionChip, Button, Card, SymbolLink } from './ui'
+
+/**
+ * Ask for a Top 10 of a particular kind, answered by /api/picks/filtered.
+ *
+ * Three things this page has to make visible, because the backend decides them and a
+ * user cannot otherwise tell:
+ *
+ * **How the query was read.** "Read as" lists the filters the system understood, each
+ * one correctable in a click (change the sector, change the size, or drop it). A reader
+ * that turns "mid tire companies" into Auto + mid is only harmless if the person sees it.
+ *
+ * **Which names are exact and which are not.** Every row matches every filter. When
+ * nothing does, the main list is empty, the filter that emptied it is named, and the
+ * nearest real names sit in a separate section that says they do not satisfy the query.
+ *
+ * **That research is still running.** A `partial` answer is real but incomplete; the
+ * page polls the same request until it finishes.
+ */
+const EXAMPLES = ['chemical companies', 'top 10 mid cap banks', 'large cap IT', 'pharma']
+
+const POLL_MS = 4000
+const POLL_MAX_MS = 10 * 60 * 1000
+
+const VERDICT_STYLE: Record<string, string> = {
+  approve: 'border-bull/30 text-bull',
+  flag: 'border-warn/30 text-warn',
+  reject: 'border-bear/30 text-bear',
+  unavailable: 'border-edge text-slate-500',
+}
+
+export function FilteredPicks({
+  onActive,
+}: {
+  /** True while a filtered answer replaces the desk's own Top 10. */
+  onActive: (active: boolean) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [result, setResult] = useState<FilteredResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const ask = async (text: string, correct?: FilteredCorrection) => {
+    if (text.trim().length < 2) return
+    setBusy(true)
+    setError(null)
+    try {
+      const out = await api.filteredPicks(text.trim(), correct)
+      setResult(out)
+      onActive(true)
+    } catch (err: any) {
+      setError(err?.message ?? 'The query could not be run.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // A partial answer keeps researching on the server; fetch the same request until it is done.
+  const pendingId = result?.status === 'partial' ? result.request_id : null
+  useEffect(() => {
+    if (!pendingId) return
+    const started = Date.now()
+    const timer = setInterval(async () => {
+      if (Date.now() - started > POLL_MAX_MS) return clearInterval(timer)
+      try {
+        const next = await api.filteredResult(pendingId)
+        setResult(next)
+        if (next.status !== 'partial') clearInterval(timer)
+      } catch {
+        clearInterval(timer)
+      }
+    }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [pendingId])
+
+  const clear = () => {
+    setResult(null)
+    onActive(false)
+  }
+
+  return (
+    <div className="space-y-4">
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask(query)
+        }}
+      >
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ask for a Top 10, e.g. “top 10 mid cap chemical companies”"
+          maxLength={200}
+          aria-label="Filtered Top 10 query"
+          className="min-w-[16rem] flex-1 rounded border border-edge bg-ink-700 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600"
+        />
+        <Button busy={busy}>
+          Rank
+        </Button>
+        {result && (
+          <button
+            type="button"
+            onClick={clear}
+            className="rounded border border-edge px-2 py-2 text-xs text-slate-300 transition hover:border-accent/50 hover:text-accent"
+          >
+            ← back to the desk's Top 10
+          </button>
+        )}
+      </form>
+      {!result && (
+        <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+          Try:
+          {EXAMPLES.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => {
+                setQuery(e)
+                ask(e)
+              }}
+              className="rounded border border-edge px-1.5 py-0.5 hover:text-slate-300"
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-md border border-bear/40 bg-bear/10 px-3 py-2 text-xs text-bear">
+          {error}
+        </div>
+      )}
+
+      {result && <FilteredAnswer result={result} busy={busy} ask={ask} />}
+    </div>
+  )
+}
+
+function FilteredAnswer({
+  result,
+  busy,
+  ask,
+}: {
+  result: FilteredResult
+  busy: boolean
+  ask: (text: string, correct?: FilteredCorrection) => void
+}) {
+  const f = result.read_as.filters
+  const again = (correct: FilteredCorrection) => ask(result.query, correct)
+  const bands =
+    typeof result.size_bands === 'string' ? result.size_bands : result.size_bands?.label
+  const ignored = result.read_as.ignored
+    .map((i) => (typeof i === 'string' ? i : `${i.text} (${i.why})`))
+    // The backend already prefixes some entries; ranking words ("top") are not information.
+    .map((t) => t.replace(/^Ignored:\s*/i, ''))
+    .filter((t) => !t.includes('a ranking word'))
+    // A provider error is a fact about the reader, not a URL to show a user.
+    .map((t) => t.replace(/\s*\(Client error[^)]*\)/, '').replace(/\s+For more information check:\s*\S+/, ''))
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold text-white">{result.label}</h2>
+        <p className="text-xs text-slate-500">{result.message}</p>
+      </div>
+
+      {/* ---------------------------------------------------------- read as */}
+      <div
+        className="flex flex-wrap items-center gap-2 rounded-md border border-edge bg-ink-800 px-3 py-2 text-xs"
+        data-testid="read-as"
+      >
+        <span className="text-[10px] uppercase text-slate-600">Read as</span>
+        {[...f.sectors, ...f.industries].map((s) => (
+          <Chip key={s} user={result.read_as.sources.sectors === 'user'}>
+            {result.options?.sectors.length ? (
+              <select
+                value={s}
+                disabled={busy}
+                aria-label="Change sector"
+                onChange={(e) => again({ sector: e.target.value })}
+                className="bg-transparent text-slate-200"
+              >
+                {[...new Set([s, ...result.options.sectors])].map((o) => (
+                  <option key={o} value={o} className="bg-ink-700">
+                    {o}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              s
+            )}
+            <Drop label={`Remove ${s}`} disabled={busy} onClick={() => again({ drop: ['sector'] })} />
+          </Chip>
+        ))}
+        {f.size && (
+          <Chip user={result.read_as.sources.size === 'user'}>
+            <select
+              value={f.size}
+              disabled={busy}
+              aria-label="Change size"
+              onChange={(e) => again({ size: e.target.value })}
+              className="bg-transparent text-slate-200"
+            >
+              {(result.options?.sizes ?? ['large', 'mid', 'small']).map((o) => (
+                <option key={o} value={o} className="bg-ink-700">
+                  {o} cap
+                </option>
+              ))}
+            </select>
+            <Drop label="Remove size" disabled={busy} onClick={() => again({ drop: ['size'] })} />
+          </Chip>
+        )}
+        {result.read_as.constraints.map((c) => (
+          <Chip key={c}>
+            {c}
+            <Drop label={`Remove ${c}`} disabled={busy} onClick={() => again({ drop: [c] })} />
+          </Chip>
+        ))}
+        {!f.sectors.length && !f.industries.length && !f.size && !result.read_as.constraints.length && (
+          <span className="text-warn">nothing understood</span>
+        )}
+        {ignored.length > 0 && (
+          <span className="text-slate-500">Ignored: {ignored.join('; ')}</span>
+        )}
+        {bands && <span className="ml-auto text-[10px] text-slate-600">{bands}</span>}
+      </div>
+
+      {result.status === 'partial' && (
+        <div
+          className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent"
+          role="status"
+        >
+          Researching {result.meta.pending} more name{result.meta.pending === 1 ? '' : 's'} — the
+          list below is real but not complete yet, and updates by itself.
+        </div>
+      )}
+
+      {/* ---------------------------------------------------------- the rows */}
+      {result.rows.length > 0 && (
+        <div className="grid gap-3 xl:grid-cols-2">
+          {result.rows.map((r) => (
+            <RowCard key={r.symbol} row={r} />
+          ))}
+        </div>
+      )}
+
+      {result.rejected.length > 0 && (
+        <Card title={`${result.rejected.length} rejected on cited evidence`} subtitle="Replaced by the next name in the algorithm's order">
+          <ul className="space-y-1 text-xs text-slate-400">
+            {result.rejected.map((r) => (
+              <li key={r.symbol}>
+                <SymbolLink symbol={r.symbol} /> <span className="text-slate-600">#{r.algo_rank}</span> —{' '}
+                {r.reason}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* ------------------------------------------------ closest matches */}
+      {result.closest.options.length > 0 && (
+        <Card
+          title="Closest matches — these do NOT satisfy your query"
+          subtitle={
+            result.closest.emptied_by
+              ? `The filter that emptied the list: ${result.closest.emptied_by}`
+              : undefined
+          }
+        >
+          <ul className="space-y-2 text-xs">
+            {result.closest.options.map((o) => (
+              <li key={o.dropped}>
+                <div className="text-slate-300">
+                  {o.label} <span className="text-slate-600">· {o.count} real names</span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {o.symbols.slice(0, 12).map((s) => (
+                    <SymbolLink key={s} symbol={s} />
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {result.unrankable.length > 0 && (
+        <p className="text-[11px] text-slate-600">
+          {result.unrankable.length} matching name{result.unrankable.length === 1 ? '' : 's'} could
+          not be ranked and {result.unrankable.length === 1 ? 'is' : 'are'} not shown.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Chip({ children, user }: { children: React.ReactNode; user?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
+        user ? 'border-accent/50 text-accent' : 'border-edge text-slate-200'
+      }`}
+      title={user ? 'Set by you' : undefined}
+    >
+      {children}
+    </span>
+  )
+}
+
+function Drop({ label, onClick, disabled }: { label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="text-slate-500 hover:text-bear disabled:opacity-40"
+    >
+      ✕
+    </button>
+  )
+}
+
+function RowCard({ row }: { row: FilteredRow }) {
+  const v = row.research
+  return (
+    <Card>
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-slate-600">#{row.rank}</span>
+        <SymbolLink symbol={row.symbol} />
+        <ActionChip action={row.action} />
+        <span
+          className={`rounded border px-1.5 py-0.5 text-[10px] ${VERDICT_STYLE[v.verdict] ?? VERDICT_STYLE.unavailable}`}
+          title={v.cached ? 'Reused from an earlier identical question' : undefined}
+        >
+          research: {v.verdict}
+        </span>
+      </div>
+      <div className="text-[11px] text-slate-500">
+        {row.name} · {row.sector} · conviction {row.conviction.toFixed(1)}
+      </div>
+      <p className="mt-2 text-xs text-slate-400">{row.reason}</p>
+      {v.summary && <p className="mt-2 text-xs text-slate-300">{v.summary}</p>}
+      {v.concerns.length > 0 && (
+        <ul className="mt-2 space-y-0.5 text-[11px] text-warn">
+          {v.concerns.map((c) => (
+            <li key={c.claim}>
+              · {c.claim} <span className="text-slate-600">[{c.cites.join(', ')}]</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {v.uncited.length > 0 && (
+        <ul className="mt-1 space-y-0.5 text-[11px] text-slate-500">
+          {v.uncited.map((u) => (
+            <li key={u}>· unverified: {u}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}

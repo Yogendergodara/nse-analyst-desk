@@ -197,6 +197,73 @@ export interface FactorICReport {
   note?: string
 }
 
+/** One researched name in a filtered answer. */
+export interface FilteredVerdict {
+  verdict: 'approve' | 'flag' | 'reject' | 'unavailable'
+  summary: string
+  concerns: { claim: string; cites: string[] }[]
+  uncited: string[]
+  cached: boolean
+  model: string
+}
+
+export interface FilteredRow {
+  rank: number
+  algo_rank: number
+  symbol: string
+  name: string
+  sector: string
+  action: Action
+  conviction: number
+  reason: string
+  probability: number
+  levels: Record<string, number | null>
+  flags: string[]
+  research: FilteredVerdict
+}
+
+/** POST /api/picks/filtered - every field the page reads. */
+export interface FilteredResult {
+  query: string
+  request_id: string
+  status: 'ok' | 'partial' | 'no_exact_match'
+  label: string
+  message: string
+  read_as: {
+    text: string
+    query: string
+    source: string
+    filters: { sectors: string[]; industries: string[]; size: string | null; horizon: string }
+    ignored: ({ text: string; why: string } | string)[]
+    sources: Record<string, string>
+    constraints: string[]
+  }
+  rows: FilteredRow[]
+  rejected: { symbol: string; algo_rank: number; name: string; reason: string }[]
+  unrankable: { symbol?: string; reason?: string }[]
+  closest: {
+    emptied_by: string | null
+    options: { dropped: string; label: string; count: number; symbols: string[] }[]
+  }
+  options?: { sectors: string[]; sizes: string[] }
+  size_bands?: { label?: string } | string
+  meta: {
+    eligible: number
+    researched: number
+    passed: number
+    rejected: number
+    pending: number
+    research_available: boolean | null
+    target: number
+  }
+}
+
+export interface FilteredCorrection {
+  sector?: string
+  size?: string
+  drop?: string[]
+}
+
 /** What a themed query was understood to mean. */
 export interface ThemeResolution {
   intent: {
@@ -341,11 +408,10 @@ export const api = {
 
   // ---------------------------------------------------------------- analysis
   runCycle: () => request<CycleResult>('/api/analysis/run', { method: 'POST' }),
-  themedPreview: (q: string) =>
-    request<ThemeResolution>(
-      `/api/analysis/themed/preview?q=${encodeURIComponent(q)}`,
-    ),
-  themedRun: (query: string) => mutate('/api/analysis/themed', 'POST', { query }),
+  filteredPicks: (query: string, correct?: FilteredCorrection) =>
+    mutate('/api/picks/filtered', 'POST', correct ? { query, correct } : { query }) as Promise<FilteredResult>,
+  filteredResult: (id: string) =>
+    request<FilteredResult>(`/api/picks/filtered/${encodeURIComponent(id)}`),
   picks: () => request<CycleResult>('/api/picks/top10'),
   universe: (limit = 200) =>
     request<{ symbol: string; name: string; sector: string }[]>(

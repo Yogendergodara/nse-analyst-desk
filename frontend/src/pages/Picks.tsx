@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type CycleResult, type ThemedResult } from '../lib/api'
+import { api, type CycleResult } from '../lib/api'
 import { useStream } from '../lib/ws'
 import {
   ActionChip,
@@ -11,7 +11,7 @@ import {
   Pct,
   SymbolLink,
 } from '../components/ui'
-import { ThemeSearch, ThemeMatches } from '../components/ThemeSearch'
+import { FilteredPicks } from '../components/FilteredPicks'
 
 /**
  * The Top 10.
@@ -37,12 +37,11 @@ export default function Picks() {
   const [error, setError] = useState<string | null>(null)
   const [sector, setSector] = useState<string>('all')
   const [showWithheld, setShowWithheld] = useState(false)
-  // A themed answer replaces the view without touching the published Top 10 —
-  // it is a query result, not the desk's own view.
-  const [themed, setThemed] = useState<ThemedResult | null>(null)
+  // A filtered answer (its own component, /api/picks/filtered) replaces the desk's view
+  // without touching the published Top 10 — it is a query result, not the desk's own view.
+  const [filteredActive, setFilteredActive] = useState(false)
 
-  // A themed run shows its own cycle; clearing it returns to the published one.
-  const shown = themed?.cycle ?? cycle
+  const shown = cycle
   const symbols = useMemo(() => (shown?.picks || []).map((p) => p.symbol), [shown])
   const { quotes, connected } = useStream(symbols)
 
@@ -81,20 +80,14 @@ export default function Picks() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${filteredActive ? 'hidden' : ''}`}>
         <div>
           <h1 className="text-xl font-semibold text-white">
-            {themed
-              ? `${shown?.picks.length ?? 0} for "${themed.query}"`
-              : shown
-                ? `${shown.picks.length} published`
-                : 'Top 10'}
+            {shown ? `${shown.picks.length} published` : 'Top 10'}
           </h1>
           <p className="text-xs text-slate-500">
             {shown
-              ? themed
-                ? `Fresh ${shown.universe_size}-stock universe for this query, screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published — not the desk's ${cycle?.universe_size ?? shown.universe_size}-stock universe`
-                : `${shown.universe_size} screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published · regime ${shown.regime ?? 'not measured'}`
+              ? `${shown.universe_size} screened to ${shown.screened}, ranked to ${shown.ranked}, ${shown.picks.length} published · regime ${shown.regime ?? 'not measured'}`
               : 'no cycle yet'}
           </p>
         </div>
@@ -128,28 +121,9 @@ export default function Picks() {
         </div>
       )}
 
-      <ThemeSearch onResult={setThemed} />
+      <FilteredPicks onActive={setFilteredActive} />
 
-      {themed && (
-        <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-accent/50 bg-accent/10 px-3 py-2.5 text-xs">
-          <span className="font-semibold text-accent">
-            ⚠ New, smaller universe — {themed.resolution.count} stock
-            {themed.resolution.count === 1 ? '' : 's'} matched your query, ranked on
-            their own. This is not a filter of the desk's{' '}
-            {cycle?.universe_size ? `${cycle.universe_size}-stock` : ''} Top 10.
-          </span>
-          <span className="text-slate-500">{themed.resolution.intent.summary}</span>
-          <button
-            onClick={() => setThemed(null)}
-            className="ml-auto shrink-0 rounded border border-edge px-2 py-1 text-slate-300 transition hover:border-accent/50 hover:text-accent"
-          >
-            ← back to the desk's Top 10
-          </button>
-        </div>
-      )}
-
-      {themed && !themed.ranked && <ThemeMatches result={themed} />}
-
+      <div className={filteredActive ? 'hidden' : 'space-y-5'}>
       {shown?.kill_switch?.engaged && (
         <Card>
           <div className="text-xs text-bear">
@@ -223,17 +197,13 @@ export default function Picks() {
       )}
 
       {/* ------------------------------------------------------ the picks */}
-      {/* A themed run that was too small to rank has already explained itself
-          above; repeating "nothing published" underneath would contradict it. */}
-      {!picks.length && themed && !themed.ranked ? null : !picks.length ? (
+      {!picks.length ? (
         <Card>
           <Empty
             message={
-              themed
-                ? `Nothing cleared the publication gate for "${themed.query}".`
-                : withheld.length
-                  ? 'Nothing cleared the publication gate this cycle.'
-                  : 'Nothing published yet.'
+              withheld.length
+                ? 'Nothing cleared the publication gate this cycle.'
+                : 'Nothing published yet.'
             }
             action={
               <Button onClick={run} busy={busy}>
@@ -450,6 +420,7 @@ export default function Picks() {
           )}
         </Card>
       )}
+      </div>
     </div>
   )
 }

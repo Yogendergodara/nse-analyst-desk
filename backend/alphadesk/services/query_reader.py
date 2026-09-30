@@ -139,6 +139,35 @@ class QueryReading:
                 "constraints": [c.describe() for c in self.intent.constraints]}
 
 
+def apply_correction(reading: QueryReading, sector: str | None = None,
+                     size: str | None = None, drop: tuple[str, ...] = ()) -> QueryReading:
+    """The user's own correction of a reading: replace the sector, replace the size, or drop a
+    filter ('sector', 'size', 'name', or a constraint's text). Whatever the user set is marked
+    'user' in `sources`, and nothing else is re-guessed."""
+    f = reading.filters
+    sources = dict(reading.sources)
+    sectors, industries, new_size = list(f.sectors), list(f.industries), f.size
+    intent = reading.intent
+    if "sector" in drop:
+        sectors, industries = [], []
+    if "size" in drop:
+        new_size = None
+    if "name" in drop:
+        intent = dataclasses.replace(intent, names=[], name_labels=[])
+    kept = [c for c in intent.constraints if c.describe() not in drop]
+    if len(kept) != len(intent.constraints):
+        intent = dataclasses.replace(intent, constraints=kept)
+    if sector:
+        sectors, industries = [sector], []
+        sources["sectors"] = "user"
+    if size:
+        new_size = size
+        sources["size"] = "user"
+    return dataclasses.replace(
+        reading, filters=dataclasses.replace(f, sectors=sectors, industries=industries, size=new_size),
+        intent=intent, sources=sources)
+
+
 # ---------------------------------------------------------------------------- reading
 
 _DEFAULT = object()

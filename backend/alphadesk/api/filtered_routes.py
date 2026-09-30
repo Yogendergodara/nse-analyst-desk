@@ -17,7 +17,7 @@ import asyncio
 import logging
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, Any, Callable
+from typing import Annotated, Any, Callable, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -43,8 +43,17 @@ RESEARCH_AGENT_FACTORY: Callable[[], Any] | None = None
 VERDICT_CACHE = VerdictCache(ttl_seconds=settings.research_cache_ttl_h * 3600)
 
 
+class Correction(BaseModel):
+    """The user overriding one part of how their query was read."""
+
+    sector: str | None = Field(default=None, max_length=60)
+    size: Literal["large", "mid", "small"] | None = None
+    drop: list[str] = Field(default_factory=list, max_length=8)
+
+
 class FilteredIn(BaseModel):
     query: str = Field(min_length=2, max_length=200)
+    correct: Correction | None = None
 
 
 def _app():
@@ -83,7 +92,7 @@ def _research_agent():
     return ResearchVerdictAgent(_web_provider(_app().adapter))
 
 
-async def _build_deps(config: FilteredTopConfig) -> Deps:
+async def _build_deps(config: FilteredTopConfig, correct: Correction | None = None) -> Deps:
     from alphadesk.services import cycle
 
     app = _app()
@@ -100,8 +109,12 @@ async def _build_deps(config: FilteredTopConfig) -> Deps:
     store = state["store"]
 
     async def read(text: str):
-        return await qr.read_query(text, universe, llm_factory=QUERY_LLM_FACTORY,
-                                   tag_vocabulary=tag_vocabulary)
+        reading = await qr.read_query(text, universe, llm_factory=QUERY_LLM_FACTORY,
+                                      tag_vocabulary=tag_vocabulary)
+        if correct is not None:
+            reading = qr.apply_correction(reading, sector=correct.sector, size=correct.size,
+                                          drop=tuple(correct.drop))
+        return reading
 
     async def resolve(reading):
         return await qr.resolve_reading(reading, universe, fundamentals, size_of, tag_index)
@@ -136,10 +149,14 @@ async def _build_deps(config: FilteredTopConfig) -> Deps:
             log.error("could not store %d research verdicts: %s", len(rows), exc)
 
     def extras(reading) -> dict:
+        # What the reading can be corrected to: only real sectors, so a correction never searches
+        # for something that does not exist.
+        out: dict = {"options": {"sectors": sorted({u["sector"] for u in universe}),
+                                 "sizes": ["large", "mid", "small"]}}
         # Every answer that used a size band says which list it came from and how old it is.
         if reading.filters.size and hasattr(size_of, "describe"):
-            return {"size_bands": size_of.describe()}
-        return {}
+            out["size_bands"] = size_of.describe()
+        return out
 
     return Deps(read=read, resolve=resolve, closest=closest, rank=rank, research=research,
                 cache=VERDICT_CACHE, save_verdicts=save, extras=extras)
@@ -180,7 +197,11 @@ async def filtered_top(
     """Read the query, rank every eligible name, research with backfill. Always answers."""
     state = _app().STATE
     config = _config()
-    run = await run_filtered_top(body.query, await _build_deps(config), config)
+    if body.correct and body.correct.sector:
+        known = {u["sector"] for u in _app().adapter.universe()}
+        if body.correct.sector not in known:
+            raise ApiError(422, "validation_error", f"unknown sector {body.correct.sector!r}")
+    run = await run_filtered_top(body.query, await _build_deps(config, body.correct), config)
     run.owner = user.id
 
     by_user: dict = state.setdefault("filtered_runs", {})

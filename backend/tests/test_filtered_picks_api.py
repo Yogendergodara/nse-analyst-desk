@@ -339,3 +339,33 @@ def test_the_per_user_cap_is_enforced(client, headers, monkeypatch):
         ids.append(res.json()["request_id"])
     alive = [i for i in ids if client.get(f"/api/picks/filtered/{i}", headers=headers).status_code == 200]
     assert alive == ids[-2:]
+
+
+def test_a_correction_replaces_one_filter_and_marks_it_as_the_users(client, headers, monkeypatch):
+    """The headline failure: the reader turns 'banks' into the wrong sector and the user has no way
+    to fix it except retyping and hoping. A correction replaces exactly the named filter, keeps the
+    rest, and says the user supplied it."""
+    _agent(monkeypatch)
+    universe = {u["symbol"]: u for u in app_module.adapter.universe()}
+    first = _post(client, headers, "top 10 chemical companies").json()
+    assert first["read_as"]["filters"]["sectors"] == ["Chemicals"]
+    assert "Banking" in first["options"]["sectors"] and first["options"]["sizes"] == ["large", "mid", "small"]
+
+    fixed = client.post("/api/picks/filtered", headers=headers, json={
+        "query": "top 10 chemical companies", "correct": {"sector": "Banking"}}).json()
+    assert fixed["read_as"]["filters"]["sectors"] == ["Banking"]
+    assert fixed["read_as"]["sources"]["sectors"] == "user"
+    assert fixed["rows"] and all(universe[r["symbol"]]["sector"] == "Banking" for r in fixed["rows"])
+
+    dropped = client.post("/api/picks/filtered", headers=headers, json={
+        "query": "top 10 chemical mid cap companies", "correct": {"drop": ["size"]}}).json()
+    assert dropped["read_as"]["filters"]["size"] is None
+    assert dropped["read_as"]["filters"]["sectors"] == ["Chemicals"]
+
+
+def test_a_correction_cannot_invent_a_sector(client, headers, monkeypatch):
+    """A corrected sector must be one that exists; anything else is refused, not searched."""
+    _agent(monkeypatch)
+    res = client.post("/api/picks/filtered", headers=headers, json={
+        "query": "chemical companies", "correct": {"sector": "Unobtainium"}})
+    assert res.status_code == 422
