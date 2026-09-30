@@ -30,7 +30,7 @@ class ScriptedAgent:
     def __init__(self, reject_ranks=(), unavailable=False):
         self.reject_ranks, self.unavailable, self.calls = set(reject_ranks), unavailable, []
 
-    async def judge(self, candidate, reading_text):
+    async def judge(self, candidate, reading_text, questions=()):
         self.calls.append(candidate.symbol)
         if self.unavailable:
             return Verdict(symbol=candidate.symbol, verdict="unavailable", summary="off")

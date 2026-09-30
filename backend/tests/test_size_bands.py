@@ -187,7 +187,7 @@ def test_a_mid_tier_query_returns_only_mid_caps_and_shows_the_list_date(monkeypa
     from alphadesk.services.filtered_top import VerdictCache
 
     class Approve:
-        async def judge(self, candidate, reading_text):
+        async def judge(self, candidate, reading_text, questions=()):
             return Verdict(symbol=candidate.symbol, verdict="approve", summary="ok")
 
     monkeypatch.setattr(routes, "QUERY_LLM_FACTORY", None)

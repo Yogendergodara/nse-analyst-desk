@@ -164,7 +164,10 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
                            trace=result.profile_trace)
 
     async def research(candidate: Candidate, reading):
-        return await agent.judge(candidate, reading.read_as)
+        # The pipeline is a pure function of the reading, so this is the same pipeline the ranking
+        # used; its questions come from the concepts the query named (beginner, startup...).
+        questions = route(reading).research_questions
+        return await agent.judge(candidate, reading.read_as, questions=questions)
 
     async def save(rows: list[dict]) -> None:
         try:
