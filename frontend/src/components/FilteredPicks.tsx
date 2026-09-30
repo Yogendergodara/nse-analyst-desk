@@ -288,6 +288,8 @@ function FilteredAnswer({
         {bands && <span className="ml-auto text-[10px] text-slate-600">{bands}</span>}
       </div>
 
+      {result.trace && result.status !== 'refused' && <HowRanked result={result} />}
+
       {result.status === 'partial' && (
         <div
           className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent"
@@ -450,5 +452,91 @@ function RowCard({ row }: { row: FilteredRow }) {
         </ul>
       )}
     </Card>
+  )
+}
+
+const STEP_LABEL: Record<string, string> = {
+  'filter.sector': 'Sector / industry',
+  'filter.size': 'Size band (AMFI cut-offs)',
+  'filter.company': 'Company named',
+  data_rules: 'Data rules',
+  'score.profile': 'Scored by the profile',
+  candidate_limit: 'Sent to research',
+}
+
+function stepLabel(step: string): string {
+  if (STEP_LABEL[step]) return STEP_LABEL[step]
+  if (step.startsWith('constraint.')) return `Filter: ${step.slice(11).replace(/_/g, ' ')}`
+  if (step.startsWith('eligibility.')) return `${step.slice(12).replace('preset.', '')} rules`
+  if (step.includes('.size_bands')) return `${step.split('.')[1]}: size bands`
+  if (step.includes('.listed_within_')) return `${step.split('.')[1]}: listing date`
+  return step
+}
+
+/** "How this was ranked": the numbers behind the list, all of them from the response. */
+function HowRanked({ result }: { result: FilteredResult }) {
+  const t = result.trace!
+  const weights = Object.entries(result.profile?.weights ?? {}).sort((a, b) => b[1] - a[1])
+  return (
+    <details className="rounded-md border border-edge bg-ink-800 px-3 py-2 text-xs" data-testid="how-ranked">
+      <summary className="cursor-pointer text-slate-300">How this was ranked</summary>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <div>
+          <div className="mb-1 text-[10px] uppercase text-slate-600">
+            Profile {result.profile ? `· ${result.profile.id}` : ''}
+          </div>
+          {weights.length ? (
+            <ul className="space-y-1">
+              {weights.map(([sleeve, w]) => (
+                <li key={sleeve} className="flex items-center gap-2">
+                  <span className="w-16 text-slate-400">{sleeve.replace('_', ' ')}</span>
+                  <span className="h-1.5 rounded bg-accent/70" style={{ width: `${Math.round(w * 160)}px` }} />
+                  <span className="tabular text-slate-500">{(w * 100).toFixed(0)}%</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-slate-500">No profile: the desk ranker's order.</p>
+          )}
+          {result.profile?.source && <p className="mt-2 text-[11px] text-slate-600">{result.profile.source}</p>}
+          <p className="mt-2 text-[11px] text-slate-600">
+            {result.pipeline?.order_by === 'profile_score'
+              ? 'Ordered by the profile score; research decides in or out, never the order.'
+              : "Ordered by the desk ranker; research decides in or out, never the order."}
+          </p>
+        </div>
+        <div>
+          <div className="mb-1 text-[10px] uppercase text-slate-600">From the universe to this list</div>
+          <table className="w-full">
+            <tbody>
+              {t.steps.map((s) => (
+                <tr key={s.step} className="border-t border-edge/50" title={s.note ?? s.constraint}>
+                  <td className="py-1 text-slate-400">{stepLabel(s.step)}</td>
+                  <td className="tabular py-1 text-right text-slate-500">{s.in}</td>
+                  <td className="px-1 text-slate-600">→</td>
+                  <td className="tabular py-1 text-right text-slate-300">{s.out}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {(t.dropped_features ?? []).length > 0 && (
+        <div className="mt-3">
+          <div className="mb-1 text-[10px] uppercase text-slate-600">Measures left out (too thinly measured)</div>
+          <ul className="space-y-0.5 text-[11px] text-slate-500">
+            {(t.dropped_features ?? []).map((d) => (
+              <li key={d.feature}>
+                {d.feature.replace(/_/g, ' ')}: measured for {d.measured} of {d.of}
+                {d.note ? ` — ${d.note}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-3 text-[10px] text-slate-600">
+        Safety gates on every list: {t.gates.join(', ').replace(/_/g, ' ')} · plan {t.plan_hash?.slice(7, 19)}
+      </p>
+    </details>
   )
 }

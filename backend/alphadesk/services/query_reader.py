@@ -486,10 +486,15 @@ async def resolve_reading(
                    "(no sector, industry, size, company or financial measure understood)")
 
     unchecked: list[dict] = []
+    # Every filter in the order applied, with how many names went in and came out (the trace).
+    steps: list[dict] = []
+
+    def step(name: str, before: int, after: int, **extra) -> None:
+        steps.append({"step": name, "in": before, "out": after, **extra})
 
     def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
         return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped,
-                        unchecked=unchecked)
+                        unchecked=unchecked, steps=steps)
 
     if (f.sectors or f.industries) and "sector" not in drop:
         wanted_industries = set(f.industries)
@@ -499,6 +504,7 @@ async def resolve_reading(
             if r.get("sector") in f.sectors or (wanted_industries & set(tags.get(r["symbol"], [])))
         ]
         dropped["sector"] = before - len(rows)
+        step("filter.sector", before, len(rows))
         if not rows:
             return result([], "sector", "no covered company is in that sector or industry")
 
@@ -516,6 +522,7 @@ async def resolve_reading(
         before = len(rows)
         rows = [r for r in rows if size_of.band_of(r["symbol"]) in implied_bands]
         dropped["preset"] = before - len(rows)
+        step(f"{preset_concept.id}.size_bands", before, len(rows), bands=list(implied_bands))
         if not rows:
             return result([], "preset", f"no covered company is a {'/'.join(implied_bands)} cap")
 
@@ -533,6 +540,8 @@ async def resolve_reading(
         rows = [r for r, d in dated if d is not None and new_listing.listed_within(d, as_of, years)]
         dropped["preset"] = before - len(rows)
         dropped["listing date unknown"] = sum(1 for _, d in dated if d is None)
+        step(f"{preset_concept.id}.listed_within_{years}y", before, len(rows),
+             unknown_listing_date=dropped["listing date unknown"])
         if not rows:
             return result([], "preset", f"no covered company was listed within the last {years} years")
 
@@ -546,6 +555,7 @@ async def resolve_reading(
         before = len(rows)
         rows = [r for r in rows if size_of.band_of(r["symbol"]) == f.size]
         dropped["size"] = before - len(rows)
+        step("filter.size", before, len(rows))
         if not rows:
             return result([], "size", f"no covered company is classified {f.size} cap")
 
@@ -555,6 +565,7 @@ async def resolve_reading(
         wanted = set(intent.names)
         rows = [r for r in rows if r["symbol"] in wanted]
         dropped["name"] = before - len(rows)
+        step("filter.company", before, len(rows))
         if not rows:
             return result([], "name", "the company you named is not in that selection")
 
@@ -566,6 +577,14 @@ async def resolve_reading(
         dropped.update(resolution.dropped)
         unchecked.extend(resolution.unchecked)
         keep = set(resolution.symbols)
+        running = len(rows)
+        for c in constraints:
+            gone = resolution.dropped.get(c.describe(), 0)
+            if running == 0:
+                break
+            step(f"constraint.{c.field}", running, running - gone, constraint=c.describe(),
+                 unchecked=sum(1 for u in resolution.unchecked if u.get("constraint") == c.describe()))
+            running -= gone
         rows = [r for r in rows if r["symbol"] in keep]
         if not rows:
             worst = max(resolution.dropped, key=resolution.dropped.get) if resolution.dropped else "constraints"

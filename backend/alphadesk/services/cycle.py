@@ -406,9 +406,9 @@ async def run_cycle(
     unranked: list[dict] = []
     if candidate_mode:
         unranked = (
-            [{"symbol": s, "reason": why} for s, why in rejections.items()]
-            + [{"symbol": r["symbol"], "reason": r["reason"]} for r in data_unavailable]
-            + [{"symbol": r["symbol"], "reason": r["reason"]} for r in untradeable]
+            [{"symbol": s, "reason": why, "stage": "data"} for s, why in rejections.items()]
+            + [{"symbol": r["symbol"], "reason": r["reason"], "stage": "data"} for r in data_unavailable]
+            + [{"symbol": r["symbol"], "reason": r["reason"], "stage": "data"} for r in untradeable]
         )
 
     if not screened:
@@ -534,7 +534,7 @@ async def run_cycle(
             })
             if verdict.status != "pass":
                 preset_excluded[s] = "not beginner-safe: " + "; ".join(verdict.reasons)
-        unranked += [{"symbol": s, "reason": why} for s, why in preset_excluded.items()]
+        unranked += [{"symbol": s, "reason": why, "stage": "preset"} for s, why in preset_excluded.items()]
     rankable = [s for s in screened_symbols if s not in preset_excluded]
 
     profile_order = (candidate_mode and pipeline is not None
@@ -563,7 +563,8 @@ async def run_cycle(
         profile_scores = profile_result.scores
         by_symbol = {c.symbol: c for c in ranked}
         for symbol in profile_result.unranked:
-            unranked.append({"symbol": symbol, "reason": profile_result.scores[symbol].flag})
+            unranked.append({"symbol": symbol, "reason": profile_result.scores[symbol].flag,
+                             "stage": "profile"})
         ranked = [by_symbol[s] for s in profile_result.order if s in by_symbol][:rank_limit]
         if not ranked:
             log.info("profile %s scored none of %d names", pipeline.profile.id, len(screened_symbols))

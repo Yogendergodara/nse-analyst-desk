@@ -62,6 +62,7 @@ class Eligible:
     dropped: dict[str, int] = field(default_factory=dict)
     # Matched every other filter, but a numeric one could not be checked (value unknown).
     unchecked: list[dict] = field(default_factory=list)
+    steps: list[dict] = field(default_factory=list)       # each filter's in / out, in order
 
 
 @dataclass
@@ -181,6 +182,8 @@ class FilteredTop:
         self.queue: list[Candidate] = []
         self.unrankable: list[dict] = []
         self.unchecked: list[dict] = []
+        self.filter_steps: list[dict] = []
+        self.analysed = 0
         self.passed: list[tuple[Candidate, Verdict]] = []
         self.rejected: list[tuple[Candidate, Verdict]] = []
         self.researched = 0
@@ -334,6 +337,51 @@ class FilteredTop:
                          "because the value is unknown (listed separately, not as matches).")
         return " ".join(parts)
 
+    def _steps(self) -> list[dict]:
+        """From the universe to the list analysed: every filter, then the cycle's own stages, each
+        starting where the previous one ended. Empty for a refusal - nothing was filtered."""
+        if self.status == "refused":
+            return []
+        steps = [dict(s) for s in self.filter_steps]
+        if self.status == "no_exact_match" or self.eligible == 0:
+            return steps
+        current = self.eligible
+
+        def add(name: str, removed: int, **extra) -> None:
+            nonlocal current
+            steps.append({"step": name, "in": current, "out": current - removed, **extra})
+            current -= removed
+
+        by_stage: dict[str, int] = {}
+        for u in self.unrankable:
+            by_stage[u.get("stage", "data")] = by_stage.get(u.get("stage", "data"), 0) + 1
+        add("data_rules", by_stage.get("data", 0),
+            note="history, tradability and surveillance")
+        preset = getattr(self.pipeline, "preset", None)
+        if by_stage.get("preset") or (preset and preset == "preset.beginner"):
+            add(f"eligibility.{preset}", by_stage.get("preset", 0))
+        if self.rank_trace.get("profile"):
+            add("score.profile", by_stage.get("profile", 0), profile=self.rank_trace["profile"],
+                note="not ranked: under 60% of the profile's weight measurable")
+        # What the research loop was given: the candidate limit cuts the tail, never the order.
+        add("candidate_limit", current - self.analysed, limit=self.config.max_candidates)
+        return steps
+
+    def _contract(self) -> dict:
+        """The §10 response contract, derived from the pipeline and the run - no new decisions."""
+        p = self.pipeline
+        profile = None if p is None or p.profile is None else {
+            "id": p.profile.id, "weights": dict(sorted(p.profile.weights.items())),
+            "source": p.profile.source}
+        return {
+            # Alternative readings come only from the model; the keyword reader proposes none.
+            "alternatives": list(getattr(self.reading, "alternatives", []) or []),
+            "concepts_applied": [] if p is None else list(p.applied),
+            "concepts_ignored": [] if p is None else [dict(i) for i in p.ignored],
+            "concepts_unavailable": [] if p is None else [dict(u) for u in p.unavailable],
+            "profile": profile,
+        }
+
     def to_dict(self) -> dict:
         rows = self.rows
         return {
@@ -367,10 +415,22 @@ class FilteredTop:
                 "emptied_by": self.closest.emptied_by if self.closest else self.emptied_by,
                 "options": self.closest.options if self.closest else [],
             },
+            **self._contract(),
             "pipeline": None if self.pipeline is None else {
                 **self.pipeline.to_dict(), "pipeline_hash": self.pipeline.pipeline_hash},
             "ranked_for": None if self.pipeline is None else self.pipeline.ranked_for,
-            "trace": self.rank_trace,
+            "trace": {
+                "plan_hash": None if self.pipeline is None else self.pipeline.plan_hash,
+                "pipeline_hash": None if self.pipeline is None else self.pipeline.pipeline_hash,
+                "read_as": self.reading.read_as,
+                "profile": None if self.pipeline is None or self.pipeline.profile is None
+                else self.pipeline.profile.id,
+                "tilts": [] if self.pipeline is None else list(self.pipeline.tilts),
+                "horizon": None if self.pipeline is None else self.pipeline.horizon,
+                "gates": [] if self.pipeline is None else list(self.pipeline.gates),
+                "steps": self._steps(),
+                **{k: v for k, v in self.rank_trace.items() if k != "profile"},
+            },
             "meta": {
                 "eligible": self.eligible, "researched": self.researched,
                 "passed": len(self.passed), "rejected": len(self.rejected),
@@ -411,6 +471,7 @@ async def run_filtered_top(
 
     eligible = await deps.resolve(reading)
     run.unchecked = list(eligible.unchecked)
+    run.filter_steps = list(eligible.steps)
     if not eligible.symbols:
         run.status = "no_exact_match"
         run.no_match_reason = eligible.reason
@@ -427,5 +488,6 @@ async def run_filtered_top(
     run.rank_note = ranked.note
     run.rank_trace = ranked.trace
     run.queue = sorted(ranked.candidates, key=lambda c: c.algo_rank)
+    run.analysed = len(ranked.candidates)
     await run.advance()
     return run

@@ -272,6 +272,20 @@ export interface FilteredResult {
     pipeline_hash: string
   } | null
   size_bands?: { label?: string } | string
+  /** QUERY_ROUTING §10: how the answer was produced. */
+  concepts_applied?: string[]
+  concepts_ignored?: { text: string; why: string }[]
+  concepts_unavailable?: { id: string; why: string }[]
+  profile?: { id: string; weights: Record<string, number>; source: string } | null
+  trace?: {
+    plan_hash: string | null
+    pipeline_hash: string | null
+    gates: string[]
+    steps: { step: string; in: number; out: number; note?: string; constraint?: string }[]
+    dropped_features?: { feature: string; measured: number; of: number; note?: string }[]
+    method?: string
+    sector_neutral?: boolean
+  }
   meta: {
     eligible: number
     researched: number
