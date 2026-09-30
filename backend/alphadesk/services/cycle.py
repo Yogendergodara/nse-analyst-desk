@@ -16,7 +16,7 @@ import statistics
 import time
 import uuid
 import weakref
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pandas as pd
 
@@ -124,6 +124,22 @@ async def market_breadth(adapter, now: datetime | None = None) -> tuple[float | 
     basis = f"{measured} names, whole universe"
     _MARKET_BREADTH[adapter] = (day, time.monotonic(), breadth, basis)
     return breadth, basis
+
+
+EXPECTED_BARS = 400            # the history every name is asked for
+
+
+def expected_sessions(bench: pd.Series, listed: date | None) -> int:
+    """Sessions a name could have in the fetched window: the benchmark's own sessions on or after
+    its listing date (real sessions, so holidays in years the calendar does not hold are right),
+    or the full window when the listing date is unknown or older than the window."""
+    if listed is None:
+        return EXPECTED_BARS
+    if not isinstance(listed, date):
+        raise TypeError("listing date must be a date")
+    days = pd.Index([ts.date() for ts in bench.index])
+    since = int((days >= listed).sum())
+    return EXPECTED_BARS if since >= len(days) else max(since, 1)
 
 
 class Stopwatch:
@@ -339,7 +355,16 @@ async def run_cycle(
                 symbol, len(suspects),
             )
 
-        expected = 400
+        # Completeness = bars held / sessions that could exist. Sessions before a company LISTED
+        # could not exist; with a stated listing date they are not counted as missing (P-7 found
+        # every listing under 400 sessions withheld as "incomplete"). No date: the fixed 400.
+        listed = None
+        if len(df) < EXPECTED_BARS and hasattr(adapter, "listing_date"):
+            try:
+                listed = adapter.listing_date(symbol)
+            except Exception:
+                listed = None
+        expected = expected_sessions(bench, listed)
         completeness[symbol] = min(1.0, len(df) / expected)
 
         aligned = bench.reindex(df.index).ffill().bfill()
