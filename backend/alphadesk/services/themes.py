@@ -527,11 +527,15 @@ class Resolution:
     #: Which measure `symbols` is sorted by, so the caller can say so rather
     #: than leaving the reader to guess whether the order means anything.
     ordered_by: str | None = None
+    #: Names a numeric filter could not be checked on because the value is unknown. Never in
+    #: `symbols` (they did not pass anything) and never silently dropped (they did not fail).
+    unchecked: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
             "intent": self.intent.to_dict(),
             "symbols": self.symbols,
+            "unchecked": self.unchecked,
             "count": len(self.symbols),
             "rankable": self.rankable,
             "reason": self.reason,
@@ -566,6 +570,7 @@ def resolve(
     rows = list(universe)
     dropped: dict[str, int] = {}
     unmeasured: str | None = None
+    unchecked: list[dict] = []
 
     # ---- sector
     if intent.sectors:
@@ -586,7 +591,15 @@ def resolve(
             r["symbol"]: fundamentals.get(r["symbol"], {}).get(constraint.field)
             for r in rows
         }
-        usable = {s: v for s, v in values.items() if isinstance(v, (int, float))}
+        usable = {s: v for s, v in values.items()
+                  if isinstance(v, (int, float)) and not isinstance(v, bool)}
+        # A name without this measure cannot be said to pass it. It leaves the main list for its
+        # own labelled section, under the first filter it could not be checked on.
+        for r in rows:
+            if r["symbol"] not in usable:
+                unchecked.append({"symbol": r["symbol"], "field": constraint.field,
+                                  "constraint": constraint.describe(),
+                                  "reason": f"could not check: {constraint.field.replace('_', ' ')} unknown"})
         if not usable:
             # Nobody has this measure. Skipping the constraint would let every remaining company
             # through as if it had passed: a data outage presented as an answer. Empty, and say why.
@@ -611,7 +624,7 @@ def resolve(
             cutoff = max(ABSOLUTE_MIN, int(len(ordered) * relative_share))
             keep = {s for s, _ in ordered[:cutoff]}
 
-        rows = [r for r in rows if r["symbol"] in keep or r["symbol"] not in usable]
+        rows = [r for r in rows if r["symbol"] in keep]
         removed = before - len(rows)
         if removed:
             dropped[constraint.describe()] = removed
@@ -648,6 +661,7 @@ def resolve(
         rows = sorted(rows, key=_sort_key)
 
     result.symbols = [r["symbol"] for r in rows]
+    result.unchecked = unchecked
     result.ordered_by = ordering.describe() if ordering is not None else None
     result.dropped = dropped
 

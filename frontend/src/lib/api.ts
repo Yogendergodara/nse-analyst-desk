@@ -252,6 +252,8 @@ export interface FilteredResult {
   rows: FilteredRow[]
   rejected: { symbol: string; algo_rank: number; name: string; reason: string }[]
   unrankable: { symbol?: string; reason?: string }[]
+  /** Matched every other filter; a numeric filter could not be checked (value unknown). */
+  unchecked?: { symbol: string; field: string; constraint: string; reason: string }[]
   closest: {
     emptied_by: string | null
     options: { dropped: string; label: string; count: number; symbols: string[] }[]

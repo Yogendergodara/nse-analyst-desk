@@ -424,15 +424,16 @@ def test_an_unordered_query_says_so_rather_than_implying_a_ranking():
     assert resolution.ordered_by is None
 
 
-def test_a_name_with_no_measurement_sorts_last_not_best():
-    """`None` is not a zero and it is not a top score. Sorting an unmeasured
-    company to the head of a "lowest debt" list invents a fact about it."""
+def test_a_name_with_no_measurement_is_not_a_match_at_all():
+    """`None` is not a zero and it is not a top score. It used to be kept and sorted last; a company
+    nobody measured did not pass "low pe", so it is not in the list - it is in `unchecked`."""
     universe = UNIVERSE + [{"symbol": "PHX", "name": "Pharma X", "sector": "Pharma"}]
     fundamentals = {**FUNDAMENTALS, "PHX": {"pe": None}}
 
     resolution = th.understand("pharma with low pe", universe, fundamentals)
 
-    assert resolution.symbols[-1] == "PHX"
+    assert "PHX" not in resolution.symbols
+    assert [u["symbol"] for u in resolution.unchecked] == ["PHX"]
 
 
 def test_ordering_does_not_change_which_names_were_selected():

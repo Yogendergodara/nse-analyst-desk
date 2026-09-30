@@ -470,8 +470,11 @@ async def resolve_reading(
             reason="nothing in that query could be turned into a filter "
                    "(no sector, industry, size, company or financial measure understood)")
 
+    unchecked: list[dict] = []
+
     def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
-        return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped)
+        return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped,
+                        unchecked=unchecked)
 
     if (f.sectors or f.industries) and "sector" not in drop:
         wanted_industries = set(f.industries)
@@ -546,6 +549,7 @@ async def resolve_reading(
                                        unmatched=[], ignored=[])
         resolution = themes.resolve(narrowed, rows, fundamentals)
         dropped.update(resolution.dropped)
+        unchecked.extend(resolution.unchecked)
         keep = set(resolution.symbols)
         rows = [r for r in rows if r["symbol"] in keep]
         if not rows:

@@ -60,6 +60,8 @@ class Eligible:
     reason: str = ""
     emptied_by: str | None = None
     dropped: dict[str, int] = field(default_factory=dict)
+    # Matched every other filter, but a numeric one could not be checked (value unknown).
+    unchecked: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -178,6 +180,7 @@ class FilteredTop:
         self.eligible = 0
         self.queue: list[Candidate] = []
         self.unrankable: list[dict] = []
+        self.unchecked: list[dict] = []
         self.passed: list[tuple[Candidate, Verdict]] = []
         self.rejected: list[tuple[Candidate, Verdict]] = []
         self.researched = 0
@@ -326,6 +329,9 @@ class FilteredTop:
             parts.append("Research was unavailable, so nothing was reviewed.")
         if self.unrankable:
             parts.append(f"{len(self.unrankable)} matching names could not be ranked (listed separately).")
+        if self.unchecked:
+            parts.append(f"{len(self.unchecked)} names could not be checked against a filter "
+                         "because the value is unknown (listed separately, not as matches).")
         return " ".join(parts)
 
     def to_dict(self) -> dict:
@@ -356,6 +362,7 @@ class FilteredTop:
                 for c, v in sorted(self.rejected, key=lambda cv: cv[0].algo_rank)
             ],
             "unrankable": self.unrankable,
+            "unchecked": self.unchecked,
             "closest": {
                 "emptied_by": self.closest.emptied_by if self.closest else self.emptied_by,
                 "options": self.closest.options if self.closest else [],
@@ -403,6 +410,7 @@ async def run_filtered_top(
         return run
 
     eligible = await deps.resolve(reading)
+    run.unchecked = list(eligible.unchecked)
     if not eligible.symbols:
         run.status = "no_exact_match"
         run.no_match_reason = eligible.reason

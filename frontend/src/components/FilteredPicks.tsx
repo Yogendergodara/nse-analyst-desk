@@ -330,6 +330,21 @@ function FilteredAnswer({
         </Card>
       )}
 
+      {(result.unchecked ?? []).length > 0 && (
+        <Card
+          title={`Could not check — ${(result.unchecked ?? []).length} not shown as matches`}
+          subtitle="These match your other filters, but the value a filter needs is unknown"
+        >
+          <ul className="space-y-1 text-xs text-slate-400" data-testid="unchecked">
+            {(result.unchecked ?? []).slice(0, 30).map((u) => (
+              <li key={u.symbol}>
+                <SymbolLink symbol={u.symbol} /> — {u.reason}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {result.unrankable.length > 0 && (
         <p className="text-[11px] text-slate-600">
           {result.unrankable.length} matching name{result.unrankable.length === 1 ? '' : 's'} could
