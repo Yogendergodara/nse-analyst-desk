@@ -82,7 +82,7 @@ added.
 | 9 | P-5 | "Starter" / beginner preset | MEDIUM | TODO — confirm meaning first |
 | 10 | P-7 | Small sectors: honest labelling + more real tickers | MEDIUM | TODO |
 | 11 | P-8 | Filter controls on the Picks page | MEDIUM | TODO |
-| 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | PLANNED 2026-10-05; blocked on a model key (G9) and your N |
+| 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | PLANNED 2026-10-05; N = 20 decided; blocked on a model key (G9) |
 
 ---
 
@@ -427,24 +427,28 @@ offer document or scheme of arrangement if a fetch path is approved.
 **Eligibility once tagged** (`algo/new_listing.py`, arithmetic only):
 1. listed within 5 years (unchanged, from the adapter's date);
 2. `listing_route == "ipo"` (a demerger or migration is excluded, with that reason);
-3. company age at listing = listing year − `founded_year` ≤ **N years**.
-   **N is your decision** (15 is a common "young company" line; not picked here).
+3. company age at listing = listing year − `founded_year` ≤ **20 years** (owner's decision,
+   2026-10-05; a declared constant, `MAX_COMPANY_AGE_AT_LISTING = 20`, not fitted).
 
 A missing or `unknown` fact is "could not check": the name goes to the labelled
 "could not check" section (as R-1 does for unmeasured values), never into the
 main list and never silently passed. Read as switches to "Young companies listed
-in the last 5 years (IPO, founded within N years)" **only** when every name in the
+in the last 5 years (IPO, founded within 20 years of listing)" **only** when every name in the
 answer was checked; otherwise it keeps the current wording and states the
 unchecked count.
 
 **Tests to write with it** (behaviour, named failures):
 - a demerger is never a startup (TMCV-like fixture, quoted "scheme of arrangement");
-- an IPO of a company founded 1996 is excluded under N = 15, with the reason;
+- an IPO of a company founded 20 years before listing passes and 21 years before is excluded, with
+  the reason (the boundary is inclusive, like the 5-year listing rule);
+- an IPO of a company founded 1996 that listed in 2024 is excluded, with the reason;
 - an untagged recent listing is "could not check", not a pass;
 - a founded year that is not in the quote is rejected and the field stays `None`;
 - `listing_route` without a route word in the quote is `unknown`.
 
-**Blocked on:** a working model key (G9: the tagger needs one), and your N.
+**Blocked on:** a working model key (G9: the tagger needs one). Checked 2026-10-05: every real
+run reported research unavailable and the reader fell back to keywords. Until it works, the honest
+Read as label above stays exactly as it is.
 
 ---
 
