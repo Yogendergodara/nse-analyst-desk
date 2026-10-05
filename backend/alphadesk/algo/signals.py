@@ -165,18 +165,23 @@ def trend_character(hurst: float | None, n: int | None = None) -> str:
 
     if hurst > 0.5 + band:
         return "trending"
-    if hurst < 0.5 - band:
+    # Not `0.5 - band`: the estimator is biased low on random walks, so that line called 8.5% of
+    # 400-bar walks (29% at 100) mean-reverting. The same null-calibrated test the contrarian tilt
+    # uses (defined below; resolved at call time). Without a length, the shortest calibrated
+    # length's threshold, the strictest; below it nothing is claimed.
+    if mean_reversion_established(hurst, min(HURST_NULL_LOWER_2_5) if n is None else n):
         return "mean_reverting"
     return "random_walk"
 
 
 # The band above is centred on 0.5, but this estimator is biased LOW on random walks: its mean is
 # 0.33 at n=100, 0.43 at 200, 0.47 at 400, 0.48 at 800 (10,000 simulated Gaussian random walks per
-# length, seed 2026, H17). So `trend_character` still calls 8.5% of 400-bar random walks
-# "mean_reverting" (14% at 200 bars, 29% at 100), while its "trending" side is ~0.3%. A contrarian
-# screen that trusts that label buys noise. The mean-reversion test below uses the estimator's
-# own null instead: the 2.5% lower quantile of `hurst_exponent` on random walks of that length,
-# rounded DOWN (stricter). Re-measure if `hurst_exponent` or its `max_lag` changes.
+# length, seed 2026, H17). A band centred on 0.5 therefore called 8.5% of 400-bar random walks
+# "mean_reverting" (14% at 200 bars, 29% at 100) while its "trending" side fired ~0.3%; a reader
+# that trusts that label buys noise. The test below uses the estimator's own null instead: the
+# 2.5% lower quantile of `hurst_exponent` on random walks of that length, rounded DOWN
+# (stricter). `trend_character` (evidence packs, position health) and the contrarian tilt both use
+# it since 2026-10-05. Re-measure if `hurst_exponent` or its `max_lag` changes.
 HURST_NULL_LOWER_2_5: dict[int, float] = {
     100: 0.060, 120: 0.098, 150: 0.150, 200: 0.216, 250: 0.250,
     300: 0.278, 400: 0.316, 500: 0.344, 600: 0.361, 800: 0.382,

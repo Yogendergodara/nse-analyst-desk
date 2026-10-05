@@ -101,6 +101,21 @@ def test_pure_noise_is_rarely_given_a_character():
     )
 
 
+@pytest.mark.parametrize("n", [100, 200, 400])
+def test_a_random_walk_is_rarely_called_mean_reverting_at_any_length(n):
+    """The null for the label the evidence packs and position health read. The band was centred on
+    0.5 while the estimator averages 0.33-0.47 on random walks, so 8.5% of 400-bar walks (29% at
+    100) were called mean-reverting and a contrarian reading was handed noise. Each side must now
+    fire near its nominal 2.5%: 2000 walks, bound at 2.5% + 3 binomial standard errors (3.5%)."""
+    walks = 2000
+    rng = np.random.default_rng(20261005 + n)
+    labels = [sg.trend_character(sg.hurst_exponent(pd.Series(
+        100 * np.exp(np.cumsum(rng.normal(0, 0.015, n))))), n) for _ in range(walks)]
+    bound = 0.025 + 3 * (0.025 * 0.975 / walks) ** 0.5
+    assert labels.count("mean_reverting") / walks <= bound, labels.count("mean_reverting")
+    assert labels.count("trending") / walks <= bound, labels.count("trending")
+
+
 def test_the_band_narrows_as_the_series_lengthens():
     """A fixed band is wrong at every length: too tight on short series, and
     needlessly loose on long ones."""
