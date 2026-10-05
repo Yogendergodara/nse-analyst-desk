@@ -574,3 +574,28 @@ def test_a_turnaround_query_lists_only_names_whose_accounts_turned(client, heade
     assert {u["symbol"] for u in excluded} == set(it) - ThreeYears.TURNED - earlier_stage
     assert len(excluded) > 10
     assert all("F-score change cannot be measured" in u["reason"] for u in excluded)
+
+
+def test_a_row_whose_ebit_is_padded_by_other_income_says_so(client, headers, monkeypatch):
+    """NAUKRI's EBIT margin read 65% because Yahoo's EBIT carries investment gains. Wired, not just
+    written: a chemical name whose filed operating income is half its EBIT must carry the flag in
+    the API rows, and a name with no operating-income line must not (unmeasured is not flagged)."""
+    _agent(monkeypatch)
+    adapter = app_module.adapter
+    first = _post(client, headers).json()["rows"]
+    padded = first[0]["symbol"]
+    real = adapter.financials
+
+    def financials(symbol):
+        out = real(symbol)
+        if symbol == padded and out.get("current"):
+            cur = dict(out["current"])
+            cur["operating_income"] = cur["ebit"] / 2.0          # other income = 100% of op. profit
+            out = {**out, "current": cur}
+        return out
+
+    monkeypatch.setattr(adapter, "financials", financials)
+    rows = {r["symbol"]: r for r in _post(client, headers).json()["rows"]}
+    assert any("other income is 100% of operating profit" in f for f in rows[padded]["flags"])
+    others = [f for s, r in rows.items() if s != padded for f in r["flags"]]
+    assert not any(f.startswith("other income") for f in others)

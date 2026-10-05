@@ -16,9 +16,9 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from alphadesk.algo.forensics import (
-    BENEISH_THRESHOLD, M_INTERCEPT, M_WEIGHTS, PEAD_WINDOW_DAYS, accruals_ratio,
-    altman_z_score, beneish_m_score, earnings_drift_signal, piotroski_f_score,
-    run_forensics, standardised_unexpected_earnings,
+    BENEISH_THRESHOLD, M_INTERCEPT, M_WEIGHTS, OTHER_INCOME_FLAG_SHARE, PEAD_WINDOW_DAYS,
+    accruals_ratio, altman_z_score, beneish_m_score, earnings_drift_signal, other_income_flag,
+    other_income_share, piotroski_f_score, run_forensics, standardised_unexpected_earnings,
 )
 
 
@@ -531,3 +531,42 @@ def test_an_empty_filing_produces_an_empty_report_not_a_crash():
     assert report.red_flags == []
     assert report.veto is None
     assert report.quality_adjustment() == 1.0
+
+
+# ---------------------------------------------------------------- other income (Yahoo EBIT gap)
+
+# NAUKRI FY2026 as Yahoo files it (rupees): EBIT includes Rs 820 crore of unusual items and
+# Rs 273 crore of interest income; operating income does not.
+NAUKRI_FY26 = {"ebit": 2.148804e10, "operating_income": 1.065603e10, "revenue": 3.284732e10}
+
+
+def test_other_income_inflating_ebit_is_flagged_with_its_share():
+    """The finding: NAUKRI's EBIT margin read 65% because Yahoo's EBIT carries investment gains;
+    its operating margin is 32%. The row must say other income is ~102% of operating profit."""
+    assert other_income_share(NAUKRI_FY26) == pytest.approx(1.0165, abs=1e-3)
+    flag = other_income_flag(NAUKRI_FY26)
+    assert flag is not None and "102% of operating profit" in flag
+
+
+def test_an_operating_loss_made_positive_by_other_income_is_flagged():
+    """Treasury income turning an operating loss into a positive EBIT is the worst case: the
+    margin's sign is wrong, not just its size."""
+    flag = other_income_flag({"ebit": 5.0e8, "operating_income": -2.0e8})
+    assert flag is not None and "operating loss" in flag and "Yahoo" in flag
+
+
+def test_other_income_that_cannot_be_measured_is_not_a_clean_bill_and_not_a_flag():
+    """No operating-income line (the mock, many filings) is 'not measured': no share, no flag,
+    never a 0.0 that reads as 'checked, none'."""
+    assert other_income_share({"ebit": 1.0e9}) is None and other_income_flag({"ebit": 1.0e9}) is None
+    assert other_income_share(None) is None and other_income_flag({}) is None
+    assert other_income_share({"ebit": 1.0e9, "operating_income": float("nan")}) is None
+    assert other_income_share({"ebit": -1.0e9, "operating_income": -2.0e9}) is None
+
+
+def test_a_small_or_negative_non_operating_line_is_not_flagged():
+    below = {"ebit": 1.0e9 * (1 + OTHER_INCOME_FLAG_SHARE - 0.01), "operating_income": 1.0e9}
+    assert other_income_flag(below) is None
+    assert other_income_flag({"ebit": 0.8e9, "operating_income": 1.0e9}) is None   # a non-op loss
+    at = {"ebit": 1.0e9 * (1 + OTHER_INCOME_FLAG_SHARE), "operating_income": 1.0e9}
+    assert other_income_flag(at) is not None

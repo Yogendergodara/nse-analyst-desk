@@ -914,6 +914,9 @@ async def run_cycle(
                 "profile_flag": getattr(profile_scores.get(sym), "flag", None),
             }
             queue_by_symbol[sym]["flags"] += dividend_flags.get(sym, [])
+            other_income = forensics_mod.other_income_flag(financials.get(sym))
+            if other_income:
+                queue_by_symbol[sym]["flags"].append(other_income)
             if size_verdict is not None:
                 queue_by_symbol[sym]["flags"] += list(size_verdict.flags)
                 if size_verdict.status == "insufficient":

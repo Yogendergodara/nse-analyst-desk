@@ -455,6 +455,56 @@ def accruals_ratio(net_income: float, cash_flow_ops: float,
 
 
 # ===========================================================================
+# Other income: how much of EBIT the operations did not earn
+# ===========================================================================
+
+# Yahoo's "EBIT" is pre-tax profit plus interest expense, so it carries interest income and
+# one-off gains (fair-value gains on investments, asset sales). Its "Operating Income" does not.
+# For NAUKRI (FY2026) EBIT is Rs 2,149 crore against operating income of Rs 1,066 crore: the
+# EBIT margin reads 65%, the operating margin 32%. Flagged, not corrected: the rows say so.
+# Declared before looking at any company: at a quarter of operating profit, the EBIT-based
+# margin overstates the operations by a quarter or more. Not fitted. The text attributes the figures
+# to Yahoo's statement: on 2026-10-05 it flagged 29 of 159 measured names, and some (TMPV, an
+# operating loss of Rs 28,363 crore beside a positive EBIT) look like the vendor's line items, not
+# the company's other income. The flag says what the feed shows, never what the company did.
+OTHER_INCOME_FLAG_SHARE = 0.25
+
+
+def other_income_share(statement: dict | None) -> float | None:
+    """(EBIT - operating income) / operating income, from the same filed statement.
+
+    None when either is missing (not measured, never 0.0) or operating income is not positive (a
+    share of a loss is not a number; `other_income_flag` handles that case)."""
+    st = statement or {}
+    ebit, operating = st.get("ebit"), st.get("operating_income")
+    if not isinstance(ebit, (int, float)) or not isinstance(operating, (int, float)):
+        return None
+    if not np.isfinite(ebit) or not np.isfinite(operating) or operating <= 0:
+        return None
+    return (float(ebit) - float(operating)) / float(operating)
+
+
+def other_income_flag(statement: dict | None) -> str | None:
+    """A row flag when other income is a large share of operating profit, or when EBIT is positive
+    only because of it. None when nothing is wrong OR when it cannot be measured (the mock and
+    many filings carry no operating-income line)."""
+    st = statement or {}
+    ebit, operating = st.get("ebit"), st.get("operating_income")
+    if not isinstance(ebit, (int, float)) or not isinstance(operating, (int, float)):
+        return None
+    if not np.isfinite(ebit) or not np.isfinite(operating):
+        return None
+    if operating <= 0 < ebit:
+        return ("other income: Yahoo's statement shows an operating loss but a positive EBIT, so "
+                "EBIT-based margins here come from non-operating items")
+    share = other_income_share(st)
+    if share is not None and share >= OTHER_INCOME_FLAG_SHARE:
+        return (f"other income is {share:.0%} of operating profit (Yahoo: EBIT minus operating "
+                "income); EBIT-based margins here include it")
+    return None
+
+
+# ===========================================================================
 # Post-earnings announcement drift
 # ===========================================================================
 

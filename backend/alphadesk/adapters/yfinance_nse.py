@@ -112,6 +112,9 @@ _INCOME = {
     "gross_profit": ["Gross Profit"],
     "net_income": ["Net Income", "Net Income Common Stockholders"],
     "ebit": ["EBIT", "Operating Income"],
+    # Separate from EBIT, which Yahoo builds from pre-tax profit and so includes other income.
+    # Read only to flag that gap (forensics.other_income_flag); never substituted for EBIT.
+    "operating_income": ["Operating Income"],
     "sga": [
         "Selling General And Administration",
         "Selling General and Administration",
