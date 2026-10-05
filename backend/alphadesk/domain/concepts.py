@@ -177,7 +177,11 @@ CATALOGUE["preset.startup"] = Concept(
     research_questions=(
         "What is the path to profitability and how much cash does it need? Are promoters or early "
         "investors selling after the lock-in ends? What protects the business from competitors?",),
-    read_as="Recently listed (last 5 years), ranked for growth and cash runway")
+    # Says what the rule does. 'Listed within 5 years' also passes demergers of old businesses
+    # (TMCV, JIOFIN) and IPOs of mature companies (HYUNDAI); no feed records how a company listed
+    # or when it was founded. Narrowed only once tags hold both, with quotes (NEXT_FIXES P-10).
+    read_as="Recently listed, including demergers and IPOs of established companies "
+            "(last 5 years), ranked for growth and cash runway")
 
 
 # H10. Eligibility and features live in `algo/dividend.py`; the rule id below is its

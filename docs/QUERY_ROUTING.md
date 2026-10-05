@@ -282,7 +282,7 @@ At most **one** preset per plan (§7.2).
 - **Profile `startup`:** rev_growth 0.35 · gross_margin_trend 0.20 · cash_runway 0.20 · momentum_since_listing 0.15 · (−)dilution 0.10
 - **Not used:** P/E and ROCE, which are meaningless when losses are normal
 - **Research asks:** path to profitability, cash needs, promoter or VC selling after lock-in, competitive moat
-- **Read as:** "Recently listed (last 5 years), ranked for growth and cash runway"
+- **Read as:** "Recently listed, including demergers and IPOs of established companies (last 5 years), ranked for growth and cash runway" (changed 2026-10-05: the 5-year rule also passes demergers and mature IPOs; narrowed only once listing route and founding year are tagged, NEXT_FIXES P-10)
 - **Status:** BLOCKED on the listing-date source, then NEW. The largest item in this file
 
 #### `preset.turnaround` (advanced) · triggers: turnaround, recovery, comeback

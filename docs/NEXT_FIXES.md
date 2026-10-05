@@ -82,6 +82,7 @@ added.
 | 9 | P-5 | "Starter" / beginner preset | MEDIUM | TODO — confirm meaning first |
 | 10 | P-7 | Small sectors: honest labelling + more real tickers | MEDIUM | TODO |
 | 11 | P-8 | Filter controls on the Picks page | MEDIUM | TODO |
+| 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | PLANNED 2026-10-05; blocked on a model key (G9) and your N |
 
 ---
 
@@ -391,6 +392,59 @@ updated deliberately, not bent quietly. Proposed wording:
   it has too few outcomes to say anything yet, and says so).
 - The `CLAUDE.md` rule is updated after sign-off, and `ALGORITHMS.md` /
   `PROJECT_SPEC.md` describe the new flow.
+
+### P-10 · "Startup" means a young company, not a recent ticker (planned 2026-10-05)
+
+**Today.** `preset.startup` passes anything Yahoo first priced within 5 years.
+On the real universe that includes demergers of old businesses (TMCV, VAML,
+ENRIN, JIOFIN) and IPOs of mature companies (HYUNDAI, LGEINDIA, ...). Nothing
+in any configured feed says how a company listed or when it was founded, and a
+hand-typed list of demergers would be facts from memory. So until the fields
+below exist, the preset says what it does: Read as "Recently listed, including
+demergers and IPOs of established companies (last 5 years)".
+
+**Fields: two facts per company, each kept only with a verbatim quote.** Same
+rules as industry tags (`data/company_tags.py`): read once from the company's
+own disclosure, stored, reviewable. A query is a lookup and never a model call.
+
+| Field | Values | Accepted only if |
+|---|---|---|
+| `listing_route` | `ipo` · `demerger` · `migration` (SME board, or another exchange) · `unknown` | the quote is in the source text **and** contains a word for that route (`ipo`: "initial public offer"/"IPO"; `demerger`: "demerger"/"scheme of arrangement"/"demerged"; `migration`: "migrated"/"SME platform"). Otherwise `unknown`. |
+| `founded_year` | a year, or `None` | the year appears **as a four-digit token inside the quote** ("incorporated on ... 2010"), lies between 1850 and the listing year, and the quote has "incorporated", "founded", "established" or "commenced operations". A year the model writes and the quote does not hold is rejected. |
+
+Both are tagging (a fact copied from the disclosure, checked by code against
+the quote), not a model producing a number: the year is accepted only if it is
+in the quote. Source order: the business summary we already fetch, then the
+offer document or scheme of arrangement if a fetch path is approved.
+
+**Schema.** `db/migrations/013_company_listing_facts.sql`, idempotent:
+`ALTER TABLE company_tags ADD COLUMN IF NOT EXISTS` `listing_route TEXT`,
+`listing_route_quote TEXT`, `founded_year INT`, `founded_year_quote TEXT`,
+`facts_source TEXT`, `facts_tagged_at TIMESTAMPTZ`, then the
+`schema_migrations` insert. `CompanyTag` gains the same optional fields;
+`CompanyTags` (in-process store) mirrors them.
+
+**Eligibility once tagged** (`algo/new_listing.py`, arithmetic only):
+1. listed within 5 years (unchanged, from the adapter's date);
+2. `listing_route == "ipo"` (a demerger or migration is excluded, with that reason);
+3. company age at listing = listing year − `founded_year` ≤ **N years**.
+   **N is your decision** (15 is a common "young company" line; not picked here).
+
+A missing or `unknown` fact is "could not check": the name goes to the labelled
+"could not check" section (as R-1 does for unmeasured values), never into the
+main list and never silently passed. Read as switches to "Young companies listed
+in the last 5 years (IPO, founded within N years)" **only** when every name in the
+answer was checked; otherwise it keeps the current wording and states the
+unchecked count.
+
+**Tests to write with it** (behaviour, named failures):
+- a demerger is never a startup (TMCV-like fixture, quoted "scheme of arrangement");
+- an IPO of a company founded 1996 is excluded under N = 15, with the reason;
+- an untagged recent listing is "could not check", not a pass;
+- a founded year that is not in the quote is rejected and the field stays `None`;
+- `listing_route` without a route word in the quote is `unknown`.
+
+**Blocked on:** a working model key (G9: the tagger needs one), and your N.
 
 ---
 

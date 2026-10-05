@@ -132,6 +132,15 @@ def test_the_words_for_a_startup_are_read_as_the_preset():
     assert not [t for c in concepts.CATALOGUE.values() for t in c.triggers if themes.parse_query(t).sectors]
 
 
+def test_the_startup_label_does_not_promise_young_companies_it_cannot_check():
+    """'Listed within 5 years' passes demergers of old businesses and IPOs of mature companies.
+    Until listing route and founding year are recorded (NEXT_FIXES P-10), the label must say so,
+    or a 1990s business carved out last year is shown to the user as a startup."""
+    from alphadesk.domain.concepts import CATALOGUE
+    text = CATALOGUE["preset.startup"].read_as
+    assert text.startswith("Recently listed") and "demergers" in text and "established" in text
+
+
 class Fundamentals(dict):
     pass
 
