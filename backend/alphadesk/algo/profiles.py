@@ -428,6 +428,9 @@ FEATURES.update({f.id: f for f in (
     Feature("asset_turnover", True), Feature("cash_conversion", True),
     Feature("debt_to_ebitda", False, "long-term debt only: the feed has no cash, so not NET debt"),
     Feature("ocf_to_ebitda", True), Feature("receivable_days", False), Feature("ocf_to_assets", True),
+    # Market cap / revenue. Lower is cheaper. The value measure for loss-making platforms, which have
+    # no P/E; on Yahoo the cap is today's and the revenue the last filed year, as P/E's earnings are.
+    Feature("price_to_sales", False),
     # Prescribed by the design, not measurable today. Never filled in.
     Feature("ev_ebitda", False, "needs net debt; the feed has no cash balance"),
     Feature("ev_ebitda_vs_own_median", False, _NO_HISTORY),
@@ -480,6 +483,20 @@ SECTOR_SLEEVES: dict[str, SleeveSpec] = {
                 "growth": {"rev_growth_yoy": 1.0}},
     "realty": {**_TECH, "value": {"pb": 1.0}, "quality": {"debt_equity": 0.5, "ocf_to_assets": 0.5},
                "growth": {"rev_growth_3y_avg": 0.7, "rev_growth_yoy": 0.3}},
+    # Many are loss-making, so P/E, ROE and profit growth are excluded (undefined or sign-flipped on a
+    # loss), as P/E is for telecom. Value is price/sales; quality is how close the business is to
+    # paying for itself (EBIT margin and operating cash per rupee of assets, both negative while it
+    # burns cash, which is the point); growth is revenue alone.
+    "internet": {**_TECH, "value": {"price_to_sales": 1.0},
+                 "quality": {"gross_margin": 0.3, "ebit_margin": 0.4, "ocf_to_assets": 0.3},
+                 "growth": {"rev_growth_yoy": 1.0}},
+    # Hospitals, diagnostics, devices: capital-heavy, so returns on capital and cash conversion of
+    # EBITDA; hospitals trade on EV/EBITDA, which needs net debt no feed carries (declared, unmeasured,
+    # P/E takes its weight).
+    "healthcare_services": {**_TECH, "value": {"ev_ebitda": 0.4, "pe": 0.6},
+                            "quality": {"roce": 0.3, "roe": 0.2, "ebit_margin": 0.3,
+                                        "ocf_to_ebitda": 0.2},
+                            "growth": dict(_G)},
 }
 
 # Every sector the universe has. A sector missing here falls back to the default sleeves AND fails
@@ -490,6 +507,7 @@ SECTOR_GROUP: dict[str, str] = {
     "Energy": "energy", "Power": "utilities", "Infra": "utilities", "FMCG": "fmcg",
     "Consumer Durables": "durables", "Capital Goods": "capital_goods",
     "Industrials": "capital_goods", "Telecom": "telecom", "Realty": "realty",
+    "Internet & Consumer Tech": "internet", "Healthcare Services": "healthcare_services",
 }
 
 # A company tag (verbatim-quoted, see data/company_tags) moves a name to a different group.
@@ -515,6 +533,10 @@ RESEARCH_ONLY: dict[str, tuple[str, ...]] = {
     "energy": ("refining and marketing margins", "government pricing"),
     "telecom": ("ARPU", "subscriber additions", "spectrum dues"),
     "realty": ("pre-sales and bookings", "land bank"),
+    "internet": ("GMV or order growth", "take rate", "contribution margin", "cash burn and runway",
+                 "path to profitability", "customer acquisition cost"),
+    "healthcare_services": ("average revenue per occupied bed", "bed occupancy", "bed additions",
+                            "test volumes and realisation per test", "regulatory price caps"),
 }
 
 
@@ -556,4 +578,5 @@ def derived_features(statement: Mapping | None) -> dict[str, float | None]:
         "ocf_to_ebitda": _ratio_of(cfo, ebitda),
         "receivable_days": rec * 365.0 if rec is not None else None,
         "ocf_to_assets": _ratio_of(cfo, st.get("total_assets")),
+        "price_to_sales": _ratio_of(st.get("market_cap"), rev) if rev is not None and rev > 0 else None,
     }

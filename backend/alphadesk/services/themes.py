@@ -60,8 +60,22 @@ THEME_SECTORS: dict[str, list[str]] = {
 
     "it": ["IT"], "tech": ["IT"], "technology": ["IT"], "software": ["IT"],
 
-    "pharma": ["Pharma"], "pharmaceutical": ["Pharma"], "healthcare": ["Pharma"],
-    "health": ["Pharma"], "drug": ["Pharma"], "medicine": ["Pharma"],
+    # Pharma is drug makers; hospitals, diagnostics and devices are Healthcare Services. A bare
+    # "healthcare" plausibly means either, as "financial" does above.
+    "pharma": ["Pharma"], "pharmaceutical": ["Pharma"], "drug": ["Pharma"], "medicine": ["Pharma"],
+    "healthcare": ["Pharma", "Healthcare Services"], "health": ["Pharma", "Healthcare Services"],
+    "healthcare services": ["Healthcare Services"], "hospital": ["Healthcare Services"],
+    "hospitals": ["Healthcare Services"], "diagnostic": ["Healthcare Services"],
+    "diagnostics": ["Healthcare Services"], "pathology": ["Healthcare Services"],
+    "medical device": ["Healthcare Services"], "medical devices": ["Healthcare Services"],
+    "medtech": ["Healthcare Services"],
+
+    # "tech" stays IT (services and software); the platforms have their own words.
+    "internet": ["Internet & Consumer Tech"], "consumer tech": ["Internet & Consumer Tech"],
+    "consumer internet": ["Internet & Consumer Tech"], "new age tech": ["Internet & Consumer Tech"],
+    "new-age tech": ["Internet & Consumer Tech"], "e-commerce": ["Internet & Consumer Tech"],
+    "ecommerce": ["Internet & Consumer Tech"], "fintech": ["Internet & Consumer Tech"],
+    "quick commerce": ["Internet & Consumer Tech"], "food delivery": ["Internet & Consumer Tech"],
 
     "auto": ["Auto"], "automobile": ["Auto"], "car": ["Auto"],
     "vehicle": ["Auto"], "motor": ["Auto"],
@@ -464,13 +478,18 @@ def parse_query(query: str) -> QueryIntent:
 
     consumed: set[str] = set()
 
-    # ---- sectors, longest phrase first so "real estate" beats "real"
+    # ---- sectors, longest phrase first, and a matched phrase is blanked so its words cannot match
+    # again: "consumer tech" must not also read as "consumer" (FMCG, durables) and "tech" (IT), nor
+    # "healthcare services" as "healthcare" (which adds Pharma), nor "new-age tech" as "tech".
+    sector_text = text
     for phrase in sorted(THEME_SECTORS, key=len, reverse=True):
-        if re.search(rf"\b{re.escape(phrase)}\b", text):
+        pattern = rf"\b{re.escape(phrase)}\b"
+        if re.search(pattern, sector_text):
             for sector in THEME_SECTORS[phrase]:
                 if sector not in intent.sectors:
                     intent.sectors.append(sector)
             consumed.update(phrase.split())
+            sector_text = re.sub(pattern, " ", sector_text)
 
     # ---- locate every constraint word first, so a number can be given to the
     # one it is nearest to rather than to whichever happens to be checked first

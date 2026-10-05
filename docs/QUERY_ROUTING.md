@@ -384,17 +384,21 @@ from the primary profile.
 | **Energy (oil & gas)** | EV/EBITDA vs own 5-year median (cyclical) | net debt ÷ EBITDA, interest coverage | — | raw P/E | refining / marketing margins, government pricing (research) |
 | **Telecom** | EV/EBITDA | net debt ÷ EBITDA, FCF | revenue growth | P/E (depreciation-heavy, often loss-making) | ARPU, subscriber adds, spectrum dues (research) |
 | **Realty** | P/B | net debt ÷ equity, operating cash flow | revenue growth (lumpy, so a 3-year average) | P/E (revenue recognition is lumpy) | pre-sales / bookings, land bank (research) |
+| **Internet & consumer tech** (added 2026-10-05) | price ÷ sales (market cap ÷ last filed revenue) | EBIT margin, gross margin, operating cash ÷ assets (negative while it burns cash, which is the point) | revenue growth | P/E, ROE, profit growth (undefined or sign-flipped on a loss), debt/equity | GMV / order growth, take rate, contribution margin, cash burn and runway, path to profitability, customer acquisition cost (research) |
+| **Healthcare services**: hospitals, diagnostics, devices (added 2026-10-05) | EV/EBITDA (needs net debt: declared, unmeasured, so P/E carries the sleeve), P/E | ROCE, ROE, EBIT margin, operating cash ÷ EBITDA | revenue growth | — | revenue per occupied bed, occupancy, bed additions, test volumes and realisation, regulatory price caps (research) |
 | **Everything else** | the default sleeves (`algo/factors.compute`) | | | | |
 
-**Every sector in the universe is mapped** (`adapters/universe.py::_CORE`, 154
-names, checked 2026-09-29):
+**Every sector in the universe is mapped** (`adapters/universe.py::_CORE`, 188
+names, checked 2026-10-05):
 
 | Universe sector | Group |
 |---|---|
 | Banking | Banks, NBFCs, insurance |
 | Financials | Banks, NBFCs, insurance (NBFC / insurer). **Holding companies** in it: tag `holding_co` → operating metrics dropped, research asks about the discount to NAV |
 | IT | IT / services |
-| Pharma | Pharma / healthcare |
+| Pharma | Pharma: drug makers only (hospitals moved out 2026-10-05) |
+| Healthcare Services | Healthcare services (hospitals, diagnostics, devices) |
+| Internet & Consumer Tech | Internet & consumer tech |
 | Chemicals | Specialty chemicals, unless tagged `commodity_chemicals` → Cyclicals |
 | Metals | Cyclicals |
 | Auto | Cyclicals (volumes follow the cycle) |
@@ -702,7 +706,7 @@ built from `trace`.
 | mid tire companies | `filter.size{mid}` (typo trigger) |
 | best dividend stocks | `preset.dividend` |
 | safe stocks for beginners | `preset.beginner` |
-| top 10 new age tech companies | `preset.startup` + `filter.sector{IT}` |
+| top 10 new age tech companies | `preset.startup` + `filter.sector{Internet & Consumer Tech}` (was IT until 2026-10-05) |
 | top 10 chemical companies | `filter.sector{Chemicals}` |
 | low debt pharma | `filter.sector{Pharma}` + constraint debt low |
 | PSU banks for the long term | `filter.sector{Banks}` + `filter.ownership{psu}` + `horizon.long` |

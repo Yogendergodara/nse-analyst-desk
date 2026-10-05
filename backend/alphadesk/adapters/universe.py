@@ -24,6 +24,10 @@ SECTORS = [
     "Power",
     "Consumer Durables",
     "Capital Goods",
+    # Added 2026-10-05 at the owner's request. Before, internet companies were filed under IT,
+    # Financials or Pharma by whatever Yahoo industry they carried, and hospitals under Pharma.
+    "Internet & Consumer Tech",
+    "Healthcare Services",
 ]
 
 _CORE: list[tuple[str, str, str]] = [
@@ -76,7 +80,7 @@ _CORE: list[tuple[str, str, str]] = [
     ("BAJAJFINSV", "Bajaj Finserv", "Financials"),
     ("BRITANNIA", "Britannia Industries", "FMCG"),
     ("TATACONSUM", "Tata Consumer Products", "FMCG"),
-    ("APOLLOHOSP", "Apollo Hospitals", "Pharma"),
+    ("APOLLOHOSP", "Apollo Hospitals", "Healthcare Services"),
     ("DLF", "DLF", "Realty"),
     ("GODREJPROP", "Godrej Properties", "Realty"),
     ("SIEMENS", "Siemens India", "Capital Goods"),
@@ -146,8 +150,8 @@ _CORE: list[tuple[str, str, str]] = [
     ("ZYDUSLIFE", "Zydus Lifesciences", "Pharma"),
     ("BIOCON", "Biocon", "Pharma"),
     ("MANKIND", "Mankind Pharma", "Pharma"),
-    ("FORTIS", "Fortis Healthcare", "Pharma"),
-    ("MAXHEALTH", "Max Healthcare Institute", "Pharma"),
+    ("FORTIS", "Fortis Healthcare", "Healthcare Services"),
+    ("MAXHEALTH", "Max Healthcare Institute", "Healthcare Services"),
     ("LAURUSLABS", "Laurus Labs", "Pharma"),
 
     ("NMDC", "NMDC Ltd", "Metals"),
@@ -221,18 +225,18 @@ _CORE: list[tuple[str, str, str]] = [
     # first traded within 5 years, market cap at least AMFI's mid-cap cut-off, at least 64 daily
     # bars through YFinanceNSEAdapter, a listing date from the adapter, Yahoo's company name, and a
     # sector from the script's fixed SECTOR_TABLE. Largest first. Re-run the script to refresh; a
-    # name Yahoo's industry does not map (internet retail, hotels, education...) is left out.
+    # name Yahoo's industry does not map (hotels, education, retail stores...) is left out.
     ("HYUNDAI", "Hyundai Motor India", "Auto"),
     ("VAML", "Vedanta Aluminium Metal", "Metals"),
     ("TMCV", "Tata Motors", "Auto"),
     ("ICICIAMC", "ICICI Prudential Asset Management Company", "Financials"),
     ("JIOFIN", "Jio Financial Services", "Financials"),
     ("TATACAP", "Tata Capital", "Financials"),
-    ("LENSKART", "Lenskart Solutions", "Pharma"),
+    ("LENSKART", "Lenskart Solutions", "Internet & Consumer Tech"),
     ("LGEINDIA", "LG Electronics India", "Consumer Durables"),
     ("ENRIN", "Siemens Energy India", "Power"),
-    ("GROWW", "Billionbrains Garage Ventures", "Financials"),
-    ("PAYTM", "One97 Communications", "IT"),
+    ("GROWW", "Billionbrains Garage Ventures", "Internet & Consumer Tech"),
+    ("PAYTM", "One97 Communications", "Internet & Consumer Tech"),
     ("LLOYDSME", "Lloyds Metals and Energy", "Metals"),
     ("NTPCGREEN", "NTPC Green Energy", "Power"),
     ("BHARTIHEXA", "Bharti Hexacom", "Telecom"),
@@ -240,15 +244,29 @@ _CORE: list[tuple[str, str, str]] = [
     ("WAAREEENER", "Waaree Energies", "Capital Goods"),
     ("ATHERENERG", "Ather Energy", "Auto"),
     ("HDBFS", "HDB Financial Services", "Financials"),
-    ("POLICYBZR", "PB Fintech", "Financials"),
+    ("POLICYBZR", "PB Fintech", "Internet & Consumer Tech"),
     ("PIRAMALFIN", "Piramal Finance", "Financials"),
     ("ANTHEM", "Anthem Biosciences", "Pharma"),
     ("CPPLUS", "Aditya Infotech", "Capital Goods"),
     ("AIIL", "Authum Investment & Infrastructure", "Financials"),
     ("PREMIERENE", "Premier Energies", "Capital Goods"),
     ("EMCURE", "Emcure Pharmaceuticals", "Pharma"),
-    ("MEDANTA", "Global Health", "Pharma"),
+    ("MEDANTA", "Global Health", "Healthcare Services"),
     ("ANANDRATHI", "Anand Rathi Wealth", "Financials"),
+
+    # The two sectors added 2026-10-05. Output of the same script, run 2026-10-05: three recent
+    # listings, then companies of any age above the same size floor that the script's table files
+    # under a new sector (the hand-built list left them out only because no sector fitted them).
+    # Hospitals above (Apollo, Fortis, Max, Global Health) moved from Pharma because Yahoo files
+    # them under "Medical Care Facilities"; Lenskart, Groww, Paytm and PB Fintech moved to
+    # Internet & Consumer Tech by the owner's classification (the script's OWNER_SECTOR).
+    ("MEESHO", "Meesho", "Internet & Consumer Tech"),
+    ("NYKAA", "FSN E-Commerce Ventures", "Internet & Consumer Tech"),
+    ("SWIGGY", "Swiggy", "Internet & Consumer Tech"),
+    ("ETERNAL", "Eternal", "Internet & Consumer Tech"),
+    ("NAUKRI", "Info Edge (India)", "Internet & Consumer Tech"),
+    ("ASTERDM", "Aster DM Quality Care", "Healthcare Services"),
+    ("NH", "Narayana Hrudayalaya", "Healthcare Services"),
 ]
 
 

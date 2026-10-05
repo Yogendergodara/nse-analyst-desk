@@ -45,8 +45,10 @@ def test_a_sector_word_is_recognised():
 
 
 def test_synonyms_map_to_the_same_sector():
-    for word in ("pharma", "healthcare", "drug", "medicine"):
+    for word in ("pharma", "drug", "medicine"):
         assert th.parse_query(word).sectors == ["Pharma"], word
+    # Pharma is drug makers only; "healthcare" spans them and hospitals/diagnostics/devices.
+    assert th.parse_query("healthcare").sectors == ["Pharma", "Healthcare Services"]
 
 
 def test_a_bare_measure_takes_the_obviously_desirable_direction():
@@ -251,8 +253,10 @@ def test_a_themed_run_requires_a_login(client):
 
 
 def test_a_themed_run_produces_a_ranked_cycle(client):
+    # "financial" (Banking + Financials), not "banking": the 200-name mock is the first 200 universe
+    # rows, and as real rows grew the banks alone fell under MIN_THEME_SIZE (14 of 15).
     body = client.post(
-        "/api/analysis/themed", json={"query": "banking"}, headers=_auth(client)
+        "/api/analysis/themed", json={"query": "financial"}, headers=_auth(client)
     ).json()
 
     assert body["ranked"] is True
@@ -264,7 +268,7 @@ def test_a_themed_run_uses_the_same_gates_as_the_main_cycle(client):
     """No special-casing: a themed Top 10 is as trustworthy as the main one,
     and no more."""
     body = client.post(
-        "/api/analysis/themed", json={"query": "banking"}, headers=_auth(client)
+        "/api/analysis/themed", json={"query": "financial"}, headers=_auth(client)
     ).json()
 
     cycle = body["cycle"]
@@ -316,6 +320,15 @@ def test_every_real_sector_has_a_keyword():
 
 def test_chemicals_resolves():
     assert th.parse_query("chemical companies").sectors == ["Chemicals"]
+
+
+def test_a_longer_sector_phrase_does_not_also_match_its_own_words():
+    """'consumer tech' was also read as 'consumer' (FMCG, durables) and 'tech' (IT), widening an
+    internet question to four sectors; 'consumer durables' quietly added FMCG the same way."""
+    assert th.parse_query("consumer tech stocks").sectors == ["Internet & Consumer Tech"]
+    assert th.parse_query("consumer durables").sectors == ["Consumer Durables"]
+    assert th.parse_query("healthcare services stocks").sectors == ["Healthcare Services"]
+    assert th.parse_query("tech stocks").sectors == ["IT"]
 
 
 def test_power_is_not_folded_into_energy():

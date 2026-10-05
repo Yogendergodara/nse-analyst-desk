@@ -24,6 +24,11 @@ Procedure, each step counted in the output:
    non-empty company name.
 5. **Sector.** Yahoo's industry is mapped to the universe's 15 sectors by ``SECTOR_TABLE`` below, a
    fixed table. An industry the table does not name is NOT guessed: the company is not added.
+   ``OWNER_SECTOR`` re-files a few named universe symbols whose Yahoo industry is broader than the
+   sector (the owner's classification, written down).
+6. **New sectors, any age.** For ``NEW_SECTORS`` only, older companies above the same size floor are
+   put through the same adapter check without the age rule (the hand-built universe left them out
+   because no sector fitted them).
 
 Separately, every ``_CORE`` symbol that Yahoo can no longer serve is looked for under a new symbol in
 the same screener pull (``SUCCESSOR RULE`` below).
@@ -59,12 +64,14 @@ CRORE = 1e7
 # An industry absent from this table is "unmapped" and its companies are not added. Keys are Yahoo's
 # industry names as yfinance lists them (dashes and punctuation are normalised before comparison);
 # the script reports any key yfinance does not know, so a typo cannot silently map nothing.
-# Choices that follow the existing hand-built universe rather than a textbook: hospitals are Pharma
-# (Apollo, Fortis, Max are), cement ("Building Materials") is Infra (UltraTech, Ambuja are),
-# "Luxury Goods" is Consumer Durables (Titan is), agrochemicals are Chemicals (UPL is), gas
-# utilities are Energy (GAIL is). Deliberately unmapped (no universe sector fits): internet retail
-# and content, retail stores, restaurants, hotels, travel, media, education, apparel, textiles,
-# logistics, airlines, conglomerates, electronic components / EMS, REITs, shell companies.
+# Choices that follow the existing hand-built universe rather than a textbook: cement ("Building
+# Materials") is Infra (UltraTech, Ambuja are), "Luxury Goods" is Consumer Durables (Titan is),
+# agrochemicals are Chemicals (UPL is), gas utilities are Energy (GAIL is). Pharma means drug makers
+# only (owner, 2026-10-05): hospitals, diagnostics and devices are Healthcare Services, and internet
+# retail and content are Internet & Consumer Tech. Deliberately unmapped (no universe sector fits):
+# retail stores, restaurants, hotels, travel, media, education, apparel, textiles, logistics,
+# airlines, conglomerates, electronic components / EMS, REITs, shell companies, and the healthcare
+# industries the owner did not name (drug distribution, health information services).
 # ------------------------------------------------------------------------------------------------
 SECTOR_TABLE: dict[str, tuple[str, ...]] = {
     "Banking": ("Banks - Diversified", "Banks - Regional"),
@@ -92,9 +99,12 @@ SECTOR_TABLE: dict[str, tuple[str, ...]] = {
     "Auto": ("Auto Manufacturers", "Auto Parts", "Recreational Vehicles"),
     "Pharma": (
         "Drug Manufacturers - General", "Drug Manufacturers - Specialty & Generic", "Biotechnology",
+    ),
+    "Healthcare Services": (
         "Medical Care Facilities", "Diagnostics & Research", "Medical Instruments & Supplies",
         "Medical Devices",
     ),
+    "Internet & Consumer Tech": ("Internet Retail", "Internet Content & Information"),
     "Metals": (
         "Steel", "Aluminum", "Copper", "Other Industrial Metals & Mining", "Gold", "Silver",
         "Other Precious Metals & Mining", "Coking Coal",
@@ -131,7 +141,28 @@ for _sector, _industries in SECTOR_TABLE.items():
 assert set(SECTOR_TABLE) <= set(SECTORS), "the table may only map into the universe's sectors"
 
 
-def map_sector(industry: str | None) -> str | None:
+# The owner's classification of named companies whose Yahoo industry is broader than the sector:
+# Paytm is "software", PB Fintech an insurance broker, Groww a capital-markets firm, Lenskart a
+# medical-supplies maker, yet each is a consumer internet platform (owner, 2026-10-05). Keyed by
+# symbols that are ALREADY in the universe, found and verified by an earlier run; an entry only
+# re-files a symbol the data returned and can never add one.
+OWNER_SECTOR: dict[str, str] = {
+    "PAYTM": "Internet & Consumer Tech",
+    "POLICYBZR": "Internet & Consumer Tech",
+    "GROWW": "Internet & Consumer Tech",
+    "LENSKART": "Internet & Consumer Tech",
+}
+assert set(OWNER_SECTOR.values()) <= set(SECTORS)
+
+# Sectors created after the hand-built universe. Its established companies in these industries were
+# left out only because no sector fitted them, so for these sectors alone the same size floor and
+# adapter check run on companies of ANY age, not just recent listings.
+NEW_SECTORS = ("Internet & Consumer Tech", "Healthcare Services")
+
+
+def map_sector(industry: str | None, symbol: str | None = None) -> str | None:
+    if symbol in OWNER_SECTOR:
+        return OWNER_SECTOR[symbol]
     return INDUSTRY_TO_SECTOR.get(norm(industry))
 
 
@@ -228,7 +259,7 @@ def verify(adapter: YFinanceNSEAdapter, client: Client, symbol: str, today: date
     industry = info.get("industry")
     row = {"symbol": symbol, "bars": bars, "listing_date": listed.isoformat() if listed else None,
            "name": clean_name(long_name) if long_name else None, "yahoo_sector": info.get("sector"),
-           "yahoo_industry": industry, "sector": map_sector(industry)}
+           "yahoo_industry": industry, "sector": map_sector(industry, symbol)}
     reasons = []
     if bars < SHORT_HISTORY_MIN_BARS:
         reasons.append(f"{bars} daily bars from the adapter, need {SHORT_HISTORY_MIN_BARS}")
@@ -272,7 +303,7 @@ def main(check_core: bool) -> dict:
     counts: dict = {"screener_total_reported": total, "pulled": len(quotes),
                     "nse_equities": len(by_symbol)}
 
-    recent, no_date, older = [], [], 0
+    recent, no_date, older = [], [], []
     for sym, q in by_symbol.items():
         within = listed_within(first_trade(q), today, YEARS)
         if within is None:
@@ -280,9 +311,9 @@ def main(check_core: bool) -> dict:
         elif within:
             recent.append(sym)
         else:
-            older += 1
+            older.append(sym)
     counts["listed_within_5y"] = len(recent)
-    counts["listed_earlier"] = older
+    counts["listed_earlier"] = len(older)
     counts["no_first_trade_date"] = len(no_date)
 
     # Rejections too numerous to list one per line are listed as symbols under their reason.
@@ -325,8 +356,31 @@ def main(check_core: bool) -> dict:
         1 for r in checked if not [x for x in r.get("reasons", []) if "SECTOR_TABLE" not in x])
     counts["sector_mapped"] = sum(1 for r in checked if r["sector"] is not None)
     counts["accepted"] = len(accepted)
+    # ---- established companies, for the NEW sectors only --------------------------------------
+    # Same size floor and adapter check, no age rule. Yahoo's industry is read for every older
+    # company above the floor; only those the table (or OWNER_SECTOR) files under a NEW sector
+    # are verified, so nothing else in the universe changes by this step.
+    established, est_checked = [], 0
+    for sym in sorted((s for s in older if s not in core
+                       and isinstance(by_symbol[s].get("marketCap"), (int, float))
+                       and by_symbol[s]["marketCap"] >= floor_inr),
+                      key=lambda s: -by_symbol[s]["marketCap"]):
+        est_checked += 1
+        industry = (client.info(f"{sym}.NS") or {}).get("industry")
+        if map_sector(industry, sym) not in NEW_SECTORS:
+            continue
+        row = verify(YFinanceNSEAdapter(client=client, symbols=[
+            {"symbol": sym, "name": by_symbol[sym].get("longName") or sym, "sector": None,
+             "isin": None}]), client, sym, today, need_recent=False)
+        row["market_cap_cr"] = round(by_symbol[sym]["marketCap"] / CRORE)
+        row["screener_first_trade"] = str(first_trade(by_symbol[sym]))
+        (established if row["verified"] else rejected).append(
+            row if row["verified"] else {"step": "verify (established)", **row})
+    counts["established_above_floor_checked"] = est_checked
+    counts["established_accepted_into_new_sectors"] = len(established)
     out["counts"] = counts
     out["accepted"] = accepted
+    out["established_accepted"] = established
     out["rejected"] = rejected
     out["rejected_by_rule"] = rejected_by_rule
 
@@ -366,7 +420,7 @@ def main(check_core: bool) -> dict:
         successors.append(entry)
     out["unservable_core"] = successors
 
-    out["core_tuples"] = [[r["symbol"], r["name"], r["sector"]] for r in accepted]
+    out["core_tuples"] = [[r["symbol"], r["name"], r["sector"]] for r in accepted + established]
     out["core_replacements"] = {e["symbol"]: [e["successor"]["symbol"], e["successor"]["name"],
                                               e["successor"]["sector"]]
                                 for e in successors if e["result"] == "replace"}
@@ -381,7 +435,7 @@ def main(check_core: bool) -> dict:
             if sym in unservable:
                 continue
             industry = (client.info(f"{sym}.NS") or {}).get("industry")
-            mapped = map_sector(industry)
+            mapped = map_sector(industry, sym)
             if mapped is None:
                 unmapped.append({"symbol": sym, "universe": sector, "yahoo_industry": industry})
             elif mapped == sector:

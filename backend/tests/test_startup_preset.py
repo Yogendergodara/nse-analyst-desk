@@ -121,9 +121,15 @@ def test_the_words_for_a_startup_are_read_as_the_preset():
     for text in ("top 10 startups to invest", "new age companies", "recently listed stocks", "next big thing"):
         r = _read(text)
         assert r.filters.preset == "preset.startup", text
+    # 'new age tech' is the internet platforms (owner, 2026-10-05), not IT services.
     r = _read("top 10 new age tech companies")
-    assert r.filters.preset == "preset.startup" and r.filters.sectors == ["IT"]
+    assert r.filters.preset == "preset.startup" and r.filters.sectors == ["Internet & Consumer Tech"]
     assert "startup" not in " ".join(r.ignored).lower() and "age" not in " ".join(r.ignored).lower()
+    # The reader reads sectors from the text with triggers still in it; that is only safe while no
+    # trigger is itself a sector phrase (else 'income stocks' could become a sector filter).
+    from alphadesk.domain import concepts
+    from alphadesk.services import themes
+    assert not [t for c in concepts.CATALOGUE.values() for t in c.triggers if themes.parse_query(t).sectors]
 
 
 class Fundamentals(dict):
@@ -153,7 +159,7 @@ def test_with_no_listing_dates_at_all_the_answer_is_empty_and_says_why():
 
 
 def test_a_sector_and_the_preset_combine():
-    it = [u["symbol"] for u in UNIVERSE if u["sector"] == "IT"][:4]
+    it = [u["symbol"] for u in UNIVERSE if u["sector"] == "Internet & Consumer Tech"][:4]
     other = [u["symbol"] for u in UNIVERSE if u["sector"] == "Banking"][:2]
     dates = {s: date(2024, 1, 1) for s in it + other}
     out = _resolve("top 10 new age tech companies", dates)

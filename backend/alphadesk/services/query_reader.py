@@ -333,6 +333,10 @@ async def read_query(
         (lowered.find(phrase), c.id) for c, phrase in hits if c.kind == "tilt"]
     stripped = concepts.strip_triggers(stripped, [phrase for _, phrase in hits])
     intent = themes.parse_query(stripped)
+    # Sectors are read from the text BEFORE triggers were removed: a sector phrase can contain one
+    # ("new age tech" holds the startup trigger "new age"), and stripping it first left "tech",
+    # which is IT. No trigger is itself a sector phrase (tested), so nothing else changes.
+    intent = dataclasses.replace(intent, sectors=themes.parse_query(trigger_text).sectors)
     # A relative constraint ("growth", "cheap") whose words are a tilt trigger is a tilt, not a
     # one-sided numeric filter. A constraint with a number stays a constraint.
     by_phrase = {t: c.id for c in concepts.of_kind("tilt") for t in c.triggers}

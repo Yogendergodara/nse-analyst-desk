@@ -73,6 +73,24 @@ def test_a_cyclical_at_peak_earnings_is_not_ranked_cheap_on_its_pe():
     assert run(peak).scores["M00"].score == run(calm).scores["M00"].score
 
 
+def test_a_loss_making_platform_is_not_ranked_on_earnings_it_does_not_have():
+    """Internet platforms are often loss-making: their P/E is absent or meaningless, ROE and profit
+    growth flip sign on a loss. Mangling all three must leave every internet score unchanged, and a
+    platform's value must come from price/sales."""
+    banned = {"pe", "roe", "profit_growth_yoy", "debt_equity"}
+    used = {f for members in P.SECTOR_SLEEVES["internet"].values() for f in members}
+    assert not banned & used and "price_to_sales" in P.SECTOR_SLEEVES["internet"]["value"]
+    sector = "Internet & Consumer Tech"
+    rng = np.random.default_rng(5)
+    raw = {f"I{i:02d}": {f: float(rng.normal()) for f in P.FEATURES} for i in range(30)}
+    mangled = {s: {**v, "pe": -900.0 + i, "roe": 1e4 * (i % 2), "profit_growth_yoy": -1e3}
+               for i, (s, v) in enumerate(raw.items())}
+    run = lambda r: P.score_profile(                                            # noqa: E731
+        P.DEFAULT_PROFILE, r, {s: sector for s in r}, lambda s: P.sleeves_for_sector(sector),
+        features=P.FEATURES)
+    assert {s: x.score for s, x in run(mangled).scores.items()} == {s: x.score for s, x in run(raw).scores.items()}
+
+
 def test_research_only_metrics_are_never_scored():
     scored = {f for spec in P.SECTOR_SLEEVES.values() for members in spec.values() for f in members}
     forbidden = {"net_interest_margin", "gnpa", "nim", "casa", "credit_cost", "arpu", "order_book"}
@@ -115,6 +133,7 @@ def test_derived_ratios_are_the_textbook_formulae():
     assert d["cash_conversion"] == pytest.approx(1.5)
     assert d["debt_to_ebitda"] == pytest.approx(400 / 200) and d["ocf_to_ebitda"] == pytest.approx(0.75)
     assert d["receivable_days"] == pytest.approx(36.5) and d["ocf_to_assets"] == pytest.approx(0.15)
+    assert P.derived_features({**STATEMENT, "market_cap": 4000.0})["price_to_sales"] == pytest.approx(5.0)
 
 
 def test_derived_ratios_are_none_when_the_denominator_cannot_support_them():
@@ -122,6 +141,9 @@ def test_derived_ratios_are_none_when_the_denominator_cannot_support_them():
     assert P.derived_features({**STATEMENT, "net_income": -50.0})["cash_conversion"] is None
     assert P.derived_features({**STATEMENT, "ebit": -300.0})["debt_to_ebitda"] is None
     assert P.derived_features({**STATEMENT, "depreciation": None})["debt_to_ebitda"] is None
+    assert P.derived_features({**STATEMENT, "market_cap": 4000.0, "revenue": 0.0})["price_to_sales"] is None
+    assert P.derived_features({**STATEMENT, "market_cap": 4000.0, "revenue": -5.0})["price_to_sales"] is None
+    assert P.derived_features(STATEMENT)["price_to_sales"] is None          # no cap in the statement
     assert all(v is None for v in P.derived_features(None).values())
     assert all(v is None for v in P.derived_features({}).values())
 
