@@ -608,6 +608,27 @@ stands and is now evidence-backed: **under a preset, size profile or tilt, the l
 the profile score (§5b), and the ranker probability is shown as a column only.** Under `default`,
 today's order is kept, and the technical dominance is documented rather than hidden.
 
+**Amended 2026-10-05: a single sector is not "default".** With the ranker ~99% technical, a plain
+sector query ("top 10 chemical") never let that sector's sleeves (§5.7.2) touch the order. Now,
+when every sector the plan selects maps to ONE sleeve group (and no industry filter is present),
+the list is ordered by the profile score: default weights over each name's own sector sleeves,
+ranked for "default weights, <sector> sector sleeves". Sectors that span groups ("healthcare" =
+pharma + hospitals, "consumer" = FMCG + durables) and company-name queries keep the ranker order:
+no one sleeve set fits them. A profile with its own sleeves (startup, dividend, turnaround) is
+unaffected and never says "sector sleeves".
+
+Before / after on real Yahoo (LLM off, 2026-10-05; same data, only the router changed). Ranker
+probability in brackets; profile score after the arrow.
+
+| Query | Before: ranker order | After: profile-score order | Sleeve features dropped (measured / names) |
+|---|---|---|---|
+| top 10 chemical (10 names) | NAVINFLUOR (.71), BERGEPAINT (.40), AARTIIND, ASIANPAINT, GRASIM, PIDILITIND, ATUL, DEEPAKNTR, SRF, UPL | ATUL 0.6, NAVINFLUOR 0.4, AARTIIND 0.3, DEEPAKNTR 0.3, GRASIM 0.1, SRF -0.1, PIDILITIND -0.2, BERGEPAINT -0.3, ASIANPAINT -0.4, UPL -0.8 | roce 0/10 (Yahoo has no ROCE) |
+| top pharma stocks (14 names, top 10 shown) | AUROPHARMA (.82), LAURUSLABS, DIVISLAB, MANKIND, EMCURE, ZYDUSLIFE, ANTHEM, TORNTPHARM, DRREDDY, SUNPHARMA | AUROPHARMA 0.5, DIVISLAB 0.5, TORNTPHARM 0.4, LAURUSLABS 0.3, SUNPHARMA 0.3, ZYDUSLIFE 0.2, LUPIN 0.1, EMCURE 0.1, MANKIND 0.1, CIPLA -0.3 (DRREDDY, ANTHEM out; LUPIN, CIPLA in) | roce 0/14, roe 1/14: pharma quality rests on gross margin alone |
+| top internet stocks (9 names; MEESHO unrankable, 206 bars) | LENSKART (.83), NYKAA, PAYTM, ETERNAL, NAUKRI, GROWW, SWIGGY, POLICYBZR | ETERNAL 0.6, LENSKART 0.6, NYKAA 0.2, GROWW 0.1, PAYTM -0.1, NAUKRI -0.3, SWIGGY -0.4, POLICYBZR -0.6 | none |
+
+Every number above comes from one run on one day; no threshold was tuned to it, and the change in
+order is not evidence that the new order is better. That is what the IC report is for.
+
 ---
 
 ## 8. Where the LLM is used
@@ -941,7 +962,7 @@ key returns 401), so how a model reads these queries is unmeasured.
 | §5.7.1 size profiles + gates | `algo/size_profiles.py`; the small-cap junk gate treats an unmeasurable Beneish / Altman as "insufficient data", never a pass |
 | §5.7.2 sector sleeves, all sectors | `SECTOR_SLEEVES` / `SECTOR_GROUP`; a sector added to the universe without a mapping fails a test |
 | §7 router | `services/query_router.route`; pure, hashed, safety gates in every pipeline |
-| §7.5 order | `order_by = ranker` only when nothing changes the default; otherwise the profile score |
+| §7.5 order | `order_by = ranker` only when nothing changes the default; otherwise the profile score. A single sleeve group of sectors counts as a change (2026-10-05) |
 | `preset.beginner`, `preset.startup` | `algo/presets.py`, `algo/new_listing.py`; eligibility is checked before ranking |
 | N1 fuzzy triggers, N7 Ledoit-Wolf | `services/fuzzy.py`; `risk.ledoit_wolf_covariance` |
 
@@ -991,7 +1012,7 @@ golden set (blocked on a working key); the FinBERT signal.
 
 | Query | Result |
 |---|---|
-| top 10 chemical companies | 10 names, default weights, ranker order |
+| top 10 chemical companies | 10 names, default weights, ranker order (since 2026-10-05: Chemicals sector sleeves, profile-score order, §7.5) |
 | top 10 mid tier companies | 10 real mid caps, mid profile, ordered by profile score (one AVOID kept in place) |
 | safe stocks for beginners | 10 listed, 114 excluded with reasons (volatility, liquidity, beta, unverifiable) |
 | top 10 chemical growth companies | same 10 names, reordered by the growth tilt |

@@ -172,7 +172,18 @@ def route(plan: C.QueryPlan, data: DataAvailability) -> Pipeline:
                                               f"{base.id.split('.', 1)[1]} profile, which has its own sleeves"})
         tilts = []
     profile = P.build_profile(base, tilts, horizon)
-    unchanged = base is P.DEFAULT_PROFILE and not tilts and horizon == "swing"
+    # A plain sector query ("top 10 chemical") used to keep the ranker's order, which H1 measured as
+    # ~99% technical score: the sector's sleeves (bank P/B, internet price/sales...) never touched
+    # the order. When the sectors asked for share ONE sleeve group, the list is ordered by the
+    # default weights over each name's own sector sleeves. Sectors spanning groups ('healthcare' =
+    # pharma + hospitals) or an industry filter keep the ranker: no single sleeve set fits them.
+    sectors = [use.params.get("name") for use, c in usable if c.id == "filter.sector"]
+    industries = [use for use, c in usable if c.id == "filter.industry"]
+    groups = {P.sector_group(s) for s in sectors}
+    sector_group = (next(iter(groups)) if sectors and not industries and len(groups) == 1
+                    and None not in groups else None)
+    unchanged = (base is P.DEFAULT_PROFILE and not tilts and horizon == "swing"
+                 and sector_group is None)
     gates = list(ALWAYS_ON_GATES) + ([f"size_gate:{band}"] if band else [])
 
     questions: list[str] = []
@@ -190,16 +201,22 @@ def route(plan: C.QueryPlan, data: DataAvailability) -> Pipeline:
         eligibility=tuple(primary.eligibility) if primary else (),
         secondary_eligibility=tuple(e for c in secondary for e in c.eligibility),
         gates=tuple(gates), research_questions=tuple(questions),
-        ranked_for=_ranked_for(base, tilts, horizon),
+        ranked_for=_ranked_for(base, tilts, horizon,
+                               # Named only where they are used: a profile with its own sleeves
+                               # (startup, dividend, turnaround) never reads the sector's.
+                               sleeves=(" + ".join(dict.fromkeys(sectors))
+                                        if sector_group and base.sleeve_spec is None else None)),
         min_history_bars=(max(primary.min_history_bars, SHORT_HISTORY_MIN_BARS)
                           if primary is not None and primary.min_history_bars else None))
 
 
-def _ranked_for(base: P.Profile, tilts: list[str], horizon: str) -> str:
+def _ranked_for(base: P.Profile, tilts: list[str], horizon: str, sleeves: str | None = None) -> str:
     if base is P.DEFAULT_PROFILE:
         parts = ["default weights"]
     else:
         parts = [base.id.split(".", 1)[-1] + " profile"]
+    if sleeves:
+        parts.append(f"{sleeves} sector sleeves")
     if tilts:
         parts.append("tilted to " + " + ".join(t.split(".", 1)[1] for t in tilts))
     if horizon != "swing":

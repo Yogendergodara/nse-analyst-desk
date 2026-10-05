@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 
+import numpy as np
 import pytest
 
 from alphadesk.adapters.mock_nse import get_adapter
@@ -52,9 +53,53 @@ def test_the_same_plan_routes_to_the_same_pipeline_byte_for_byte():
     assert a.pipeline_hash != route("top 10 large cap chemical companies").pipeline_hash
 
 
-def test_a_sector_only_query_keeps_todays_ranker_order_and_the_default_weights():
+def test_a_single_sector_query_is_ordered_by_its_sector_sleeves_not_the_ranker():
+    """'top 10 chemical' kept the ranker's order, which H1 measured as ~99% technical score, so the
+    sector's sleeves never touched the order. One sleeve group -> default weights over each name's
+    sector sleeves. Sectors spanning groups have no single sleeve set and keep the ranker."""
     p = route("top 10 chemical companies")
-    assert p.profile.id == "default" and p.order_by == "ranker"
+    assert p.profile.id == "default" and p.order_by == "profile_score"
+    assert "Chemicals sector sleeves" in p.ranked_for
+    assert route("financial stocks").order_by == "profile_score"    # Banking + Financials: one group
+    for spanning in ("healthcare stocks", "consumer stocks"):       # pharma + hospitals; FMCG + durables
+        assert route(spanning).order_by == "ranker", spanning
+        assert route(spanning).ranked_for == "default weights"
+
+
+def test_a_loss_making_internet_companys_order_depends_on_price_to_sales_and_margins_not_only_on_price_trend():
+    """Under the ranker a loss-making platform's place was its price trend. Twenty internet names
+    with IDENTICAL price trend, volatility and distance from high: the routed profile must still
+    order them, by their own sleeves; a cheap loss-maker closer to breakeven ranks above an
+    expensive one burning cash, and swapping those two facts swaps their places."""
+    p = route("top internet stocks")
+    assert p.order_by == "profile_score"
+    sector = "Internet & Consumer Tech"
+    rng = np.random.default_rng(11)
+    trend = {"rel_strength": 0.08, "dist_from_52w_high": -0.12, "realised_vol": 0.35}
+
+    def name(ps, ebit, gross, ocf, growth):
+        return {**{f: None for f in P.FEATURES}, **trend, "pe": None, "roe": None,
+                "price_to_sales": ps, "ebit_margin": ebit, "gross_margin": gross,
+                "ocf_to_assets": ocf, "rev_growth_yoy": growth}
+
+    raw = {f"I{i:02d}": name(float(rng.uniform(1, 30)), float(rng.uniform(-0.3, 0.3)),
+                             float(rng.uniform(0.2, 0.7)), float(rng.uniform(-0.1, 0.15)), 25.0)
+           for i in range(18)}
+    common = {"gross": 0.4, "ocf": -0.02, "growth": 25.0}
+    lean = name(2.0, -0.05, common["gross"], common["ocf"], common["growth"])
+    burning = name(30.0, -0.40, common["gross"], common["ocf"], common["growth"])
+
+    def scores(a, b):
+        res = P.score_profile(p.profile, {**raw, "LOSS_A": a, "LOSS_B": b},
+                              {s: sector for s in [*raw, "LOSS_A", "LOSS_B"]},
+                              lambda s: P.sleeves_for_sector(sector), features=P.FEATURES)
+        return {s: r.score for s, r in res.scores.items()}
+
+    s = scores(lean, burning)
+    assert len(set(s.values())) > 1, "identical trends gave identical scores: only trend counted"
+    assert s["LOSS_A"] > s["LOSS_B"]
+    swapped = scores(burning, lean)
+    assert swapped["LOSS_B"] > swapped["LOSS_A"]
 
 
 def test_a_size_only_query_is_ordered_by_that_bands_profile_not_the_rankers():
@@ -156,3 +201,4 @@ def test_the_pipeline_says_how_the_list_was_ranked_in_words():
     assert "mid" in route("top 10 mid tier companies").ranked_for.lower()
     assert "growth" in route("high growth IT").ranked_for.lower()
     assert route("top 10 chemical companies").ranked_for.lower().startswith("default")
+    assert route("top 10 chemical companies").ranked_for.endswith("Chemicals sector sleeves")

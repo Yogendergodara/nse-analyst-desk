@@ -234,7 +234,9 @@ def test_through_the_app_a_profile_ordered_query_is_stored_and_reported_by_the_r
                for r in mid_rows if r["symbol"] in shown), "stored unrounded, shown to 1 dp"
 
     middle = len(store.research_verdicts)
-    api.post("/api/picks/filtered", json={"query": "top 10 chemical companies"})
+    # Pharma + hospitals span two sleeve groups, so the ranker orders it and no profile is stored.
+    # (A single sector such as chemicals is profile-ordered since 2026-10-05.)
+    api.post("/api/picks/filtered", json={"query": "top healthcare stocks"})
     sector_rows = store.research_verdicts[middle:]
     assert sector_rows and {(r["profile_id"], r["profile_score"]) for r in sector_rows} == {(None, None)}
 

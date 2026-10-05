@@ -391,10 +391,24 @@ def test_a_size_query_is_ordered_by_the_bands_profile_not_by_the_rankers_probabi
         "the rows are in the ranker's order: the profile changed nothing")
 
 
-def test_a_plain_sector_query_keeps_the_rankers_order_and_shows_no_profile_score(
+def test_a_plain_sector_query_is_ordered_by_its_sector_sleeves_not_the_ranker(
         client, headers, monkeypatch):
+    """'top 10 chemical' was in the ranker's order (~99% technical, H1): the chemical sleeves never
+    touched it. Through the app it must now be ordered by profile score over those sleeves."""
     _agent(monkeypatch)
     out = _post(client, headers).json()
+    scores = _profile_scores(out)
+    assert out["pipeline"]["order_by"] == "profile_score"
+    assert out["ranked_for"] == "default weights, Chemicals sector sleeves"
+    assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
+
+
+def test_a_query_spanning_sleeve_groups_keeps_the_rankers_order_and_shows_no_profile_score(
+        client, headers, monkeypatch):
+    """Pharma and hospitals have different sleeves; no one set fits 'healthcare', so the ranker
+    keeps the order and no profile score is shown as if it ranked them."""
+    _agent(monkeypatch)
+    out = _post(client, headers, query="top healthcare stocks").json()
     probabilities = [r["probability"] for r in out["rows"]]
     assert out["pipeline"]["order_by"] == "ranker" and out["ranked_for"] == "default weights"
     assert probabilities == sorted(probabilities, reverse=True)
@@ -405,7 +419,7 @@ def test_a_tilt_word_reorders_the_same_names_and_says_how(client, headers, monke
     _agent(monkeypatch)
     plain = _post(client, headers, "top 10 chemical companies").json()
     tilted = _post(client, headers, "top 10 chemical growth companies").json()
-    assert tilted["ranked_for"] == "default weights, tilted to growth"
+    assert tilted["ranked_for"] == "default weights, Chemicals sector sleeves, tilted to growth"
     assert tilted["pipeline"]["tilts"] == ["tilt.growth"]
     assert [r["symbol"] for r in tilted["rows"]] != [r["symbol"] for r in plain["rows"]]
     scores = _profile_scores(tilted)
@@ -500,7 +514,7 @@ def test_a_technical_tilt_orders_the_list_by_its_own_price_features(
     out = _post(client, headers, query).json()
     universe = {u["symbol"]: u for u in app_module.adapter.universe()}
     assert out["pipeline"]["tilts"] == [tilt] and out["pipeline"]["order_by"] == "profile_score"
-    assert out["ranked_for"] == f"default weights, tilted to {tilt.split('.')[1]}"
+    assert out["ranked_for"] == f"default weights, {sector} sector sleeves, tilted to {tilt.split('.')[1]}"
     assert out["rows"] and all(universe[r["symbol"]]["sector"] == sector for r in out["rows"])
     scores = _profile_scores(out)
     assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
