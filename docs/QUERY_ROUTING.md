@@ -373,7 +373,7 @@ from the primary profile.
 | Sector group | Value sleeve | Quality sleeve | Growth sleeve | Excluded metrics | Advanced / research-only |
 |---|---|---|---|---|---|
 | **Banks, NBFCs, insurance** | P/B vs sector | ROE, ROA | loan / AUM growth, if available | debt/equity, ROCE, gross profitability | NIM, GNPA/NNPA, CASA, credit cost: **verify availability**; if unavailable, research questions only, never a score |
-| **IT / services** | P/E vs sector, EV/EBIT | EBIT margin level and stability (std over 8 quarters), FCF ÷ PAT | revenue growth, constant-currency if available | — | deal wins, attrition (research) |
+| **IT / services** | P/E vs sector, EV/EBIT | operating margin (operating income ÷ revenue, not Yahoo's EBIT, which carries other income; since 2026-10-05) level and stability (std over 8 quarters), FCF ÷ PAT | revenue growth, constant-currency if available | — | deal wins, attrition (research) |
 | **Pharma / healthcare** | P/E vs sector | gross margin, ROCE, R&D ÷ sales if available | revenue growth | — | USFDA observations, warning letters (research) |
 | **Cyclicals** (metals, commodity chemicals, cement, auto) | EV/EBITDA vs its **own 5-year median** (not P/E) | margin vs its own cycle average, interest coverage | volume growth, if available | raw P/E | capacity utilisation, input-cost trend (research) |
 | **Specialty chemicals** | P/E vs sector | ROCE, gross profitability, asset turnover | revenue growth | — | customer concentration, capex cycle (research) |
@@ -384,8 +384,8 @@ from the primary profile.
 | **Energy (oil & gas)** | EV/EBITDA vs own 5-year median (cyclical) | net debt ÷ EBITDA, interest coverage | — | raw P/E | refining / marketing margins, government pricing (research) |
 | **Telecom** | EV/EBITDA | net debt ÷ EBITDA, FCF | revenue growth | P/E (depreciation-heavy, often loss-making) | ARPU, subscriber adds, spectrum dues (research) |
 | **Realty** | P/B | net debt ÷ equity, operating cash flow | revenue growth (lumpy, so a 3-year average) | P/E (revenue recognition is lumpy) | pre-sales / bookings, land bank (research) |
-| **Internet & consumer tech** (added 2026-10-05) | price ÷ sales (market cap ÷ last filed revenue) | EBIT margin, gross margin, operating cash ÷ assets (negative while it burns cash, which is the point) | revenue growth | P/E, ROE, profit growth (undefined or sign-flipped on a loss), debt/equity | GMV / order growth, take rate, contribution margin, cash burn and runway, path to profitability, customer acquisition cost (research) |
-| **Healthcare services**: hospitals, diagnostics, devices (added 2026-10-05) | EV/EBITDA (needs net debt: declared, unmeasured, so P/E carries the sleeve), P/E | ROCE, ROE, EBIT margin, operating cash ÷ EBITDA | revenue growth | — | revenue per occupied bed, occupancy, bed additions, test volumes and realisation, regulatory price caps (research) |
+| **Internet & consumer tech** (added 2026-10-05) | price ÷ sales (market cap ÷ last filed revenue) | operating margin, gross margin, operating cash ÷ assets (negative while it burns cash, which is the point) | revenue growth | P/E, ROE, profit growth (undefined or sign-flipped on a loss), debt/equity | GMV / order growth, take rate, contribution margin, cash burn and runway, path to profitability, customer acquisition cost (research) |
+| **Healthcare services**: hospitals, diagnostics, devices (added 2026-10-05) | EV/EBITDA (needs net debt: declared, unmeasured, so P/E carries the sleeve), P/E | ROCE, ROE, operating margin, operating cash ÷ EBITDA | revenue growth | — | revenue per occupied bed, occupancy, bed additions, test volumes and realisation, regulatory price caps (research) |
 | **Everything else** | the default sleeves (`algo/factors.compute`) | | | | |
 
 **Every sector in the universe is mapped** (`adapters/universe.py::_CORE`, 188
@@ -628,6 +628,33 @@ probability in brackets; profile score after the arrow.
 
 Every number above comes from one run on one day; no threshold was tuned to it, and the change in
 order is not evidence that the new order is better. That is what the IC report is for.
+
+**Margins: operating income, not Yahoo's EBIT (2026-10-05, owner's decision).** Yahoo's "EBIT" is
+pre-tax profit plus interest expense, so it carries interest and investment income (NAUKRI: EBIT
+margin 65%, operating margin 32%). The margin measure in the IT, internet, healthcare-services
+and cyclicals quality sleeves is now `operating_margin` = operating income ÷ revenue; EBIT stays in
+the statements for display and the forensic screens (Altman, Beneish) only. No operating-income
+line means `None`, and the coverage rule applies. The other-income row flag stays.
+
+Before / after on real Yahoo (LLM off, same day, only the margin measure changed; profile score
+shown to 1 dp, so equal displays can still be ordered):
+
+| Query | Before (EBIT margin) | After (operating margin) |
+|---|---|---|
+| top internet stocks (9; MEESHO unrankable) | ETERNAL 0.6, LENSKART 0.6, GROWW 0.1, NYKAA 0.0, PAYTM -0.1, NAUKRI -0.2, SWIGGY -0.4, POLICYBZR -0.6 | LENSKART 0.6, ETERNAL 0.6, GROWW 0.1, NYKAA 0.1, PAYTM -0.2, NAUKRI -0.2, SWIGGY -0.4, POLICYBZR -0.7 |
+| top IT stocks (11; top 10 shown, LTIM not served) | TECHM 0.6, COFORGE 0.4, PERSISTENT 0.2, TCS 0.1, HCLTECH 0.1, OFSS -0.2, MPHASIS -0.3, WIPRO -0.3, LTTS -0.3, INFY -0.4 | TECHM 0.6, COFORGE 0.4, PERSISTENT 0.3, HCLTECH 0.1, TCS 0.1, OFSS -0.2, MPHASIS -0.3, LTTS -0.3, WIPRO -0.3, INFY -0.4 |
+
+Small moves: quality is 15% of the default weights and the margin is one of two or three quality
+measures. ETERNAL (an operating loss, positive EBIT) moves from first to second; which sleeves keep
+it there was not broken down. The operating margin was measured for every internet and IT name.
+
+**Known, not fixed:** EBITDA is still EBIT + depreciation, so `debt_to_ebitda` (utilities and
+energy quality) improves with other income; `ocf_to_ebitda` moves the other way. Recorded as two
+strict-xfail cases in `test_sector_sleeves.py`.
+
+**A sleeve left with one measure says so.** `ProfileResult.thin_sleeves` -> trace -> the "How this
+was ranked" panel, e.g. "Pharma quality rests on gross margin alone (roce, roe not measured)"
+(seen in the browser on real Yahoo, 2026-10-05).
 
 ---
 

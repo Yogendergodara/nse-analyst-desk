@@ -1055,6 +1055,7 @@ async def run_cycle(
             "profile": pipeline.profile.id, "method": profile_result.method,
             "sector_neutral": profile_result.sector_neutral,
             "dropped_features": profile_result.dropped_features,
+            "thin_sleeves": profile_result.thin_sleeves,
             "sleeve_weights": profile_result.sleeve_weights,
             "scored": len(profile_result.order), "not_ranked": len(profile_result.unranked),
             "text": profile_result.trace_lines()}),

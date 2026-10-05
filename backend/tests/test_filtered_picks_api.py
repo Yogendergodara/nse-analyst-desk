@@ -599,3 +599,18 @@ def test_a_row_whose_ebit_is_padded_by_other_income_says_so(client, headers, mon
     assert any("other income is 100% of operating profit" in f for f in rows[padded]["flags"])
     others = [f for s, r in rows.items() if s != padded for f in r["flags"]]
     assert not any(f.startswith("other income") for f in others)
+
+
+def test_the_ranking_panel_says_when_pharma_quality_rests_on_gross_margin_alone(
+        client, headers, monkeypatch):
+    """On Yahoo, ROCE is never measured and ROE almost never for pharma. Through the app, the trace
+    the 'How this was ranked' panel reads must carry that sentence."""
+    _agent(monkeypatch)
+    adapter = app_module.adapter
+    real = adapter.fundamentals
+    monkeypatch.setattr(adapter, "fundamentals",
+                        lambda s: {**real(s), "roce": None, "roe": None})
+    out = _post(client, headers, "top pharma stocks").json()
+    assert out["pipeline"]["order_by"] == "profile_score"
+    texts = [t["text"] for t in out["trace"].get("thin_sleeves", [])]
+    assert "Pharma quality rests on gross margin alone (roce, roe not measured)" in texts

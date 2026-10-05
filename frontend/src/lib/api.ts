@@ -283,6 +283,8 @@ export interface FilteredResult {
     gates: string[]
     steps: { step: string; in: number; out: number; note?: string; constraint?: string }[]
     dropped_features?: { feature: string; measured: number; of: number; note?: string }[]
+    // A sleeve the design fills with several measures that rests on one after the coverage rule.
+    thin_sleeves?: { sector: string; sleeve: string; rests_on: string; unmeasured: string[]; text: string }[]
     method?: string
     sector_neutral?: boolean
   }

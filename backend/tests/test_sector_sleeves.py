@@ -91,6 +91,65 @@ def test_a_loss_making_platform_is_not_ranked_on_earnings_it_does_not_have():
     assert {s: x.score for s, x in run(mangled).scores.items()} == {s: x.score for s, x in run(raw).scores.items()}
 
 
+_EBITDA_LEAK = pytest.mark.xfail(strict=True, reason=(
+    "known, not fixed (owner's decision): debt/EBITDA builds EBITDA from Yahoo's EBIT, so other "
+    "income still lowers it and lifts these quality sleeves"))
+
+
+@pytest.mark.parametrize("sector", [
+    "IT", "Internet & Consumer Tech", "Healthcare Services", "Metals",
+    pytest.param("Power", marks=_EBITDA_LEAK), pytest.param("Energy", marks=_EBITDA_LEAK)])
+def test_a_companys_quality_score_does_not_rise_because_of_interest_or_investment_income(sector):
+    """Yahoo's EBIT is pre-tax profit plus interest expense, so it carries treasury income and gains
+    on investments: NAUKRI's EBIT margin read 65% against a 32% operating margin. Two filings that
+    differ ONLY in Yahoo's EBIT line (other income added; operating income, revenue, profit, cash
+    flow and assets identical) must not give the padded one a better quality score in any group
+    whose margin measure was switched to operating income."""
+    rng = np.random.default_rng(13)
+    quality = P.Profile("quality-only", {"quality": 1.0}, source="test")
+
+    def filing(i):
+        rev = float(rng.uniform(5e9, 5e10))
+        op = rev * float(rng.uniform(0.05, 0.3))
+        return {"revenue": rev, "operating_income": op, "ebit": op * 1.05, "net_income": op * 0.7,
+                "depreciation": rev * 0.03, "cash_flow_ops": op * 0.8, "total_assets": rev * 1.2,
+                "gross_profit": rev * float(rng.uniform(0.3, 0.6)), "long_term_debt": rev * 0.2,
+                "receivables": rev * 0.15}
+
+    filings = {f"Q{i:02d}": filing(i) for i in range(20)}
+    other_income = filings["Q00"]["operating_income"] * 1.5        # NAUKRI-sized: 150% of op. profit
+    padded = {**filings, "Q00": {**filings["Q00"], "ebit": filings["Q00"]["ebit"] + other_income}}
+
+    def score(books):
+        raw = {s: {**{f: None for f in P.FEATURES}, **P.derived_features(st), "roe": 15.0,
+                   "roce": 18.0} for s, st in books.items()}
+        res = P.score_profile(quality, raw, {s: sector for s in raw},
+                              lambda s: P.sleeves_for_sector(sector), features=P.FEATURES)
+        return res.scores["Q00"].score
+
+    before, after = score(filings), score(padded)
+    assert before is not None and after is not None
+    assert after <= before + 1e-12, f"{sector}: quality rose from {before:.3f} to {after:.3f}"
+
+
+def test_a_sleeve_left_with_one_measure_says_so():
+    """Yahoo has no ROCE and ROE for 1 of 14 pharma names, so pharma quality rests on gross margin
+    alone. The trace (and the 'How this was ranked' panel) must say that, not just list two
+    dropped features and leave the reader to work it out."""
+    rng = np.random.default_rng(17)
+    raw = {f"P{i:02d}": {**{f: float(rng.normal()) for f in P.FEATURES}, "roce": None, "roe": None}
+           for i in range(15)}
+    res = P.score_profile(P.DEFAULT_PROFILE, raw, {s: "Pharma" for s in raw},
+                          lambda s: P.sleeves_for_sector("Pharma"), features=P.FEATURES)
+    assert [t["text"] for t in res.thin_sleeves] == [
+        "Pharma quality rests on gross margin alone (roce, roe not measured)"]
+    assert "Pharma quality rests on gross margin alone" in res.trace_lines()
+    raw_ok = {s: {**v, "roce": float(rng.normal()), "roe": float(rng.normal())} for s, v in raw.items()}
+    full = P.score_profile(P.DEFAULT_PROFILE, raw_ok, {s: "Pharma" for s in raw},
+                           lambda s: P.sleeves_for_sector("Pharma"), features=P.FEATURES)
+    assert full.thin_sleeves == []
+
+
 def test_research_only_metrics_are_never_scored():
     scored = {f for spec in P.SECTOR_SLEEVES.values() for members in spec.values() for f in members}
     forbidden = {"net_interest_margin", "gnpa", "nim", "casa", "credit_cost", "arpu", "order_book"}
@@ -128,7 +187,9 @@ STATEMENT = {"net_income": 100.0, "total_assets": 1000.0, "revenue": 800.0, "gro
 
 def test_derived_ratios_are_the_textbook_formulae():
     d = P.derived_features(STATEMENT)
-    assert d["roa"] == pytest.approx(0.10) and d["ebit_margin"] == pytest.approx(0.20)
+    assert d["roa"] == pytest.approx(0.10) and "ebit_margin" not in d     # EBIT is display-only
+    assert P.derived_features({**STATEMENT, "operating_income": 120.0})["operating_margin"] == pytest.approx(0.15)
+    assert d["operating_margin"] is None                  # no operating-income line: not measured
     assert d["gross_margin"] == pytest.approx(0.40) and d["asset_turnover"] == pytest.approx(0.80)
     assert d["cash_conversion"] == pytest.approx(1.5)
     assert d["debt_to_ebitda"] == pytest.approx(400 / 200) and d["ocf_to_ebitda"] == pytest.approx(0.75)

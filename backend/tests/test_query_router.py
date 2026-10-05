@@ -79,7 +79,7 @@ def test_a_loss_making_internet_companys_order_depends_on_price_to_sales_and_mar
 
     def name(ps, ebit, gross, ocf, growth):
         return {**{f: None for f in P.FEATURES}, **trend, "pe": None, "roe": None,
-                "price_to_sales": ps, "ebit_margin": ebit, "gross_margin": gross,
+                "price_to_sales": ps, "operating_margin": ebit, "gross_margin": gross,
                 "ocf_to_assets": ocf, "rev_growth_yoy": growth}
 
     raw = {f"I{i:02d}": name(float(rng.uniform(1, 30)), float(rng.uniform(-0.3, 0.3)),

@@ -111,10 +111,14 @@ class ProfileResult:
     sector_neutral: bool = False
     sleeve_weights: dict[str, float] = field(default_factory=dict)
     regime: dict[str, float] = field(default_factory=dict)
+    # A sleeve the design fills with several measures that, after the coverage rule, rests on ONE
+    # (pharma quality on gross margin when ROCE and ROE are unmeasured). Said, not hidden.
+    thin_sleeves: list[dict] = field(default_factory=list)
 
     def trace_lines(self) -> str:
         lines = [f"{d['feature']} dropped: measured for {d['measured']} of {d['of']}"
                  + (f" ({d['note']})" if d.get("note") else "") for d in self.dropped_features]
+        lines += [t["text"] for t in self.thin_sleeves]
         lines.append(f"standardised by {self.method}"
                      + (", within sector" if self.sector_neutral else ", across the whole set"))
         if self.regime:
@@ -253,11 +257,29 @@ def score_profile(
 
     order = sorted(ranked, key=key)
     method = "z" if methods == {"z"} else "percentile" if methods <= {"percentile"} else "mixed"
+
+    thin: list[dict] = []
+    seen: set[tuple] = set()
+    for s in symbols:
+        sector = sectors.get(s, "UNKNOWN")
+        for sleeve in sleeve_ids:
+            prescribed = sorted(f for f, w in specs[s].get(sleeve, {}).items() if w > 0)
+            if len(prescribed) < 2 or (sector, sleeve, tuple(prescribed)) in seen:
+                continue
+            seen.add((sector, sleeve, tuple(prescribed)))
+            left = [f for f in prescribed if f in standardised]
+            if len(left) == 1:
+                missing = [f for f in prescribed if f != left[0]]
+                thin.append({
+                    "sector": sector, "sleeve": sleeve, "rests_on": left[0], "unmeasured": missing,
+                    "text": (f"{sector} {sleeve.replace('_', ' ')} rests on "
+                             f"{left[0].replace('_', ' ')} alone ("
+                             + ", ".join(m.replace("_", " ") for m in missing) + " not measured)")})
     return ProfileResult(
         profile_id=profile.id, scores=scores, order=order,
         unranked=[s for s in symbols if not scores[s].ranked], dropped_features=dropped,
         method=method if methods else "z", sector_neutral=neutral, sleeve_weights=sleeve_weights,
-        regime=multipliers if regime else {})
+        regime=multipliers if regime else {}, thin_sleeves=thin)
 
 
 # =============================================================================================
@@ -424,7 +446,10 @@ _NO_HISTORY = "needs a multi-year history of this ratio; no feed provides one"
 _NO_FIELD = "no vendor field for this in any configured feed"
 
 FEATURES.update({f.id: f for f in (
-    Feature("roa", True), Feature("ebit_margin", True), Feature("gross_margin", True),
+    # Operating income / revenue. Not EBIT / revenue: Yahoo's EBIT is pre-tax profit plus interest
+    # expense, so it carries interest and investment income (NAUKRI read 65% on EBIT, 32% on
+    # operating income). EBIT stays in the statements for display and the forensic screens only.
+    Feature("roa", True), Feature("operating_margin", True), Feature("gross_margin", True),
     Feature("asset_turnover", True), Feature("cash_conversion", True),
     Feature("debt_to_ebitda", False, "long-term debt only: the feed has no cash, so not NET debt"),
     Feature("ocf_to_ebitda", True), Feature("receivable_days", False), Feature("ocf_to_assets", True),
@@ -452,13 +477,14 @@ SECTOR_SLEEVES: dict[str, SleeveSpec] = {
     "banks": {**_TECH, "value": {"pb": 1.0}, "quality": {"roe": 0.6, "roa": 0.4},
               "growth": {"rev_growth_yoy": 0.5, "profit_growth_yoy": 0.5}},
     "holding": {**_TECH, "value": {"pb": 1.0}, "quality": {"roe": 1.0}},
-    "it": {**_TECH, "value": {"pe": 1.0}, "quality": {"ebit_margin": 0.5, "cash_conversion": 0.5},
+    "it": {**_TECH, "value": {"pe": 1.0},
+           "quality": {"operating_margin": 0.5, "cash_conversion": 0.5},
            "growth": dict(_G)},
     "pharma": {**_TECH, "value": {"pe": 1.0},
                "quality": {"gross_margin": 0.5, "roe": 0.25, "roce": 0.25}, "growth": dict(_G)},
     "cyclicals": {**_TECH, "value": {"ev_ebitda_vs_own_median": 0.6, "pb": 0.4},
                   "quality": {"ebit_margin_vs_own_average": 0.4, "interest_coverage": 0.2,
-                              "ebit_margin": 0.2, "roe": 0.2},
+                              "operating_margin": 0.2, "roe": 0.2},
                   "growth": {"volume_growth": 0.4, "rev_growth_yoy": 0.4, "profit_growth_yoy": 0.2}},
     "specialty_chem": {**_TECH, "value": {"pe": 1.0},
                        "quality": {"gross_profitability": 0.4, "roce": 0.3, "asset_turnover": 0.3},
@@ -488,13 +514,13 @@ SECTOR_SLEEVES: dict[str, SleeveSpec] = {
     # paying for itself (EBIT margin and operating cash per rupee of assets, both negative while it
     # burns cash, which is the point); growth is revenue alone.
     "internet": {**_TECH, "value": {"price_to_sales": 1.0},
-                 "quality": {"gross_margin": 0.3, "ebit_margin": 0.4, "ocf_to_assets": 0.3},
+                 "quality": {"gross_margin": 0.3, "operating_margin": 0.4, "ocf_to_assets": 0.3},
                  "growth": {"rev_growth_yoy": 1.0}},
     # Hospitals, diagnostics, devices: capital-heavy, so returns on capital and cash conversion of
     # EBITDA; hospitals trade on EV/EBITDA, which needs net debt no feed carries (declared, unmeasured,
     # P/E takes its weight).
     "healthcare_services": {**_TECH, "value": {"ev_ebitda": 0.4, "pe": 0.6},
-                            "quality": {"roce": 0.3, "roe": 0.2, "ebit_margin": 0.3,
+                            "quality": {"roce": 0.3, "roe": 0.2, "operating_margin": 0.3,
                                         "ocf_to_ebitda": 0.2},
                             "growth": dict(_G)},
 }
@@ -570,7 +596,8 @@ def derived_features(statement: Mapping | None) -> dict[str, float | None]:
     rec = _ratio_of(st.get("receivables"), rev)
     return {
         "roa": _ratio_of(ni, st.get("total_assets")),
-        "ebit_margin": _ratio_of(ebit, rev),
+        "operating_margin": (_ratio_of(st.get("operating_income"), rev)
+                             if rev is not None and rev > 0 else None),
         "gross_margin": _ratio_of(st.get("gross_profit"), rev),
         "asset_turnover": _ratio_of(rev, st.get("total_assets")),
         "cash_conversion": _ratio_of(cfo, ni) if ni is not None and ni > 0 else None,

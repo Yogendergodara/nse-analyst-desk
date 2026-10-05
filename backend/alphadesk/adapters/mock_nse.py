@@ -245,6 +245,9 @@ class MockNSEAdapter:
                 "retained_earnings": round(assets * scale * (0.10 + 0.34 * q), 1),
                 "long_term_debt": round(assets * scale * (0.28 - 0.16 * q), 1),
                 "ebit": round(net_income * scale * 1.35, 1),
+                # 8% of EBIT is other income here, under the 25% flag line. Derived from existing
+                # values (no new random draw), so every other mock number is unchanged.
+                "operating_income": round(net_income * scale * 1.35 * 0.92, 1),
                 "net_ppe": round(assets * scale * 0.31, 1),
                 "depreciation": round(assets * scale * 0.031, 1),
                 "sga": round(revenue * scale * 0.12, 1),
@@ -259,6 +262,7 @@ class MockNSEAdapter:
             current.update({
                 "retained_earnings": -abs(current["total_assets"]) * 0.45,
                 "ebit": -abs(current["net_income"]) * 1.6,
+                "operating_income": -abs(current["net_income"]) * 1.6,
                 "total_equity": -abs(current["total_assets"]) * 0.12,
                 "total_liabilities": current["total_assets"] * 1.15,
                 "current_assets": current["total_assets"] * 0.06,
