@@ -630,6 +630,17 @@ def test_each_row_carries_contributions_that_add_up_to_its_profile_score(client,
     assert all(row["contributions"] == [] for row in ranker["rows"])
 
 
+def test_a_small_cap_query_scores_quality_as_quality_minus_junk(client, headers, monkeypatch):
+    """H23 wired, not just written: through the app, a non-bank small cap's quality sleeve is made
+    of the QMJ components, and they were measured (a contribution exists for them)."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top small cap stocks").json()
+    assert out["pipeline"]["order_by"] == "profile_score", out["pipeline"]
+    quality = [m["feature"] for r in out["rows"] if r["sector"] not in ("Banking", "Financials")
+               for p in r["contributions"] if p["sleeve"] == "quality" for m in p["measures"]]
+    assert quality and all(f.startswith("qmj_") for f in quality), quality
+
+
 def test_the_ranking_panel_says_debt_to_ebitda_is_not_net_debt(client, headers, monkeypatch):
     """Utilities are ranked on debt/EBITDA built from long-term debt alone (no feed has cash). A
     reader comparing it with a broker's net-debt figure would be misled unless the panel says so."""

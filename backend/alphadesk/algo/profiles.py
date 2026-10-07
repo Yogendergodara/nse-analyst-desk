@@ -73,6 +73,10 @@ class Profile:
     # A profile whose sleeves are not the default five (the startup profile) names its own; every
     # symbol is scored on these, whatever its sector.
     sleeve_spec: dict | None = None
+    # Sleeves this profile fills its own way while keeping the sector's other sleeves (the QMJ
+    # quality sleeve of size.small and preset.beginner), except in `override_exempt` sleeve groups.
+    sleeve_overrides: dict | None = None
+    override_exempt: frozenset = frozenset()
 
     def __post_init__(self) -> None:
         if not self.weights or any(w < 0 for w in self.weights.values()):
@@ -424,7 +428,9 @@ def build_profile(base: Profile | None = None, tilts: list[str] | None = None,
     if horizon != "swing":
         weights = apply_horizon(weights, horizon)
         parts.append(f"horizon.{horizon}")
-    return Profile("+".join(parts), weights, sleeve_spec=base.sleeve_spec, source=base.source
+    return Profile("+".join(parts), weights, sleeve_spec=base.sleeve_spec,
+                   sleeve_overrides=base.sleeve_overrides, override_exempt=base.override_exempt,
+                   source=base.source
                    + (f"; tilts {tilts}" if tilts else "") + (f"; horizon {horizon}" if horizon != "swing" else ""))
 
 
@@ -618,6 +624,18 @@ def sector_group(sector: str | None, tags: Iterable[str] = ()) -> str | None:
 def sleeves_for_sector(sector: str | None, tags: Iterable[str] = ()) -> SleeveSpec:
     group = sector_group(sector, tags)
     return SECTOR_SLEEVES[group] if group else DEFAULT_SLEEVES
+
+
+def sleeves_for_profile(profile: Profile, sector: str | None, tags: Iterable[str] = ()) -> SleeveSpec:
+    """The sleeves a name is scored on under `profile`: the profile's own, or its sector's with the
+    profile's overrides laid over them (unless the sector's group is exempt)."""
+    if profile.sleeve_spec is not None:
+        return profile.sleeve_spec
+    tags = tuple(tags)
+    spec = sleeves_for_sector(sector, tags)
+    if profile.sleeve_overrides and sector_group(sector, tags) not in profile.override_exempt:
+        spec = {**spec, **profile.sleeve_overrides}
+    return spec
 
 
 def _ratio_of(num: object, den: object) -> float | None:

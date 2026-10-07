@@ -44,6 +44,7 @@ LOAD_BEARING = {
     "algo/technical_tilts.py": "contrarian / breakout features - unwired, an 'oversold' or 'breakout' query reads the tilt and then cannot rank a single name",
     "algo/turnaround.py": "turnaround eligibility and profile - unwired, a 'turnaround' query lists companies whose accounts never turned",
     "algo/size_profiles.py":"size-band profiles and the small-cap junk gate - unwired, a small cap with unverifiable books is shown as safe",
+    "algo/qmj.py": "quality-minus-junk - unwired, small-cap and beginner quality is the generic sleeve again",
     "services/query_router.py": "the deterministic router - unwired, no query is routed to a profile, gate or refusal",
     "domain/concepts.py": "the concept catalogue - unwired, the reader has no vocabulary to validate a model against",
     "agents/research_verdict.py": "cited approve/flag/reject - unwired, research cannot remove or flag a name",

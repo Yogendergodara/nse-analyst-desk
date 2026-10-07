@@ -1104,3 +1104,57 @@ golden set (blocked on a working key); the FinBERT signal.
 On real data ROCE and ROE fall below the 70% coverage rule for the mid and beginner sets, so
 quality rests on gross profitability and debt/equity there; the trace says so. First query after a
 start is ~16 s (the metrics walk); a beginner query took ~41 s.
+
+### 15.6 Ranking signals as built (H23 onward)
+
+#### H23 · Quality minus junk (N6): the quality sleeve of `size.small` and `preset.beginner`
+
+`algo/qmj.py`, following Asness, Frazzini & Pedersen (2019). Every variable is ranked across the
+names being scored and the rank is z-scored, so one wild filing cannot dominate. A component is the
+rank-z of the mean of its variables. The quality sleeve is the four components at 0.25 each, which
+is the paper's Quality = z(Profitability + Growth + Safety + Payout). The overrides reach the
+profile through `Profile.sleeve_overrides`. Every other sleeve stays the sector's, and banks and
+holding companies keep their own quality sleeve: leverage, the O-score and the Z-score mean nothing
+for a lender.
+
+| Component | Measured | Paper's, not measured |
+|---|---|---|
+| profitability | GPOA, ROE, ROA, CFOA, GMAR, ACC | - |
+| growth | change over **2 years** in GPOA, ROE, ROA, CFOA, GMAR (paper: 5) | - |
+| safety | -beta (OLS, 1 year daily), -idiosyncratic vol, -LT debt/assets, -Ohlson O, Altman Z (original) | EVOL (5 years of ROE) |
+| payout | EISS (-log share change), DISS (-change in LT debt / assets) | NPOP (no buyback feed) |
+
+Each deviation is listed in `qmj.DEVIATIONS`: CFOA without capex, accruals that include cash, LT
+debt only, and the O-score without its GNP deflator, which only shifts every name equally. A share
+count that moves by 25% or more up, or 20% or more down, in a year is taken as a split, bonus or
+consolidation, so EISS is left unmeasured rather than called dilution. A variable measured for fewer
+than 5 names is not ranked. A name with fewer than half of a component's variables gets no score
+for that component.
+
+Tests (`test_qmj.py`, plus one through the app):
+- Ohlson's published coefficients.
+- Rank-z has mean 0 and sd 1, and a 1e12 outlier changes nothing.
+- **Null:** 20 identical companies get no component at all, not an invented order.
+- Fewer than 5 names, or under half the variables, gives None.
+- Leverage lowers safety and lost profit lowers profitability.
+- Dilution lowers payout; a 1:1 bonus is not counted.
+- A stock that is exactly twice the index has beta 2 and zero idiosyncratic vol.
+- The quality sleeve is QMJ for small caps and beginners but not for banks, and it survives a
+  horizon rebuild.
+- Through the app, a small-cap query's non-bank quality measures are all `qmj_*`.
+
+Real Yahoo, LLM off, 2026-10-07. Before = the same run with the overrides switched off in-process:
+
+| Query | Before (sector quality) | After (QMJ) |
+|---|---|---|
+| top small cap stocks (15 names) | ATUL 0.8, DEEPAKNTR 0.7, BEML 0.4, SOBHA 0.2, ACC 0.2, AARTIIND 0.1, BANDHANBNK 0.0, WHIRLPOOL -0.0, CROMPTON -0.2, IRB -0.2 | ATUL 1.1, DEEPAKNTR 0.4, BEML 0.3, AARTIIND 0.3, SOBHA 0.2, UBL 0.1, BLUESTARCO 0.1, BANDHANBNK 0.0, SJVN -0.0, WHIRLPOOL -0.2 |
+| safe stocks for beginners (27 eligible) | LUPIN 1.0, TECHM 0.9, SUNPHARMA 0.9, WIPRO 0.8, ONGC 0.7, COALINDIA 0.7, CIPLA 0.6, NTPC 0.3, HEROMOTOCO 0.2, ULTRACEMCO 0.1 | LUPIN 0.9, SUNPHARMA 0.6, HINDUNILVR 0.5, CIPLA 0.5, DIVISLAB 0.5, NTPC 0.4, TECHM 0.4, TVSMOTOR 0.3, WIPRO 0.3, COALINDIA 0.2 |
+
+All four components were measured for every non-bank row in both lists. Before the change, quality
+for these sets rested on one measure in 4 of the 12 sectors' sleeves (ROCE 0/9 and 0/12 measured,
+ROE 1/12); none of those single-measure lines remain. The bank (BANDHANBNK) is still scored on ROA
+alone. **Not measured:** per-variable coverage inside each component. The run that would have
+counted it was rate-limited by Yahoo (HTTP 429), so how many of a component's variables were
+measured for each name is unknown. Growth needs the third statement, which Yahoo serves only for
+some names. A changed order is not evidence of a better one; that is Stage 6's job, and on real data
+it cannot say anything for about a year.

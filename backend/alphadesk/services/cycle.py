@@ -32,6 +32,7 @@ from alphadesk.algo import leadlag as ll_mod
 from alphadesk.algo import new_listing as new_listing_mod
 from alphadesk.algo import presets as presets_mod
 from alphadesk.algo import profiles as profiles_mod
+from alphadesk.algo import qmj as qmj_mod
 from alphadesk.algo import size_profiles as size_profiles_mod
 from alphadesk.algo import technical_tilts as technical_tilts_mod
 from alphadesk.algo import turnaround as turnaround_mod
@@ -656,10 +657,19 @@ async def run_cycle(
         if technical_tilts_mod.SLEEVES & set(pipeline.profile.weights):
             for s in raw:
                 raw[s].update(technical_tilts_mod.technical_features(histories[s]))
+        # Quality-minus-junk (H23) is cross-sectional: ranked over the names being scored.
+        overrides = pipeline.profile.sleeve_overrides or {}
+        if any(f.startswith("qmj_") for members in overrides.values() for f in members):
+            components = qmj_mod.qmj_features(
+                {s: (financials.get(s), prior_financials.get(s), earlier_financials.get(s))
+                 for s in raw},
+                {s: histories[s]["close"] for s in raw}, bench)
+            for s in raw:
+                raw[s].update(components.get(s, {}))
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
-            (lambda s: own_sleeves) if own_sleeves is not None else
-            (lambda s: profiles_mod.sleeves_for_sector(sectors.get(s), tag_map.get(s, ()))),
+            lambda s: profiles_mod.sleeves_for_profile(
+                pipeline.profile, sectors.get(s), tag_map.get(s, ())),
             features=profiles_mod.FEATURES, illiquidity=illiquidity,
         )
         profile_scores = profile_result.scores

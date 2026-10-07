@@ -16,10 +16,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Mapping
 
+from alphadesk.algo import qmj
 from alphadesk.algo.profiles import Profile
 
 _SOURCE = ("declared prior, QUERY_ROUTING §5.7.1; emphasis after Asness et al. 2018 "
            "(quality matters most among small caps); weights are not fitted")
+# "If you control your junk": the small-cap quality sleeve is quality-minus-junk (H23), outside
+# banks and holding companies, whose own quality measures stay.
+_QMJ = {"sleeve_overrides": {"quality": qmj.QMJ_SLEEVE}, "override_exempt": qmj.EXEMPT_GROUPS}
 
 SIZE_PROFILES: dict[str, Profile] = {
     "large": Profile("size.large", {"quality": 0.30, "momentum": 0.25, "value": 0.20,
@@ -27,7 +31,7 @@ SIZE_PROFILES: dict[str, Profile] = {
     "mid": Profile("size.mid", {"growth": 0.30, "quality": 0.30, "momentum": 0.20,
                                 "value": 0.10, "low_vol": 0.10}, source=_SOURCE),
     "small": Profile("size.small", {"quality": 0.40, "growth": 0.25, "value": 0.15,
-                                    "momentum": 0.15, "low_vol": 0.05}, source=_SOURCE),
+                                    "momentum": 0.15, "low_vol": 0.05}, source=_SOURCE, **_QMJ),
 }
 
 # Amihud illiquidity percentile ceilings, on a 0-100 scale where 100 is the MOST illiquid name in the

@@ -18,13 +18,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Mapping
 
+from alphadesk.algo import qmj
 from alphadesk.algo.profiles import PRESET_PROFILES, Profile
 
 BEGINNER = Profile(
     "preset.beginner",
     {"quality": 0.40, "low_vol": 0.35, "value": 0.15, "momentum": 0.10},
     source="declared prior, QUERY_ROUTING §5.3: a first-time investor is served by quality and low "
-           "volatility first; not fitted to any data")
+           "volatility first; not fitted to any data. Quality is quality-minus-junk (Asness, "
+           "Frazzini & Pedersen 2019), except for banks and holding companies",
+    sleeve_overrides={"quality": qmj.QMJ_SLEEVE}, override_exempt=qmj.EXEMPT_GROUPS)
 PRESET_PROFILES[BEGINNER.id] = BEGINNER
 
 # A beginner-safe name is no more volatile than the typical name in the set it was chosen from...
