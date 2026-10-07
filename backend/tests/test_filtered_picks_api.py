@@ -614,3 +614,15 @@ def test_the_ranking_panel_says_when_pharma_quality_rests_on_gross_margin_alone(
     assert out["pipeline"]["order_by"] == "profile_score"
     texts = [t["text"] for t in out["trace"].get("thin_sleeves", [])]
     assert "Pharma quality rests on gross margin alone (roce, roe not measured)" in texts
+
+
+def test_the_ranking_panel_says_debt_to_ebitda_is_not_net_debt(client, headers, monkeypatch):
+    """Utilities are ranked on debt/EBITDA built from long-term debt alone (no feed has cash). A
+    reader comparing it with a broker's net-debt figure would be misled unless the panel says so."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top power stocks").json()
+    assert out["pipeline"]["order_by"] == "profile_score"
+    texts = [c["text"] for c in out["trace"].get("caveats", [])]
+    assert any(t.startswith("debt/EBITDA uses long-term debt only") for t in texts), out["trace"]
+    pharma = _post(client, headers, "top pharma stocks").json()       # not scored there: not said
+    assert not pharma["trace"].get("caveats")

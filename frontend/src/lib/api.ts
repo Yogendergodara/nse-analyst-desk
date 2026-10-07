@@ -285,6 +285,7 @@ export interface FilteredResult {
     dropped_features?: { feature: string; measured: number; of: number; note?: string }[]
     // A sleeve the design fills with several measures that rests on one after the coverage rule.
     thin_sleeves?: { sector: string; sleeve: string; rests_on: string; unmeasured: string[]; text: string }[]
+    caveats?: { feature: string; text: string }[]
     method?: string
     sector_neutral?: boolean
   }

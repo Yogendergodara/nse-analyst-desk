@@ -531,6 +531,16 @@ function HowRanked({ result }: { result: FilteredResult }) {
           </ul>
         </div>
       )}
+      {(t.caveats ?? []).length > 0 && (
+        <div className="mt-3" data-testid="measure-caveats">
+          <div className="mb-1 text-[10px] uppercase text-slate-600">Measures narrower than their name</div>
+          <ul className="space-y-0.5 text-[11px] text-slate-400">
+            {(t.caveats ?? []).map((c) => (
+              <li key={c.feature}>{c.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {(t.dropped_features ?? []).length > 0 && (
         <div className="mt-3">
           <div className="mb-1 text-[10px] uppercase text-slate-600">Measures left out (too thinly measured)</div>

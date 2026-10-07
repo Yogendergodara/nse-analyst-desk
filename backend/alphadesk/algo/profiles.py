@@ -114,11 +114,14 @@ class ProfileResult:
     # A sleeve the design fills with several measures that, after the coverage rule, rests on ONE
     # (pharma quality on gross margin when ROCE and ROE are unmeasured). Said, not hidden.
     thin_sleeves: list[dict] = field(default_factory=list)
+    # A measure that WAS scored but is a weaker version of what its name promises (MEASURE_CAVEATS).
+    caveats: list[dict] = field(default_factory=list)
 
     def trace_lines(self) -> str:
         lines = [f"{d['feature']} dropped: measured for {d['measured']} of {d['of']}"
                  + (f" ({d['note']})" if d.get("note") else "") for d in self.dropped_features]
         lines += [t["text"] for t in self.thin_sleeves]
+        lines += [c["text"] for c in self.caveats]
         lines.append(f"standardised by {self.method}"
                      + (", within sector" if self.sector_neutral else ", across the whole set"))
         if self.regime:
@@ -275,11 +278,13 @@ def score_profile(
                     "text": (f"{sector} {sleeve.replace('_', ' ')} rests on "
                              f"{left[0].replace('_', ' ')} alone ("
                              + ", ".join(m.replace("_", " ") for m in missing) + " not measured)")})
+    caveats = [{"feature": f, "text": MEASURE_CAVEATS[f]} for f in sorted(standardised)
+               if f in MEASURE_CAVEATS]
     return ProfileResult(
         profile_id=profile.id, scores=scores, order=order,
         unranked=[s for s in symbols if not scores[s].ranked], dropped_features=dropped,
         method=method if methods else "z", sector_neutral=neutral, sleeve_weights=sleeve_weights,
-        regime=multipliers if regime else {}, thin_sleeves=thin)
+        regime=multipliers if regime else {}, thin_sleeves=thin, caveats=caveats)
 
 
 # =============================================================================================
@@ -470,6 +475,13 @@ FEATURES.update({f.id: f for f in (
     Feature("rev_growth_3y_avg", True, _NO_HISTORY),
 )})
 
+# Said in the trace whenever the measure is actually scored, not only when it is dropped: the
+# number is real but narrower than its name, and a reader comparing it to a broker's would be misled.
+MEASURE_CAVEATS: dict[str, str] = {
+    "debt_to_ebitda": ("debt/EBITDA uses long-term debt only: no feed carries cash or short-term "
+                       "debt, so it is not net debt"),
+}
+
 _TECH = {sl: DEFAULT_SLEEVES[sl] for sl in ("momentum", "low_vol", "reversion", "breakout")}
 _G = {"rev_growth_yoy": 0.6, "profit_growth_yoy": 0.4}
 
@@ -589,8 +601,10 @@ def derived_features(statement: Mapping | None) -> dict[str, float | None]:
     support the ratio (negative earnings make 'cash per rupee of profit' meaningless, not zero)."""
     st = statement or {}
     ni, rev, cfo = _num(st.get("net_income")), _num(st.get("revenue")), _num(st.get("cash_flow_ops"))
-    ebit, dep = _num(st.get("ebit")), _num(st.get("depreciation"))
-    ebitda = ebit + dep if ebit is not None and dep is not None else None
+    # Operating income, not Yahoo's EBIT: EBIT carries interest and investment income. A missing
+    # operating income or depreciation leaves EBITDA unmeasured; it never falls back to EBIT.
+    op, dep = _num(st.get("operating_income")), _num(st.get("depreciation"))
+    ebitda = op + dep if op is not None and dep is not None else None
     if ebitda is not None and ebitda <= 0:
         ebitda = None
     rec = _ratio_of(st.get("receivables"), rev)

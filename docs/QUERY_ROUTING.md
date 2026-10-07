@@ -648,9 +648,44 @@ Small moves: quality is 15% of the default weights and the margin is one of two 
 measures. ETERNAL (an operating loss, positive EBIT) moves from first to second; which sleeves keep
 it there was not broken down. The operating margin was measured for every internet and IT name.
 
-**Known, not fixed:** EBITDA is still EBIT + depreciation, so `debt_to_ebitda` (utilities and
-energy quality) improves with other income; `ocf_to_ebitda` moves the other way. Recorded as two
-strict-xfail cases in `test_sector_sleeves.py`.
+**EBITDA: operating income + depreciation (2026-10-07, owner's decision).** Before this,
+EBITDA was EBIT + depreciation, so other income lowered `debt_to_ebitda` (utilities, energy and
+telecom quality) and `ocf_to_ebitda` moved the other way. Now `derived_features` builds it from
+operating income. With operating income or depreciation missing, EBITDA is `None`; it never falls
+back to EBIT. The Power and Energy cases in `test_sector_sleeves.py` pass, and their strict-xfail
+markers are gone.
+
+Before / after on real Yahoo (LLM off, 2026-10-07). Both runs used one process and the same
+cached statements, and only EBITDA's construction differed. Before was run twice, with after in
+between, and gave the same order both times. Profile score is shown to 1 dp; ranker probability is
+in brackets where the order is the ranker's.
+
+| Query | Before (EBIT + dep.) | After (operating income + dep.) |
+|---|---|---|
+| top power stocks (10) | NTPC 0.5, ENRIN 0.5, NHPC 0.3, ADANIPOWER 0.2, NTPCGREEN 0.2, SJVN -0.2, TATAPOWER -0.2, TORNTPOWER -0.3, POWERGRID -0.3, ADANIGREEN -0.5 | NTPC 0.5, ENRIN 0.5, NHPC 0.2, NTPCGREEN 0.2, ADANIPOWER 0.2, SJVN -0.2, TATAPOWER -0.2, TORNTPOWER -0.3, POWERGRID -0.3, ADANIGREEN -0.5 |
+| top energy stocks (9) | GAIL 0.7, BPCL 0.3, OIL 0.2, PETRONET 0.2, ONGC 0.1, COALINDIA 0.1, IOC -0.2, RELIANCE -0.6, HINDPETRO -0.8 | GAIL 0.6, BPCL 0.3, OIL 0.2, PETRONET 0.2, ONGC 0.1, COALINDIA 0.1, IOC -0.2, RELIANCE -0.6, HINDPETRO -0.7 (order unchanged) |
+| top healthcare stocks (pharma + hospitals: ranker order) | AUROPHARMA (.80), LAURUSLABS (.80), DIVISLAB (.76), EMCURE (.72), MANKIND (.72), ZYDUSLIFE (.65), ANTHEM (.64), TORNTPHARM (.44), ALKEM (.42), DRREDDY (.35) | identical: spans two sleeve groups, so the ranker orders it and no EBITDA measure touches the order |
+| top capital goods stocks (16; top 10 shown) | HAL 0.6, BEML 0.5, POLYCAB 0.4, LT 0.3, SIEMENS 0.3, SUPREMEIND 0.2, CPPLUS 0.1, PREMIERENE 0.0, BEL 0.0, WAAREEENER 0.0 | HAL 0.6, BEML 0.5, POLYCAB 0.4, LT 0.3, SIEMENS 0.3, SUPREMEIND 0.2, CPPLUS 0.1, PREMIERENE 0.1, WAAREEENER 0.0, BEL 0.0 |
+| top telecom stocks (4) | BHARTIARTL 0.8, INDUSTOWER -0.1, BHARTIHEXA -0.3, IDEA -0.5 | BHARTIARTL 0.8, INDUSTOWER -0.1, IDEA -0.3, BHARTIHEXA -0.4 |
+
+Coverage did not change: every name in these lists that has an EBIT line also has an operating
+income line. PETRONET and SUPREMEIND have no debt/EBITDA in either run because long-term debt is
+missing. The largest gaps between EBIT and operating income were IDEA (EBIT ₹56,075cr against an
+operating loss of ₹3,123cr), RELIANCE, COALINDIA, HAL, GAIL and NHPC.
+
+IDEA moving up in telecom is the change working as designed, even though it looks wrong. IDEA's
+EBITDA falls from ₹77,584cr to ₹18,386cr, which makes debt/EBITDA worse. On ocf/EBITDA, though,
+the same cash flow now sits over a much smaller EBITDA, and telecom quality weights the two
+equally. Which of the two moved IDEA was not broken down. With 4 names, there is no cross-sectional
+ranking to speak of. As above, a changed order is not evidence of a better one.
+
+**debt/EBITDA is not net debt, and the panel says so.** No feed carries cash or short-term debt,
+so the numerator is long-term debt only. Whenever `debt_to_ebitda` is scored,
+`ProfileResult.caveats` (`MEASURE_CAVEATS`) passes this to the trace and to "How this was ranked",
+under "Measures narrower than their name". On the runs above it appears for power, energy and
+telecom, and not for capital goods or healthcare. Power and energy quality rest on debt/EBITDA
+alone (interest coverage is never measured), so those panels show this caveat and the
+single-measure line together.
 
 **A sleeve left with one measure says so.** `ProfileResult.thin_sleeves` -> trace -> the "How this
 was ranked" panel, e.g. "Pharma quality rests on gross margin alone (roce, roe not measured)"

@@ -91,14 +91,8 @@ def test_a_loss_making_platform_is_not_ranked_on_earnings_it_does_not_have():
     assert {s: x.score for s, x in run(mangled).scores.items()} == {s: x.score for s, x in run(raw).scores.items()}
 
 
-_EBITDA_LEAK = pytest.mark.xfail(strict=True, reason=(
-    "known, not fixed (owner's decision): debt/EBITDA builds EBITDA from Yahoo's EBIT, so other "
-    "income still lowers it and lifts these quality sleeves"))
-
-
 @pytest.mark.parametrize("sector", [
-    "IT", "Internet & Consumer Tech", "Healthcare Services", "Metals",
-    pytest.param("Power", marks=_EBITDA_LEAK), pytest.param("Energy", marks=_EBITDA_LEAK)])
+    "IT", "Internet & Consumer Tech", "Healthcare Services", "Metals", "Power", "Energy"])
 def test_a_companys_quality_score_does_not_rise_because_of_interest_or_investment_income(sector):
     """Yahoo's EBIT is pre-tax profit plus interest expense, so it carries treasury income and gains
     on investments: NAUKRI's EBIT margin read 65% against a 32% operating margin. Two filings that
@@ -186,10 +180,10 @@ STATEMENT = {"net_income": 100.0, "total_assets": 1000.0, "revenue": 800.0, "gro
 
 
 def test_derived_ratios_are_the_textbook_formulae():
-    d = P.derived_features(STATEMENT)
+    d = P.derived_features({**STATEMENT, "operating_income": 160.0})
     assert d["roa"] == pytest.approx(0.10) and "ebit_margin" not in d     # EBIT is display-only
     assert P.derived_features({**STATEMENT, "operating_income": 120.0})["operating_margin"] == pytest.approx(0.15)
-    assert d["operating_margin"] is None                  # no operating-income line: not measured
+    assert P.derived_features(STATEMENT)["operating_margin"] is None      # no operating-income line: not measured
     assert d["gross_margin"] == pytest.approx(0.40) and d["asset_turnover"] == pytest.approx(0.80)
     assert d["cash_conversion"] == pytest.approx(1.5)
     assert d["debt_to_ebitda"] == pytest.approx(400 / 200) and d["ocf_to_ebitda"] == pytest.approx(0.75)
@@ -200,8 +194,12 @@ def test_derived_ratios_are_the_textbook_formulae():
 def test_derived_ratios_are_none_when_the_denominator_cannot_support_them():
     """Cash per rupee of a LOSS is not a number; a missing part is not a zero."""
     assert P.derived_features({**STATEMENT, "net_income": -50.0})["cash_conversion"] is None
-    assert P.derived_features({**STATEMENT, "ebit": -300.0})["debt_to_ebitda"] is None
-    assert P.derived_features({**STATEMENT, "depreciation": None})["debt_to_ebitda"] is None
+    with_op = {**STATEMENT, "operating_income": 160.0}
+    assert P.derived_features({**with_op, "operating_income": -300.0})["debt_to_ebitda"] is None
+    assert P.derived_features({**with_op, "depreciation": None})["debt_to_ebitda"] is None
+    # No operating income: EBITDA is unmeasured even though EBIT is present - never a fallback.
+    d = P.derived_features(STATEMENT)
+    assert d["debt_to_ebitda"] is None and d["ocf_to_ebitda"] is None
     assert P.derived_features({**STATEMENT, "market_cap": 4000.0, "revenue": 0.0})["price_to_sales"] is None
     assert P.derived_features({**STATEMENT, "market_cap": 4000.0, "revenue": -5.0})["price_to_sales"] is None
     assert P.derived_features(STATEMENT)["price_to_sales"] is None          # no cap in the statement
