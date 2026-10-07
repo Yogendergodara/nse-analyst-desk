@@ -1158,3 +1158,39 @@ counted it was rate-limited by Yahoo (HTTP 429), so how many of a component's va
 measured for each name is unknown. Growth needs the third statement, which Yahoo serves only for
 some names. A changed order is not evidence of a better one; that is Stage 6's job, and on real data
 it cannot say anything for about a year.
+
+#### H24 - Residual momentum (N3): measured beside plain momentum, not ranked on
+
+`algo/residual_momentum.py`, after Blitz, Huij & Martens (2011). The signal is the 12-1-month sum
+of a stock's market-model residuals, divided by their standard deviation. The deviations are in the
+module docstring:
+- market model only (no Indian Fama-French factors);
+- daily returns, because the live feed holds about 400 sessions;
+- beta estimated over the available history, not 36 months;
+- the residual keeps its intercept. With an estimation window barely longer than the formation
+  window, subtracting alpha would remove the drift being measured.
+
+Wired into the backtest's factor panel (`services/backtest._pick_at`) as `residual_momentum` and
+`momentum_12_1`, over every name with history. The IC report tests both, BH-corrected with the other
+factors. **It replaces nothing in any sleeve**: a new signal replaces an old one only after it beats
+it on IC.
+
+Tests: **null**, in a rising market with no stock-specific trend (30 draws x 40 stocks), plain
+momentum's rank correlation with beta averages 0.36 while residual momentum's is -0.004; a planted
+own-trend beats a same-beta trendless stock in 28+ of 30 draws in a falling market; under a year of
+returns, or a flat index, gives None; the backtest IC report measures both.
+
+**Real prices, 2026-10-07.** One batched Yahoo download of adjusted closes, today's 188-name
+universe (187 with data), 987 sessions, 33 non-overlapping 21-session periods from October 2023.
+Survivorship bias: names delisted in the window are missing.
+
+| Signal | Mean monthly rank IC | sd | t | p | Hit rate | Survives BH (0.10) |
+|---|---|---|---|---|---|---|
+| residual momentum | +0.024 | 0.167 | +0.82 | 0.42 | 48% | no |
+| plain 12-1 momentum | +0.020 | 0.189 | +0.60 | 0.55 | 52% | no |
+| residual - plain | +0.004 | | +0.41 | | | |
+
+Neither is distinguishable from zero, and residual momentum is not distinguishable from plain.
+Thirty-three months cannot tell an IC of 0.02 from nothing (that needs roughly 200+). The product's
+momentum sleeve uses neither: it is the 63-day relative strength plus distance from the 52-week
+high.

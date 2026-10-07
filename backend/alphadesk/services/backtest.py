@@ -18,6 +18,7 @@ import pandas as pd
 
 from alphadesk.algo import factors, ranker
 from alphadesk.algo import ic as ic_mod
+from alphadesk.algo import residual_momentum as resmom_mod
 from alphadesk.algo import risk as riskmod
 from alphadesk.compute import indicators as ind_mod
 from alphadesk.data import corporate_actions as ca_mod
@@ -327,6 +328,12 @@ class Backtester:
             c.symbol: c.probability
             for c in ranker.rank(syms, inds, fs, pats, market_regime, limit=len(syms))
         }
+        # H24: residual momentum next to plain 12-1 momentum, over every name with history (not
+        # just the screened ones), so the IC report tests the two side by side, BH-corrected with
+        # the rest. Neither ranks anything here; this is where one would earn a place in a sleeve.
+        panel["momentum_12_1"] = {s: resmom_mod.plain_momentum(h["close"]) for s, h in hists.items()}
+        panel["residual_momentum"] = {
+            s: resmom_mod.residual_momentum(h["close"], bench) for s, h in hists.items()}
 
         out = []
         for c in ranked:

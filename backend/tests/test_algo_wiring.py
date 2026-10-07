@@ -192,6 +192,16 @@ def test_the_ic_report_is_corrected_for_multiple_testing(replay):
             assert entry["survives_fdr"] in (True, False)
 
 
+def test_residual_momentum_is_tested_beside_plain_momentum(replay):
+    """H24 wired: the IC report measures both, corrected together with every other factor, so one
+    can only replace the other on evidence."""
+    report = replay.factor_ic(horizon_days=10)
+    for name in ("residual_momentum", "momentum_12_1"):
+        entry = report["factors"][name]
+        assert entry["n_periods"] > 0, f"{name} was never measured"
+        assert entry["survives_fdr"] in (True, False, None)
+
+
 def test_a_backtest_with_no_history_reports_that_rather_than_guessing():
     from alphadesk.services.backtest import BacktestResult
 
