@@ -495,12 +495,13 @@ def other_income_flag(statement: dict | None) -> str | None:
     if not np.isfinite(ebit) or not np.isfinite(operating):
         return None
     if operating <= 0 < ebit:
-        return ("other income: Yahoo's statement shows an operating loss but a positive EBIT, so "
-                "EBIT-based margins here come from non-operating items")
+        return ("other income: Yahoo's statement shows an operating loss but a positive EBIT; "
+                "the profit is non-operating (scores here use operating income, so it does not "
+                "lift them)")
     share = other_income_share(st)
     if share is not None and share >= OTHER_INCOME_FLAG_SHARE:
         return (f"other income is {share:.0%} of operating profit (Yahoo: EBIT minus operating "
-                "income); EBIT-based margins here include it")
+                "income); scores here use operating income, but a quoted EBIT margin includes it")
     return None
 
 

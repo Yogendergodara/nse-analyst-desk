@@ -433,6 +433,15 @@ function RowCard({ row }: { row: FilteredRow }) {
         {row.profile_score != null && <> · profile score {row.profile_score.toFixed(1)}</>}
       </div>
       {row.profile_flag && <div className="text-[11px] text-warn">{row.profile_flag}</div>}
+      {row.flags.filter((f) => f !== row.profile_flag).length > 0 && (
+        <ul className="text-[11px] text-warn" data-testid="row-flags">
+          {row.flags
+            .filter((f) => f !== row.profile_flag)
+            .map((f) => (
+              <li key={f}>· {f}</li>
+            ))}
+        </ul>
+      )}
       <p className="mt-2 text-xs text-slate-400">{row.reason}</p>
       {v.summary && <p className="mt-2 text-xs text-slate-300">{v.summary}</p>}
       {v.concerns.length > 0 && (
