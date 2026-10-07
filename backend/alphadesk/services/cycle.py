@@ -33,6 +33,7 @@ from alphadesk.algo import new_listing as new_listing_mod
 from alphadesk.algo import presets as presets_mod
 from alphadesk.algo import profiles as profiles_mod
 from alphadesk.algo import qmj as qmj_mod
+from alphadesk.algo import vol_scaled_momentum as vsm_mod
 from alphadesk.algo import size_profiles as size_profiles_mod
 from alphadesk.algo import technical_tilts as technical_tilts_mod
 from alphadesk.algo import turnaround as turnaround_mod
@@ -630,6 +631,7 @@ async def run_cycle(
         limit=len(rankable) if profile_order else rank_limit,
     )
     profile_result = None
+    momentum_scaling: dict | None = None
     profile_scores: dict[str, object] = {}
     if profile_order:
         raw = profiles_mod.raw_features(
@@ -666,11 +668,20 @@ async def run_cycle(
                 {s: histories[s]["close"] for s in raw}, bench)
             for s in raw:
                 raw[s].update(components.get(s, {}))
+        # H26: the momentum sleeve's weight scaled by the momentum factor's own recent volatility
+        # (Barroso & Santa-Clara); renormalised (rule 8). The factor is the long-short of the names
+        # in THIS run (a filtered query fetches only its own names), which is the spread the
+        # momentum sleeve is betting on here; under MIN_NAMES there is no factor and no scaling.
+        momentum_mult = None
+        if "momentum" in pipeline.profile.weights:
+            momentum_mult, momentum_scaling = vsm_mod.momentum_multiplier(
+                {s: h["close"] for s, h in histories.items()})
         profile_result = profiles_mod.score_profile(
             pipeline.profile, raw, sectors,
             lambda s: profiles_mod.sleeves_for_profile(
                 pipeline.profile, sectors.get(s), tag_map.get(s, ())),
             features=profiles_mod.FEATURES, illiquidity=illiquidity,
+            regime={"momentum": momentum_mult} if momentum_mult is not None else None,
         )
         profile_scores = profile_result.scores
         by_symbol = {c.symbol: c for c in ranked}
@@ -1068,6 +1079,7 @@ async def run_cycle(
             "dropped_features": profile_result.dropped_features,
             "thin_sleeves": profile_result.thin_sleeves,
             "caveats": profile_result.caveats,
+            "momentum_scaling": momentum_scaling,
             "sleeve_weights": profile_result.sleeve_weights,
             "scored": len(profile_result.order), "not_ranked": len(profile_result.unranked),
             "text": profile_result.trace_lines()}),

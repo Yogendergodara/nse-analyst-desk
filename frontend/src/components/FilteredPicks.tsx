@@ -551,7 +551,9 @@ function WhyRanked({ rows }: { rows: FilteredRow[] }) {
 /** "How this was ranked": the numbers behind the list, all of them from the response. */
 function HowRanked({ result }: { result: FilteredResult }) {
   const t = result.trace!
-  const weights = Object.entries(result.profile?.weights ?? {}).sort((a, b) => b[1] - a[1])
+  // The weights actually applied (after momentum volatility scaling) when the trace has them.
+  const weights = Object.entries(t.sleeve_weights ?? result.profile?.weights ?? {}).sort((a, b) => b[1] - a[1])
+  const ms = t.momentum_scaling
   return (
     <details className="rounded-md border border-edge bg-ink-800 px-3 py-2 text-xs" data-testid="how-ranked">
       <summary className="cursor-pointer text-slate-300">How this was ranked</summary>
@@ -574,6 +576,15 @@ function HowRanked({ result }: { result: FilteredResult }) {
             <p className="text-slate-500">No profile: the desk ranker's order.</p>
           )}
           {result.profile?.source && <p className="mt-2 text-[11px] text-slate-600">{result.profile.source}</p>}
+          {ms && (
+            <p className="mt-2 text-[11px] text-slate-500" data-testid="momentum-scaling">
+              {ms.multiplier != null && ms.recent_vol != null && ms.target_vol != null
+                ? `Momentum weight ×${ms.multiplier.toFixed(2)}: momentum among these names (top third minus bottom third) ran its last six months at ` +
+                  `${(ms.recent_vol * 100).toFixed(0)}% volatility against ${(ms.target_vol * 100).toFixed(0)}% ` +
+                  `over its available history, and the other sleeves share the difference (Barroso & Santa-Clara 2015).`
+                : `Momentum weight not volatility-scaled: ${ms.factor_days} days of momentum-factor history among these names (a year, and at least 9 names, are needed).`}
+            </p>
+          )}
           <p className="mt-2 text-[11px] text-slate-600">
             {result.pipeline?.order_by === 'profile_score'
               ? 'Ordered by the profile score; research decides in or out, never the order.'

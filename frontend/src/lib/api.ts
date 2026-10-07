@@ -305,6 +305,15 @@ export interface FilteredResult {
     // A sleeve the design fills with several measures that rests on one after the coverage rule.
     thin_sleeves?: { sector: string; sleeve: string; rests_on: string; unmeasured: string[]; text: string }[]
     caveats?: { feature: string; text: string }[]
+    /** The weights actually applied, after any multiplier (momentum volatility scaling). */
+    sleeve_weights?: Record<string, number>
+    /** H26: the momentum factor's volatility scaling; multiplier null when it could not be measured. */
+    momentum_scaling?: {
+      factor_days: number
+      multiplier: number | null
+      recent_vol?: number
+      target_vol?: number
+    } | null
     method?: string
     sector_neutral?: boolean
   }

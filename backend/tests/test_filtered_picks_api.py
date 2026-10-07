@@ -518,7 +518,8 @@ def test_a_technical_tilt_orders_the_list_by_its_own_price_features(
     assert out["rows"] and all(universe[r["symbol"]]["sector"] == sector for r in out["rows"])
     scores = _profile_scores(out)
     assert all(s is not None for s in scores) and scores == sorted(scores, reverse=True)
-    assert out["trace"]["sleeve_weights"][sleeve] == pytest.approx(0.6)
+    # The tilt's declared weight; the applied one also carries the momentum volatility scaling (H26).
+    assert out["profile"]["weights"][sleeve] == pytest.approx(0.6)
     from alphadesk.algo.profiles import DEFAULT_SLEEVES
     assert not set(DEFAULT_SLEEVES[sleeve]) & {d["feature"] for d in out["trace"]["dropped_features"]}
 
@@ -639,6 +640,23 @@ def test_a_small_cap_query_scores_quality_as_quality_minus_junk(client, headers,
     quality = [m["feature"] for r in out["rows"] if r["sector"] not in ("Banking", "Financials")
                for p in r["contributions"] if p["sleeve"] == "quality" for m in p["measures"]]
     assert quality and all(f.startswith("qmj_") for f in quality), quality
+
+
+def test_the_momentum_weight_is_volatility_scaled_through_the_app(client, headers, monkeypatch):
+    """H26 wired: a profile-ordered answer carries the momentum scaling it used, and the applied
+    momentum weight is the declared one times that multiplier, renormalised (weights sum to 1)."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top pharma stocks").json()
+    t = out["trace"]
+    ms = t["momentum_scaling"]
+    assert ms is not None and ms["factor_days"] > 0
+    applied, declared = t["sleeve_weights"], out["profile"]["weights"]
+    assert abs(sum(applied.values()) - 1.0) < 1e-9
+    m = ms["multiplier"]
+    assert m is not None, ms                                  # the mock has a year of factor history
+    scaled = {k: w * (m if k == "momentum" else 1.0) for k, w in declared.items()}
+    total = sum(scaled.values())
+    assert abs(applied["momentum"] - scaled["momentum"] / total) < 1e-9
 
 
 def test_the_ranking_panel_says_debt_to_ebitda_is_not_net_debt(client, headers, monkeypatch):

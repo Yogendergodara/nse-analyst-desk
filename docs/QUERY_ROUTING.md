@@ -1218,3 +1218,43 @@ Tests (`test_week52_high.py`):
 **Real prices, 2026-10-07** (the same 187 names and 33 monthly periods as H24): mean rank IC of
 P/H +0.029, sd 0.163, t +1.02, p 0.32, positive in 58% of months, about 166 names a period. Not
 distinguishable from zero over 33 months.
+
+#### H26 - Volatility-scaled momentum weight (N4): feeds rule 8 for the first time
+
+`algo/vol_scaled_momentum.py`, after Barroso & Santa-Clara (2015) and Daniel & Moskowitz (2016).
+The momentum sleeve's weight is multiplied by (the momentum factor's volatility over its available
+history) / (its volatility over the last 126 sessions), clipped to [0.25, 2] (a policy bound), and
+the weights are renormalised. This is `score_profile`'s rule 8, which until now nothing fed.
+
+The factor is the one the sleeve bets on: every 21 sessions the names in the run are sorted by
+their 63-session return, and the factor is the top third minus the bottom third, held for 21
+sessions. A filtered query fetches only its own names, so the factor is the long-short **of that
+set**, not of the market. It is noisy for a small set: a 14-name sector has 4 names a leg. It needs
+at least 9 names and 252 days of factor returns, otherwise no scaling (`None`), and the panel says
+so. The paper's fixed 12% target has no Indian equivalent, so the target is the factor's own
+history. That target includes the recent half-year: tripling volatility for the last 126 sessions
+gives about x0.67, not x0.33.
+
+The trace carries `momentum_scaling` (multiplier, recent and target vol, factor days) and the
+applied `sleeve_weights`. The "How this was ranked" panel draws the applied weights and states the
+multiplier.
+
+Tests:
+- **null:** constant volatility gives a multiplier of 1.004 on average (sd 0.046, range
+  0.93-1.14, 30 draws), never at a bound;
+- tripled recent volatility gives under 0.8;
+- refusal under a year of history or with too few names;
+- the weights still sum to 1, momentum gives weight away and the other sleeves gain;
+- through the app, applied momentum weight = declared x multiplier, renormalised.
+
+**Real Yahoo, 2026-10-07.** The live history holds about 380 sessions, so 318 factor days, enough
+with little margin. "top pharma stocks": x0.93 (recent vol 15.7% a year against 14.7%), momentum
+0.35 -> 0.335, order unchanged. "top 10 chemical companies": x0.92, order unchanged, two scores move
+by 0.1. Seen in the browser.
+
+Across 4 years of real prices with the same 382-session window (the factor over the **whole**
+187-name universe, not one sector), the multiplier ran 0.75-1.40 (median 1.07) over 28 months and
+never hit a bound. The premise did not show up: the rank correlation between recent momentum
+volatility and the size of the next month's momentum return was **-0.12** over 28 months, the wrong
+sign and indistinguishable from zero. Twenty-eight months cannot test a crash-timing claim; this is
+recorded so that nobody reads the scaling as proven here.
