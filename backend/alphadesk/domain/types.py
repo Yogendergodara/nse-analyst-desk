@@ -120,7 +120,7 @@ class IndicatorSet(BaseModel):
     vwap: float
     volume_ratio_20d: float
     rel_strength: float
-    dist_from_52w_high: float | None       # None under 200 bars: "high since listing" is not a 52-week high
+    dist_from_52w_high: float | None       # None under 252 bars: a high over less than a year is not a 52-week high
     realised_vol: float
 
 

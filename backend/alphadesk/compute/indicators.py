@@ -112,7 +112,10 @@ def compute_all(df: pd.DataFrame, benchmark: pd.Series | None = None) -> pd.Data
     vol_ma = out["volume"].rolling(20, min_periods=1).mean().replace(0, np.nan)
     out["volume_ratio_20d"] = (out["volume"] / vol_ma).fillna(1.0)
 
-    high_52w = close.rolling(252, min_periods=1).max()
+    # 100 x (P / H - 1), H the highest close of the last 252 sessions: George & Hwang's (2004)
+    # 52-week-high ratio P/H, shifted and scaled (the same order). Only the last value is read, and
+    # only with a full year of history (`latest_indicator_set`).
+    high_52w = close.rolling(HIGH_52W_BARS, min_periods=1).max()
     out["dist_from_52w_high"] = ((close - high_52w) / high_52w * 100).fillna(0.0)
 
     if benchmark is not None and len(benchmark) == len(out):
@@ -129,6 +132,9 @@ def compute_all(df: pd.DataFrame, benchmark: pd.Series | None = None) -> pd.Data
 # those two fields that need a full year are None rather than computed from what exists.
 EMA200_MIN_BARS = 200
 SHORT_HISTORY_MIN_BARS = 64
+# George & Hwang's 52-week high is the highest close over the last 12 months: 252 sessions. Between
+# 200 and 251 bars the rolling max would be a high over less than a year, so it is not measured.
+HIGH_52W_BARS = 252
 
 
 def short_history_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
@@ -171,6 +177,6 @@ def latest_indicator_set(symbol: str, df: pd.DataFrame) -> IndicatorSet:
         vwap=float(row["vwap"]),
         volume_ratio_20d=float(row["volume_ratio_20d"]),
         rel_strength=float(row["rel_strength"]),
-        dist_from_52w_high=float(row["dist_from_52w_high"]) if full else None,
+        dist_from_52w_high=float(row["dist_from_52w_high"]) if len(df) >= HIGH_52W_BARS else None,
         realised_vol=float(row["realised_vol"]),
     )

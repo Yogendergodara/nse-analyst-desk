@@ -1194,3 +1194,27 @@ Neither is distinguishable from zero, and residual momentum is not distinguishab
 Thirty-three months cannot tell an IC of 0.02 from nothing (that needs roughly 200+). The product's
 momentum sleeve uses neither: it is the 63-day relative strength plus distance from the 52-week
 high.
+
+#### H25 - 52-week-high proximity (N5): already in every momentum sleeve; now measured over a full year only
+
+George & Hwang (2004) rank stocks on PTH = P / H, where H is the highest price over the past 12
+months. The product already had this: `dist_from_52w_high` is 100 x (P / H - 1) on split-adjusted
+closes over 252 sessions, which is the same order. It is 40% of the default momentum sleeve and of
+every sector's (the `_TECH` sleeves), it is in the ranker's `proximity_high`, and the screener and
+critic read it. Nothing new was added to the ranking.
+
+**Fixed:** the value was reported from 200 sessions (the EMA200 gate), so a name with 200-251
+sessions got a high over less than a year, labelled a 52-week high. It is now `None` under 252
+sessions (`indicators.HIGH_52W_BARS`); every reader already handled `None`.
+
+Tests (`test_week52_high.py`):
+- the published ratio over exactly 252 sessions (a spike 253 sessions back is ignored, 252 back
+  counts);
+- 0 at the high, never positive;
+- **refusal:** 251 sessions gives None, 252 gives a value; the EMA200 fields are unaffected;
+- **null:** on random walks the mean rank IC with the next month's return is within 3 SE of 0
+  (60 cross-sections of 50 walks).
+
+**Real prices, 2026-10-07** (the same 187 names and 33 monthly periods as H24): mean rank IC of
+P/H +0.029, sd 0.163, t +1.02, p 0.32, positive in 58% of months, about 166 names a period. Not
+distinguishable from zero over 33 months.
