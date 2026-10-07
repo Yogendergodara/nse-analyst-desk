@@ -912,6 +912,7 @@ async def run_cycle(
                      "52-week high"] if indicator_sets[sym].ema200 is None else []),
                 "profile_score": getattr(profile_scores.get(sym), "score", None),
                 "profile_flag": getattr(profile_scores.get(sym), "flag", None),
+                "profile_contributions": getattr(profile_scores.get(sym), "contributions", []),
             }
             queue_by_symbol[sym]["flags"] += dividend_flags.get(sym, [])
             other_income = forensics_mod.other_income_flag(financials.get(sym))

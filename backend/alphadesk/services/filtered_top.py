@@ -52,6 +52,8 @@ class Candidate:
     # many of the profile's sleeves it could be scored on when that was fewer than all.
     profile_score: float | None = None
     profile_flag: str | None = None
+    # The profile score taken apart per sleeve and measure (profiles.SymbolScore.contributions).
+    profile_contributions: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -420,6 +422,8 @@ class FilteredTop:
                     "flags": list(c.flags),
                     "profile_score": None if c.profile_score is None else round(c.profile_score, 1),
                     "profile_flag": c.profile_flag,
+                    # Unrounded so the reader can add them up to the score; the UI rounds.
+                    "contributions": c.profile_contributions,
                     "research": v.to_dict(),
                 }
                 for i, (c, v) in enumerate(rows, start=1)

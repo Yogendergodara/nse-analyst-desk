@@ -206,3 +206,36 @@ def test_the_null_a_profile_on_random_features_predicts_random_returns_no_better
     # 4.5 standard errors of a mean of 300 rank correlations on 40 names.
     assert abs(np.mean(ics)) < 4.5 / np.sqrt(39) / np.sqrt(300)
     assert hits / 300 < 0.10
+
+
+def test_the_contributions_shown_for_a_row_sum_to_its_profile_score():
+    """'Why ranked here' takes the score apart per sleeve and measure. If the parts did not add up
+    to the score on the card, the panel would be explaining a different number. Run with missing
+    values (renormalised measures), a lower-is-better measure and a name missing a whole sleeve."""
+    rng = np.random.default_rng(23)
+    names = _names(30)
+    raw = {s: {"a": float(rng.normal()), "b": float(rng.normal()), "c": float(rng.normal()),
+               "pe": float(rng.uniform(5, 60))} for s in names}
+    for s in names[:5]:
+        raw[s]["b"] = None                      # sleeve s1 rests on a alone for these
+    for s in names[5:8]:
+        raw[s]["c"] = None                      # and these have no s2 at all
+    profile = P.Profile("t", {"s1": 0.5, "s2": 0.2, "s3": 0.3}, source="test")
+    spec = {"s1": {"a": 0.7, "b": 0.3}, "s2": {"c": 1.0}, "s3": {"pe": 1.0}}
+    res = _run(raw, spec=spec, profile=profile)
+    for s in names:
+        sc = res.scores[s]
+        assert sc.ranked
+        sleeves = sc.contributions
+        assert abs(sum(p["contribution"] for p in sleeves) - sc.score) < 1e-12
+        for p in sleeves:
+            assert abs(sum(m["contribution"] for m in p["measures"]) - p["contribution"]) < 1e-12
+        if s in names[5:8]:
+            assert {p["sleeve"] for p in sleeves} == {"s1", "s3"}
+        pe = next(m for p in sleeves for m in p["measures"] if m["feature"] == "pe")
+        assert pe["raw"] == raw[s]["pe"]
+    # Lower P/E is better: the cheapest name's P/E contribution is the largest.
+    cheapest = min(names, key=lambda s: raw[s]["pe"])
+    pe_part = {s: next(p["contribution"] for p in res.scores[s].contributions if p["sleeve"] == "s3")
+               for s in names}
+    assert max(pe_part, key=pe_part.get) == cheapest

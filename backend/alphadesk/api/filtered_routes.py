@@ -162,6 +162,7 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
                 reason=q["reason"], blocked_by=q["blocked_by"], levels=q["levels"],
                 flags=q.get("flags", []), profile_score=q.get("profile_score"),
                 profile_flag=q.get("profile_flag"),
+                profile_contributions=q.get("profile_contributions", []),
             )
             for q in result.ranked_queue
         ]

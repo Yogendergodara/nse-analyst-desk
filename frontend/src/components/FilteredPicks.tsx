@@ -482,6 +482,72 @@ function stepLabel(step: string): string {
   return step
 }
 
+const signed = (x: number, dp = 2) => `${x >= 0 ? '+' : ''}${x.toFixed(dp)}`
+
+/** Per row: each sleeve's and each measure's share of the profile score (weight x z). Exact for
+ *  these linear profiles, so the parts add up to the score shown on the card. */
+function WhyRanked({ rows }: { rows: FilteredRow[] }) {
+  const scored = rows.filter((r) => (r.contributions ?? []).length > 0)
+  if (!scored.length) return null
+  return (
+    <div className="mt-3" data-testid="why-ranked">
+      <div className="mb-1 text-[10px] uppercase text-slate-600">
+        Why each name ranked here (weight × standardised value; the parts sum to the score)
+      </div>
+      <ul className="space-y-1">
+        {scored.map((r) => {
+          const parts = r.contributions ?? []
+          const total = parts.reduce((s, p) => s + p.contribution, 0)
+          return (
+            <li key={r.symbol}>
+              <details>
+                <summary className="cursor-pointer text-[11px] text-slate-400">
+                  <span className="text-slate-300">#{r.rank} {r.symbol}</span>{' '}
+                  <span className="tabular">{signed(total)}</span> ={' '}
+                  {parts.map((p, i) => (
+                    <span key={p.sleeve} className={`tabular ${p.contribution >= 0 ? 'text-bull/80' : 'text-bear/80'}`}>
+                      {i > 0 ? ' ' : ''}
+                      {p.sleeve.replace('_', ' ')} {signed(p.contribution)}
+                    </span>
+                  ))}
+                </summary>
+                <table className="mb-2 ml-4 mt-1 text-[11px]">
+                  <thead>
+                    <tr className="text-slate-600">
+                      <th className="pr-3 text-left font-normal">measure</th>
+                      <th className="pr-3 text-right font-normal">value</th>
+                      <th className="pr-3 text-right font-normal" title="z-score, or a percentile rank mapped to the same scale when fewer than 20 names">
+                        std.
+                      </th>
+                      <th className="pr-3 text-right font-normal">weight</th>
+                      <th className="text-right font-normal">contribution</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {parts.flatMap((p) =>
+                      p.measures.map((m) => (
+                        <tr key={`${p.sleeve}-${m.feature}`} className="text-slate-400">
+                          <td className="pr-3">
+                            {p.sleeve.replace('_', ' ')} · {m.feature.replace(/_/g, ' ')}
+                          </td>
+                          <td className="tabular pr-3 text-right">{m.raw == null ? '—' : m.raw.toPrecision(3)}</td>
+                          <td className="tabular pr-3 text-right">{signed(m.z)}</td>
+                          <td className="tabular pr-3 text-right">{(p.weight * m.weight * 100).toFixed(1)}%</td>
+                          <td className="tabular text-right">{signed(m.contribution, 3)}</td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </details>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 /** "How this was ranked": the numbers behind the list, all of them from the response. */
 function HowRanked({ result }: { result: FilteredResult }) {
   const t = result.trace!
@@ -540,6 +606,7 @@ function HowRanked({ result }: { result: FilteredResult }) {
           </ul>
         </div>
       )}
+      <WhyRanked rows={result.rows} />
       {(t.caveats ?? []).length > 0 && (
         <div className="mt-3" data-testid="measure-caveats">
           <div className="mb-1 text-[10px] uppercase text-slate-600">Measures narrower than their name</div>

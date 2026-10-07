@@ -676,8 +676,26 @@ operating loss of ₹3,123cr), RELIANCE, COALINDIA, HAL, GAIL and NHPC.
 IDEA moving up in telecom is the change working as designed, even though it looks wrong. IDEA's
 EBITDA falls from ₹77,584cr to ₹18,386cr, which makes debt/EBITDA worse. On ocf/EBITDA, though,
 the same cash flow now sits over a much smaller EBITDA, and telecom quality weights the two
-equally. Which of the two moved IDEA was not broken down. With 4 names, there is no cross-sectional
-ranking to speak of. As above, a changed order is not evidence of a better one.
+equally. With 4 names, there is no cross-sectional ranking to speak of. As above, a changed order
+is not evidence of a better one.
+
+**Which ratio moved IDEA (measured with the per-row breakdown, 2026-10-07).** One process on
+real Yahoo, EBIT-based EBITDA and then operating-income EBITDA. Telecom has 4 names, so measures
+are standardised by percentile rank (rule 4) and z takes only the values ±1.30 and ±0.43. Quality
+carries 17.6% of IDEA's score, split equally between the two measures, so each measure is worth
+±0.115 at the extremes.
+
+| IDEA, quality sleeve | Before (EBIT + dep.) | After (operating income + dep.) |
+|---|---|---|
+| debt/EBITDA | 1.88, last of 4, z -1.30, contribution -0.115 | 7.93, last of 4, z -1.30, contribution -0.115 |
+| ocf/EBITDA | 0.24, last of 4, z -1.30, contribution -0.115 | 1.01, 2nd of 4, z +0.43, contribution +0.038 |
+| profile score | -0.453 | -0.301 |
+
+The whole move (+0.153) is ocf/EBITDA. Debt/EBITDA quadrupled but IDEA was already last, and a
+rank cannot fall below last, so its contribution did not change. That is a property of percentile
+standardisation on a tiny set: the size of a change is invisible when the rank stays the same.
+Momentum, low volatility and growth were identical in both runs. (The scores differ slightly from
+the table above because prices had moved since that run: INDUSTOWER 0.0, BHARTIHEXA -0.5.)
 
 **debt/EBITDA is not net debt, and the panel says so.** No feed carries cash or short-term debt,
 so the numerator is long-term debt only. Whenever `debt_to_ebitda` is scored,

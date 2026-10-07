@@ -222,7 +222,26 @@ export interface FilteredRow {
   /** The profile score the list was ordered by; null under the default ranker order. */
   profile_score: number | null
   profile_flag: string | null
+  /** The profile score taken apart: per sleeve and per measure, weight x standardised value.
+   *  Unrounded; they sum to the score. Empty under the ranker order. */
+  contributions?: SleeveContribution[]
   research: FilteredVerdict
+}
+
+export interface MeasureContribution {
+  feature: string
+  weight: number
+  raw: number | null
+  z: number
+  contribution: number
+}
+
+export interface SleeveContribution {
+  sleeve: string
+  weight: number
+  score: number
+  contribution: number
+  measures: MeasureContribution[]
 }
 
 /** POST /api/picks/filtered - every field the page reads. */

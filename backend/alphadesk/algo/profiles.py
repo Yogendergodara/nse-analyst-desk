@@ -94,6 +94,10 @@ class SymbolScore:
     sleeves_used: int
     sleeves_total: int
     flag: str | None = None
+    # Why this name scored what it did: per sleeve, its effective weight x sleeve score, and per
+    # measure, effective weight x standardised value (sign already flipped where lower is better).
+    # Exact for a linear profile: the contributions sum to `score`. Empty when not ranked.
+    contributions: list[dict] = field(default_factory=list)
 
     @property
     def display(self) -> float | None:
@@ -158,6 +162,29 @@ def _sector_neutral(symbols: list[str], sectors: Mapping[str, str]) -> bool:
         counts[sectors.get(s, "UNKNOWN")] = counts.get(sectors.get(s, "UNKNOWN"), 0) + 1
     need_sectors, need_names = SECTOR_NEUTRAL_MIN
     return sum(1 for c in counts.values() if c >= need_names) >= need_sectors
+
+
+def _contributions(symbol: str, have: list[str], sleeve_weights: Mapping[str, float],
+                   available: float, sleeve_scores: Mapping[str, float | None],
+                   spec: SleeveSpec, standardised: Mapping[str, Mapping[str, float]],
+                   raw: Mapping[str, Mapping[str, float | None]]) -> list[dict]:
+    """The score taken apart, exactly as rules 6 and 7 put it together: a sleeve contributes its
+    weight renormalised over the sleeves this name has, times its score; a measure contributes that
+    sleeve weight times its weight renormalised over the measures this name has, times its z."""
+    out = []
+    for sl in have:
+        w_sl = sleeve_weights[sl] / available
+        usable = {fid: w for fid, w in spec.get(sl, {}).items()
+                  if fid in standardised and symbol in standardised[fid] and w > 0}
+        total = sum(usable.values())
+        out.append({
+            "sleeve": sl, "weight": w_sl, "score": sleeve_scores[sl],
+            "contribution": w_sl * float(sleeve_scores[sl]),
+            "measures": [{"feature": fid, "weight": w / total, "raw": _num(raw[symbol].get(fid)),
+                          "z": standardised[fid][symbol],
+                          "contribution": w_sl * (w / total) * standardised[fid][symbol]}
+                         for fid, w in sorted(usable.items())]})
+    return out
 
 
 def score_profile(
@@ -249,7 +276,9 @@ def score_profile(
             continue
         value = sum(sleeve_weights[sl] * sleeve_scores[sl] for sl in have) / available
         flag = None if used == total_sleeves else f"scored on {used} of {total_sleeves} sleeves"
-        scores[s] = SymbolScore(s, float(value), True, sleeve_scores, used, total_sleeves, flag)
+        scores[s] = SymbolScore(s, float(value), True, sleeve_scores, used, total_sleeves, flag,
+                                _contributions(s, have, sleeve_weights, available, sleeve_scores,
+                                               specs[s], standardised, raw))
 
     # Rule 9.
     ranked = [s for s in symbols if scores[s].ranked]

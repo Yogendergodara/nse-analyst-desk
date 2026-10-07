@@ -616,6 +616,20 @@ def test_the_ranking_panel_says_when_pharma_quality_rests_on_gross_margin_alone(
     assert "Pharma quality rests on gross margin alone (roce, roe not measured)" in texts
 
 
+def test_each_row_carries_contributions_that_add_up_to_its_profile_score(client, headers, monkeypatch):
+    """The 'why ranked here' breakdown, through the app: per row, the sleeve contributions sum to
+    the score the list was ordered by. Under the ranker order there is no profile score to explain."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top pharma stocks").json()
+    assert out["pipeline"]["order_by"] == "profile_score" and out["rows"]
+    for row in out["rows"]:
+        total = sum(p["contribution"] for p in row["contributions"])
+        assert abs(total - row["profile_score"]) <= 0.05 + 1e-9, row["symbol"]   # score is 1 dp
+    ranker = _post(client, headers, "top healthcare stocks").json()
+    assert ranker["pipeline"]["order_by"] == "ranker"
+    assert all(row["contributions"] == [] for row in ranker["rows"])
+
+
 def test_the_ranking_panel_says_debt_to_ebitda_is_not_net_debt(client, headers, monkeypatch):
     """Utilities are ranked on debt/EBITDA built from long-term debt alone (no feed has cash). A
     reader comparing it with a broker's net-debt figure would be misled unless the panel says so."""
