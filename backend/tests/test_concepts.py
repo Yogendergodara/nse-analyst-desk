@@ -48,7 +48,7 @@ def test_a_model_cannot_choose_algorithms_weights_thresholds_or_tickers():
 
 def test_a_model_reading_with_extra_fields_keeps_only_the_catalogue_fields():
     reading = _read("top 10 mid tier companies", ScriptedLLM(
-        {"sectors": [], "industries": [], "size": "mid", "horizon": None,
+        {"sectors": [], "industries": [], "size": {"value": "mid", "quote": "mid tier"}, "horizon": None,
          "algorithm": "garch", "weights": {"value": 1}, "tickers": ["RELIANCE"]}))
     assert reading.plan.ids() == ["filter.size"]
     assert len([i for i in reading.ignored if "is not something a reading may contain" in i]) == 3

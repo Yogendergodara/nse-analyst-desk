@@ -61,8 +61,16 @@ Use ONLY these vocabularies, exactly as written:
 - preset: one id from the list given, or null
 - tilts: ids from the list given (at most two), or []
 
-Leave a field empty if the request does not ask for it. Reply with ONE JSON object:
-{"sectors": [], "industries": [], "size": null, "horizon": null, "preset": null, "tilts": []}"""
+Leave a field empty if the request does not ask for it. Every value you give must carry a
+"quote": the exact words of the REQUEST that asked for it, copied word for word. If you cannot
+point to words in the request that ask for a value, do not give that value. Do not add a value
+because it seems to go with something the request said; only what the words ask for. A value
+whose quote is not in the request is thrown away.
+
+Reply with ONE JSON object; a list takes {"value", "quote"} objects, a single field takes one:
+{"sectors": [{"value": "<sector>", "quote": "<words>"}], "industries": [],
+ "size": {"value": "mid", "quote": "<words>"} or null, "horizon": null, "preset": null,
+ "tilts": []}"""
 
 register_prompt("query_reader", QUERY_READER_SYSTEM)
 
@@ -306,6 +314,30 @@ def _canonical(values: Any, vocabulary: list[str], label: str, ignored: list[str
     return kept
 
 
+def _quoted(raw: Any, many: bool, label: str, query: str, ignored: list[str]) -> list[Any]:
+    """The values of a model reply field that quote the query words they came from.
+
+    A concept the model adds because it "goes with" what was said ("startups" -> also small cap)
+    has no words of its own to quote, so it is dropped and reported. Quotes are matched against the
+    user's own text, whole words only, so a one-letter quote cannot match inside a longer word."""
+    haystack = re.sub(r"\s+", " ", query.lower())
+    entries = raw if isinstance(raw, list) else ([] if raw is None else [raw])
+    if not many:
+        entries = entries[:1]
+    kept: list[Any] = []
+    for entry in entries:
+        value = entry.get("value") if isinstance(entry, dict) else entry
+        quote = entry.get("quote") if isinstance(entry, dict) else None
+        needle = re.sub(r"\s+", " ", str(quote or "").strip().lower())
+        if not needle or not re.search(r"[a-z0-9]", needle):
+            ignored.append(f"{label} '{value}' dropped: the model gave no words of the query for it")
+        elif not re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])", haystack):
+            ignored.append(f"{label} '{value}' dropped: its quote '{quote}' is not in the query")
+        else:
+            kept.append(value)
+    return kept
+
+
 async def read_query(
     text: str, universe: list[dict], llm_factory: Callable[[], Any] | None | object = _DEFAULT,
     tag_vocabulary: list[str] | tuple[str, ...] = (),
@@ -423,25 +455,31 @@ async def read_query(
                 if key not in ("sectors", "industries", "size", "horizon", "preset", "tilts"):
                     ignored.append(
                         f"field '{key}' ({data[key]!r}) is not something a reading may contain")
-            sectors = _canonical(data.get("sectors"), sectors_vocab, "sector", ignored)
-            industries = _canonical(data.get("industries"), list(tag_vocabulary), "industry", ignored)
-            size = data.get("size")
+            # Every concept must quote the query words it came from; one that cannot is dropped
+            # and reported before anything else looks at it.
+            def quoted(key: str, many: bool, label: str) -> list[Any]:
+                return _quoted(data.get(key), many, label, text, ignored)
+
+            sectors = _canonical(quoted("sectors", True, "sector"), sectors_vocab, "sector", ignored)
+            industries = _canonical(quoted("industries", True, "industry"), list(tag_vocabulary),
+                                    "industry", ignored)
+            size = next(iter(quoted("size", False, "size")), None)
             if size is not None and size not in SIZES:
                 ignored.append(f"size '{size}' is not a size band")
                 size = None
-            horizon = data.get("horizon")
+            horizon = next(iter(quoted("horizon", False, "horizon")), None)
             if horizon is not None and horizon not in HORIZONS:
                 ignored.append(f"horizon '{horizon}' is not supported")
                 horizon = None
             # ANY valid field is a reading (a size alone, a horizon alone): the model may
             # understand what the keyword parser cannot ("mid tire"). Each field then takes the
             # model's value, or falls back to the words for the fields the model left empty.
-            preset = data.get("preset")
+            preset = next(iter(quoted("preset", False, "preset")), None)
             if preset is not None and preset not in _catalogue_ids("preset"):
                 ignored.append(f"preset '{preset}' is not in the catalogue")
                 preset = None
             tilts: list[str] = []
-            for t in data.get("tilts") if isinstance(data.get("tilts"), list) else []:
+            for t in quoted("tilts", True, "tilt"):
                 if t in _catalogue_ids("tilt"):
                     if t not in tilts:
                         tilts.append(t)

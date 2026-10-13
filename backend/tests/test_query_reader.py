@@ -25,6 +25,11 @@ UNIVERSE = (
 )
 
 
+def q(value, quote):
+    """A reply entry the way the reader now asks for it: the value and the query words it came from."""
+    return {"value": value, "quote": quote}
+
+
 class _LLM:
     def __init__(self, reply=None, enabled=True, error=None):
         self.reply, self.enabled, self.error = reply, enabled, error
@@ -44,22 +49,22 @@ def _read(text, llm=None, tags=None):
 
 
 def test_a_valid_llm_reading_becomes_filters_and_is_echoed():
-    r = _read("top 10 chemical mid-tier", _LLM({"sectors": ["Chemicals"], "size": "mid"}))
+    r = _read("top 10 chemical mid-tier", _LLM({"sectors": [q("Chemicals", "chemical")], "size": q("mid", "mid-tier")}))
     assert r.filters.sectors == ["Chemicals"] and r.filters.size == "mid"
     assert r.source == "llm" and r.read_as == "Chemicals · Mid cap"
 
 
 def test_the_llm_cannot_introduce_a_ticker_or_an_invented_sector():
     """The headline rule: a filter drawn from a fixed vocabulary cannot be a symbol."""
-    r = _read("chemical", _LLM({"sectors": ["Chemicals", "TCS", "Rocket Fuel"],
-                                "symbols": ["RELIANCE"], "industries": ["FAKE"]}))
+    r = _read("chemical", _LLM({"sectors": [q("Chemicals", "chemical"), q("TCS", "chemical"), q("Rocket Fuel", "chemical")],
+                                "symbols": ["RELIANCE"], "industries": [q("FAKE", "chemical")]}))
     assert r.filters.sectors == ["Chemicals"]
     joined = " ".join(r.ignored)
     assert "TCS" in joined and "Rocket Fuel" in joined and "RELIANCE" in joined
 
 
 def test_a_reading_with_nothing_valid_falls_back_to_the_keyword_parser():
-    r = _read("chemical", _LLM({"sectors": ["TCS"]}))
+    r = _read("chemical", _LLM({"sectors": [q("TCS", "chemical")]}))
     assert r.source == "keywords" and r.filters.sectors == ["Chemicals"]
 
 
@@ -76,7 +81,7 @@ def test_a_failing_llm_is_noted_not_hidden():
 
 
 def test_numeric_constraints_always_come_from_the_deterministic_parser():
-    r = _read("chemical with low debt", _LLM({"sectors": ["Chemicals"]}))
+    r = _read("chemical with low debt", _LLM({"sectors": [q("Chemicals", "chemical")]}))
     assert [c.field for c in r.intent.constraints] == ["debt_equity"]
 
 
@@ -207,39 +212,40 @@ def test_the_closest_options_list_each_single_relaxation_that_helps():
 def test_a_size_only_llm_reading_is_accepted():
     """The reading was thrown away unless it named a sector, so a size the keyword parser could
     not see ('midsize': not in the query vocabulary) was lost."""
-    r = _read("midsize firms", _LLM({"size": "mid"}))
+    r = _read("midsize firms", _LLM({"size": q("mid", "midsize")}))
     assert r.filters.size == "mid" and r.filters.sectors == [] and r.source == "llm"
     assert r.sources["size"] == "llm"
 
 
 def test_a_size_from_the_model_and_a_sector_from_the_words_are_combined():
-    r = _read("chemical midsize", _LLM({"size": "mid"}))
+    r = _read("chemical midsize", _LLM({"size": q("mid", "midsize")}))
     assert r.filters.sectors == ["Chemicals"] and r.filters.size == "mid"
     assert r.sources == {"sectors": "keywords", "size": "llm"}
 
 
 def test_an_explicit_size_phrase_in_the_query_beats_the_models_guess():
     """'mid cap' is unambiguous text; the model contradicting it is overridden and it says so."""
-    r = _read("mid cap chemical", _LLM({"size": "large", "sectors": ["Chemicals"]}))
+    r = _read("mid cap chemical", _LLM({"size": q("large", "mid cap"), "sectors": [q("Chemicals", "chemical")]}))
     assert r.filters.size == "mid" and r.sources["size"] == "keywords"
     assert any("large" in note and "overridden" in note for note in r.ignored)
 
 
 def test_a_horizon_only_reading_is_accepted_and_selects_nothing():
     """It is a true reading of what was asked, and honestly nothing to filter on."""
-    r = _read("stocks to hold", _LLM({"horizon": "positional"}))
+    r = _read("stocks to hold", _LLM({"horizon": q("positional", "hold")}))
     assert r.filters.horizon == "positional" and r.source == "llm"
     assert _resolve_plain(r).symbols == [] and _resolve_plain(r).emptied_by == "query"
 
 
 def test_an_empty_or_invalid_model_reading_still_falls_back_to_the_words():
-    for reply in ({}, {"sectors": ["TCS"]}, {"size": "huge"}, {"horizon": "someday"}):
+    for reply in ({}, {"sectors": [q("TCS", "chemical")]}, {"size": q("huge", "chemical")},
+              {"horizon": q("someday", "chemical")}):
         r = _read("chemical", _LLM(reply))
         assert r.source == "keywords" and r.filters.sectors == ["Chemicals"], reply
 
 
 def test_an_invalid_size_is_reported_not_silently_dropped():
-    r = _read("chemical", _LLM({"size": "huge", "sectors": ["Chemicals"]}))
+    r = _read("chemical", _LLM({"size": q("huge", "chemical"), "sectors": [q("Chemicals", "chemical")]}))
     assert any("huge" in note for note in r.ignored) and r.filters.size is None
 
 
@@ -267,7 +273,7 @@ def test_a_constraint_nobody_has_data_for_empties_the_list_instead_of_widening_i
 
 
 def test_a_horizon_stated_in_the_words_beats_the_models_guess_and_says_so():
-    r = _read("stocks for the long term", _LLM({"horizon": "positional"}))
+    r = _read("stocks for the long term", _LLM({"horizon": q("positional", "long term")}))
     assert r.filters.horizon == "long" and r.sources["horizon"] == "keywords"
     assert any("positional" in note and "overridden" in note for note in r.ignored)
 
@@ -292,10 +298,47 @@ def test_a_model_that_is_switched_off_is_reported_as_off():
 
 
 def test_a_model_that_answered_is_reported_as_used_even_when_it_found_nothing():
-    assert _read("chemical", _LLM({"sectors": ["Chemicals"]})).reader == {
+    assert _read("chemical", _LLM({"sectors": [q("Chemicals", "chemical")]})).reader == {
         "model": "used", "notice": None, "detail": None}
     assert _read("gold", _LLM({})).reader["model"] == "used"
 
 
 def test_a_reply_that_is_not_a_reading_counts_as_a_failure():
     assert _read("chemical", _LLM("sorry, I cannot help")).reader["model"] == "failed"
+
+
+# ------------------------------------------- every concept must quote the words it came from
+
+
+def test_a_concept_the_model_added_without_words_to_quote_is_dropped_and_reported():
+    """The headline failure: asked about 'startups', a real model also returned a small-cap size and
+    a growth tilt - concepts that 'go with' startups but that the user never said. Each now has to
+    quote the query words it came from; the preset's own words are there, the size's are not."""
+    reply = {"preset": q("preset.startup", "startups"),
+             "size": q("small", "small cap"), "tilts": [q("tilt.growth", "growth")]}
+    r = _read("top 10 startups to invest", _LLM(reply))
+    assert r.filters.size is None and r.filters.tilts == []
+    assert r.filters.preset == "preset.startup"      # its words ("startups") are in the query
+    notes = " ".join(r.ignored)
+    assert "size 'small' dropped" in notes and "'small cap' is not in the query" in notes
+    assert "tilt 'tilt.growth' dropped" in notes
+
+
+def test_a_value_with_no_quote_at_all_is_dropped_and_the_words_answer():
+    """A plain value (the old reply shape) has nothing to check, so it is not trusted."""
+    r = _read("chemical", _LLM({"sectors": ["Chemicals"], "size": "mid"}))
+    assert r.source == "keywords" and r.filters.size is None
+    assert r.filters.sectors == ["Chemicals"] and r.sources["sectors"] == "keywords"
+    assert sum("gave no words of the query" in n for n in r.ignored) == 2
+
+
+def test_a_quote_must_be_whole_words_not_a_fragment_of_a_longer_word():
+    """'cap' is inside 'capital goods'; quoting it must not justify a cap-size filter."""
+    r = _read("capital goods", _LLM({"size": q("small", "cap")}))
+    assert r.filters.size is None
+    assert any("'cap' is not in the query" in n for n in r.ignored)
+
+
+def test_a_quote_is_matched_ignoring_case_and_spacing():
+    r = _read("Top  10  MID   cap pharma", _LLM({"size": q("mid", "mid cap")}))
+    assert r.filters.size == "mid" and not any("dropped" in n for n in r.ignored)
