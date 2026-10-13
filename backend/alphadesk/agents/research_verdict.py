@@ -23,6 +23,9 @@ log = logging.getLogger(__name__)
 
 VERDICTS = ("approve", "flag", "reject")
 MAX_DOCUMENTS = 8
+# A reasoning model spends part of this budget thinking before it writes the verdict JSON; at 1100
+# gpt-oss-class models are cut off mid-object and the verdict is lost as "research call failed".
+VERDICT_MAX_TOKENS = 4000
 DOC_EXCERPT_CHARS = 1800
 
 
@@ -254,7 +257,7 @@ class ResearchVerdictAgent:
         try:
             data, _ms = await llm.complete_json(
                 system=VERDICT_SYSTEM, user=_render(candidate, reading_text, documents, asked),
-                model=settings.chief_model, max_tokens=1100,
+                model=settings.chief_model, max_tokens=VERDICT_MAX_TOKENS,
                 timeout=settings.research_llm_timeout_s,
             )
         except (LLMUnavailable, ValueError, KeyError) as exc:

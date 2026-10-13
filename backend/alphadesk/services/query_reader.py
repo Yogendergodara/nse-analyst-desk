@@ -34,6 +34,10 @@ HORIZONS = ("intraday", "swing", "positional", "long")
 TRIGGER_KINDS: tuple = ("horizon", "tilt", "preset")
 MAX_TILTS = 2
 MAX_CLOSEST_SYMBOLS = 30
+# The reply is a few hundred characters of JSON, but a reasoning model (gpt-oss) spends its token
+# budget thinking first and is cut off mid-object when the cap is small: at 200 it failed 21% of
+# reads, and 96% once each concept carries a quote. Measured values: docs/TRACKER.md, 2026-10-13.
+READER_MAX_TOKENS = 1500
 
 # Phrases that name a size band. Taken out of the text BEFORE the keyword parser sees it:
 # `themes.py` maps "mid cap" to `market_cap <=`, which reads "at most", so a mid-cap
@@ -437,7 +441,8 @@ async def read_query(
         )
         try:
             data, _ms = await llm.complete_json(
-                system=QUERY_READER_SYSTEM, user=user, model=settings.chief_model, max_tokens=200,
+                system=QUERY_READER_SYSTEM, user=user, model=settings.chief_model,
+                max_tokens=READER_MAX_TOKENS,
             )
         except Exception as exc:                 # a broken model must never block a query
             # The provider's message (URLs, status text) is logged, not shown as if it were a word
