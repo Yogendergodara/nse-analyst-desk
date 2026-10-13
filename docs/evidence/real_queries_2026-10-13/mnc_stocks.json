@@ -1,0 +1,678 @@
+{
+  "options": {
+    "sectors": [
+      "Auto",
+      "Banking",
+      "Capital Goods",
+      "Chemicals",
+      "Consumer Durables",
+      "Energy",
+      "FMCG",
+      "Financials",
+      "Healthcare Services",
+      "IT",
+      "Infra",
+      "Internet & Consumer Tech",
+      "Metals",
+      "Pharma",
+      "Power",
+      "Realty",
+      "Telecom"
+    ],
+    "sizes": [
+      "large",
+      "mid",
+      "small"
+    ]
+  },
+  "query": "mnc stocks",
+  "request_id": "cb2b0f23-98ea-448d-a796-44f60707bf63",
+  "status": "ok",
+  "label": "All 9 ranked within MNC (foreign parent)",
+  "message": "9 names matching MNC (foreign parent), in the algorithm's order.",
+  "read_as": {
+    "text": "MNC (foreign parent)",
+    "query": "mnc stocks",
+    "source": "keywords",
+    "filters": {
+      "sectors": [],
+      "industries": [],
+      "size": null,
+      "horizon": "swing",
+      "preset": null,
+      "tilts": [],
+      "secondary_presets": [],
+      "ownership": "mnc"
+    },
+    "ignored": [
+      "Ignored: stocks (a ranking word, not a filter)"
+    ],
+    "sources": {
+      "ownership": "keywords"
+    },
+    "corrections": [],
+    "reader": {
+      "model": "used",
+      "notice": null,
+      "detail": null
+    },
+    "constraints": []
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "algo_rank": 1,
+      "symbol": "LGEINDIA",
+      "name": "LG Electronics India",
+      "sector": "Consumer Durables",
+      "action": "WATCH",
+      "conviction": 57.0,
+      "reason": "conviction 57.0 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.6989,
+      "levels": {
+        "entry": 1758.0,
+        "stop_loss": 1661.05,
+        "target1": 1951.9,
+        "suggested_qty": 103
+      },
+      "flags": [],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "The documents provide general company information but do not mention demand cycle or inventory turnover; no concerns identified.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: demand cycle; inventory turnover? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts show a watch label with conviction 57; documents contain no contradictory or disqualifying information.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.screener.in",
+            "title": "LG Electronics India Ltd share price | About LG Electronics | Key Insights - Screener",
+            "url": "https://www.screener.in/company/LGEINDIA/"
+          },
+          {
+            "id": "d2",
+            "source": "www.moneycontrol.com",
+            "title": "When Amitabh Bachchan was declared \u2018clinically dead\u2019 after Coolie accident, Jaya Bachchan didn't accept, fans prayed at temples, what exactly happened in 1982? Details inside",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/domestic-appliances/lgelectronicsindia/LEI"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 2,
+      "algo_rank": 2,
+      "symbol": "ABB",
+      "name": "ABB India",
+      "sector": "Capital Goods",
+      "action": "WATCH",
+      "conviction": 55.2,
+      "reason": "conviction 55.2 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.5876,
+      "levels": {
+        "entry": 6977.5,
+        "stop_loss": 6586.0,
+        "target1": 7760.5,
+        "suggested_qty": 25
+      },
+      "flags": [],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "ABB India is confirmed as a subsidiary of the foreign parent ABB Ltd, matching the MNC query, with no negative governance or litigation flags in the provided documents.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: order book as a multiple of sales; order inflow? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's 'WATCH' label and conviction of 55.2 are consistent with the high valuation metrics (P/E 94.70) and mixed analyst ratings (10 sell vs 6 buy) found in the documents, supporting a cautious stance rather than an immediate buy.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.livemint.com",
+            "title": "ABB India Share Price Today 9 Oct 2026: Live NSE/BSE Rates, Technical Analysis and Expert Forecasts",
+            "url": "https://www.livemint.com/market/market-stats/stocks-abb-india-share-price-nse-bse-s0003154"
+          },
+          {
+            "id": "d2",
+            "source": "economictimes.indiatimes.com",
+            "title": "ABB India Share Price Today, ABB India Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/abb-india-ltd/stocks/companyid-14040.cms"
+          },
+          {
+            "id": "d3",
+            "source": "www.screener.in",
+            "title": "ABB India Ltd share price | About A B B | Key Insights - Screener",
+            "url": "https://www.screener.in/company/ABB/"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 3,
+      "algo_rank": 3,
+      "symbol": "BOSCHLTD",
+      "name": "Bosch Ltd",
+      "sector": "Auto",
+      "action": "WATCH",
+      "conviction": 57.4,
+      "reason": "conviction 57.4 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.5818,
+      "levels": {
+        "entry": 44900.0,
+        "stop_loss": 42490.2,
+        "target1": 49719.6,
+        "suggested_qty": 4
+      },
+      "flags": [
+        "other income is 64% of operating profit (Yahoo: EBIT minus operating income); scores here use operating income, but a quoted EBIT margin includes it"
+      ],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "The documents provide no information on capacity utilisation, input\u2011cost trend, or margin versus cycle average, so the candidate remains acceptable.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: capacity utilisation; input-cost trend; margin against its own cycle average? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts were noted but did not affect the approval decision.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.moneycontrol.com",
+            "title": "Bosch Share Price, Bosch Stock Price, Bosch Ltd. Stock Price, Share Price, Live BSE/NSE, Bosch Ltd. Bids Offers. Buy/Sell Bosch Ltd. news & tips, & F&O Quotes, NSE/BSE Forecast News and Live Quotes - Moneycontrol.com",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/auto-ancillaries/bosch/B05"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Bosch Ltd share price | About Bosch | Key Insights - Screener",
+            "url": "https://www.screener.in/company/BOSCHLTD/consolidated/"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 4,
+      "algo_rank": 4,
+      "symbol": "OFSS",
+      "name": "Oracle Financial Services Software",
+      "sector": "IT",
+      "action": "WATCH",
+      "conviction": 54.8,
+      "reason": "conviction 54.8 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.351,
+      "levels": {
+        "entry": 10640.0,
+        "stop_loss": 9927.7,
+        "target1": 12064.6,
+        "suggested_qty": 14
+      },
+      "flags": [],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "The candidate is confirmed as a subsidiary of a foreign parent (Oracle Global (Mauritius) Limited), matching the MNC query. No documents indicate fraud, litigation, or governance issues that would warrant rejection or flagging.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: deal wins; attrition; margin stability across quarters? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's 'WATCH' label and conviction of 55 align with the documents showing mixed signals (good quarterly growth vs. promoter shareholding decrease and poor 5-year sales growth), supporting a cautious stance rather than immediate action.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.moneycontrol.com",
+            "title": "Oracle Fin Serv Share Price, Oracle Fin Serv Stock Price, Oracle Financial Services Software Ltd. Stock Price, Share Price, Live BSE/NSE, Oracle Financial Services Software Ltd. Bids Offers. Buy/Sell Oracle Financial Services Software Ltd. news & tips, & F&O Quotes, NSE/BSE Forecast News and Live Quotes - Moneycontrol.com",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/computers-software/oraclefinancialservicessoftware/OFS01"
+          },
+          {
+            "id": "d2",
+            "source": "economictimes.indiatimes.com",
+            "title": "Oracle Share Price Today, Oracle Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/oracle-financial-services-software-ltd/stocks/companyid-3160.cms"
+          },
+          {
+            "id": "d3",
+            "source": "www.screener.in",
+            "title": "Oracle Financial Services Software Ltd share price | About Oracle Fin.Serv. | Key Insights - Screener",
+            "url": "https://www.screener.in/company/OFSS/consolidated/"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 5,
+      "algo_rank": 5,
+      "symbol": "WHIRLPOOL",
+      "name": "Whirlpool of India",
+      "sector": "Consumer Durables",
+      "action": "WATCH",
+      "conviction": 50.8,
+      "reason": "conviction 50.8 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1924,
+      "levels": {
+        "entry": 799.6,
+        "stop_loss": 723.3,
+        "target1": 952.2,
+        "suggested_qty": 131
+      },
+      "flags": [
+        "other income is 43% of operating profit (Yahoo: EBIT minus operating income); scores here use operating income, but a quoted EBIT margin includes it"
+      ],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "The documents confirm Whirlpool of India is a subsidiary of Whirlpool Corp (USA), matching the MNC query, and show no governance, fraud, or litigation issues that would warrant rejection or flagging.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: demand cycle; inventory turnover? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's 'WATCH' label and conviction of 51 are consistent with the documents showing mixed analyst ratings (2 strong buy, 3 buy, 3 sell) and a high P/E ratio (41.08) compared to the sector (24.30), supporting a cautious stance rather than immediate action.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.moneycontrol.com",
+            "title": "Whirlpool of India Quarterly Results, Whirlpool of India Financial Statement & Accounts - Moneycontrol",
+            "url": "https://www.moneycontrol.com/markets/financials/quarterly-results/whirlpoolindia-WI/"
+          },
+          {
+            "id": "d2",
+            "source": "www.livemint.com",
+            "title": "Whirlpool Of India Share Price Today 5 Oct 2026: Live NSE/BSE Rates, Technical Analysis and Expert Forecasts",
+            "url": "https://www.livemint.com/market/market-stats/stocks-whirlpool-of-india-share-price-nse-bse-s0003352"
+          },
+          {
+            "id": "d3",
+            "source": "economictimes.indiatimes.com",
+            "title": "Whirlpool India Share Price Today, Whirlpool India Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/whirlpool-of-india-ltd/stocks/companyid-13483.cms"
+          },
+          {
+            "id": "d4",
+            "source": "www.screener.in",
+            "title": "Whirlpool of India Ltd share price | About Whirlpool India | Key Insights - Screener",
+            "url": "https://www.screener.in/company/WHIRLPOOL/consolidated/"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 6,
+      "algo_rank": 6,
+      "symbol": "HYUNDAI",
+      "name": "Hyundai Motor India",
+      "sector": "Auto",
+      "action": "WATCH",
+      "conviction": 49.2,
+      "reason": "conviction 49.2 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1855,
+      "levels": {
+        "entry": 1964.9,
+        "stop_loss": 1844.1,
+        "target1": 2206.5,
+        "suggested_qty": 82
+      },
+      "flags": [],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "unavailable",
+        "summary": "no source material to research",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": null,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [],
+        "algo_view": "",
+        "model": "",
+        "prompt_version": "",
+        "sources": [],
+        "cached": false
+      }
+    },
+    {
+      "rank": 7,
+      "algo_rank": 7,
+      "symbol": "CUMMINSIND",
+      "name": "Cummins India",
+      "sector": "Capital Goods",
+      "action": "WATCH",
+      "conviction": 48.0,
+      "reason": "conviction 48.0 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1817,
+      "levels": {
+        "entry": 4834.6,
+        "stop_loss": 4595.75,
+        "target1": 5312.3,
+        "suggested_qty": 41
+      },
+      "flags": [
+        "other income is 29% of operating profit (Yahoo: EBIT minus operating income); scores here use operating income, but a quoted EBIT margin includes it"
+      ],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "Cummins India is confirmed as a subsidiary of Cummins Inc. (USA) with a 51% stake, matching the MNC (foreign parent) request. The documents do not contain specific figures for order book multiples or order inflows.",
+        "concerns": [
+          {
+            "claim": "The documents do not state the order book as a multiple of sales or the order inflow figures.",
+            "cites": [
+              "d1",
+              "d2",
+              "d3"
+            ]
+          }
+        ],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: order book as a multiple of sales; order inflow? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's low conviction (48) and WATCH label are consistent with the lack of specific operational metrics like order book data in the provided documents, which only confirm the MNC structure and general financial health.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.livemint.com",
+            "title": "Cummins India Q4 Results 2026 - Find Cummins India Q4 Earnings Result | CUMMINSIND Q4 results",
+            "url": "https://www.livemint.com/market/market-stats/cummins-india-q4-results-s0003204"
+          },
+          {
+            "id": "d2",
+            "source": "economictimes.indiatimes.com",
+            "title": "Cummins India Share Price Today, Cummins India Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/cummins-india-ltd/stocks/companyid-13471.cms"
+          },
+          {
+            "id": "d3",
+            "source": "www.screener.in",
+            "title": "Cummins India Ltd share price | About Cummins India | Key Insights - Screener",
+            "url": "https://www.screener.in/company/CUMMINSIND/consolidated/"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 8,
+      "algo_rank": 8,
+      "symbol": "ENRIN",
+      "name": "Siemens Energy India",
+      "sector": "Power",
+      "action": "WATCH",
+      "conviction": 48.6,
+      "reason": "conviction 48.6 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1253,
+      "levels": {
+        "entry": 3123.3,
+        "stop_loss": 2883.85,
+        "target1": 3602.2,
+        "suggested_qty": 41
+      },
+      "flags": [],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "approve",
+        "summary": "The documents confirm Siemens Energy India Ltd is a subsidiary of the foreign parent Siemens Energy, matching the MNC query, and present no governance, fraud, or litigation concerns.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What do the documents say about: regulatory changes; capacity addition? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's low conviction (49) and WATCH label reflect valuation concerns (high PE/book value) rather than fundamental disqualifiers, consistent with the documents showing strong financial strength but high pricing.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "1c889c41c6a83021",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.screener.in",
+            "title": "Siemens Energy India Ltd share price | About Siemens Ener.Ind | Key Insights - Screener",
+            "url": "https://www.screener.in/company/ENRIN/"
+          },
+          {
+            "id": "d2",
+            "source": "www.moneycontrol.com",
+            "title": "Siemens Energy Share Price, Siemens Energy Stock Price, Siemens Energy India Ltd. Stock Price, Share Price, Live BSE/NSE, Siemens Energy India Ltd. Bids Offers. Buy/Sell Siemens Energy India Ltd. news & tips, & F&O Quotes, NSE/BSE Forecast News and Live Quotes - Moneycontrol.com",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/electric-equipment/siemensenergyindia/SEI11"
+          }
+        ],
+        "cached": false
+      }
+    },
+    {
+      "rank": 9,
+      "algo_rank": 9,
+      "symbol": "MARUTI",
+      "name": "Maruti Suzuki",
+      "sector": "Auto",
+      "action": "WATCH",
+      "conviction": 48.8,
+      "reason": "conviction 48.8 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1066,
+      "levels": {
+        "entry": 11245.0,
+        "stop_loss": 10760.8,
+        "target1": 12213.4,
+        "suggested_qty": 17
+      },
+      "flags": [
+        "other income is 31% of operating profit (Yahoo: EBIT minus operating income); scores here use operating income, but a quoted EBIT margin includes it"
+      ],
+      "profile_score": null,
+      "profile_flag": null,
+      "contributions": [],
+      "profile_rank": null,
+      "rank_range": null,
+      "research": {
+        "verdict": "unavailable",
+        "summary": "research call failed",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": null,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [],
+        "algo_view": "",
+        "model": "",
+        "prompt_version": "",
+        "sources": [],
+        "cached": false
+      }
+    }
+  ],
+  "rejected": [],
+  "unrankable": [],
+  "unchecked": [],
+  "closest": {
+    "emptied_by": null,
+    "options": []
+  },
+  "alternatives": [],
+  "concepts_applied": [
+    "filter.ownership"
+  ],
+  "concepts_ignored": [
+    {
+      "text": "stocks",
+      "why": "a ranking word, not a filter"
+    }
+  ],
+  "concepts_unavailable": [],
+  "profile": {
+    "id": "default",
+    "weights": {
+      "growth": 0.2,
+      "low_vol": 0.15,
+      "momentum": 0.35,
+      "quality": 0.15,
+      "value": 0.15
+    },
+    "source": "algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4)"
+  },
+  "pipeline": {
+    "text": "mnc stocks",
+    "plan_hash": "sha256:2de1a815757f1c4afd783cf359048ed1731f4ceea7f5de81e28bf7063254ecdf",
+    "applied": [
+      "filter.ownership"
+    ],
+    "ignored": [
+      {
+        "text": "stocks",
+        "why": "a ranking word, not a filter"
+      }
+    ],
+    "unavailable": [],
+    "conflicts": [],
+    "refusal": null,
+    "profile": {
+      "id": "default",
+      "weights": {
+        "growth": 0.2,
+        "low_vol": 0.15,
+        "momentum": 0.35,
+        "quality": 0.15,
+        "value": 0.15
+      },
+      "source": "algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4)"
+    },
+    "order_by": "ranker",
+    "size_band": null,
+    "preset": null,
+    "tilts": [],
+    "horizon": "swing",
+    "eligibility": [],
+    "secondary_eligibility": [],
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "research_questions": [],
+    "ranked_for": "default weights",
+    "min_history_bars": null,
+    "pipeline_hash": "sha256:3d7d82fa5b0a5edc80248af047d9df011ba4c61b49c13750b7d7a7ded646e438"
+  },
+  "ranked_for": "default weights",
+  "trace": {
+    "plan_hash": "sha256:2de1a815757f1c4afd783cf359048ed1731f4ceea7f5de81e28bf7063254ecdf",
+    "pipeline_hash": "sha256:3d7d82fa5b0a5edc80248af047d9df011ba4c61b49c13750b7d7a7ded646e438",
+    "read_as": "MNC (foreign parent)",
+    "profile": "default",
+    "tilts": [],
+    "horizon": "swing",
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "steps": [
+      {
+        "step": "filter.ownership",
+        "in": 188,
+        "out": 9,
+        "cls": "mnc",
+        "not_stated": 177,
+        "unread": 1
+      },
+      {
+        "step": "data_rules",
+        "in": 9,
+        "out": 9,
+        "note": "history, tradability and surveillance"
+      },
+      {
+        "step": "candidate_limit",
+        "in": 9,
+        "out": 9,
+        "limit": 30
+      }
+    ]
+  },
+  "meta": {
+    "eligible": 9,
+    "researched": 9,
+    "passed": 9,
+    "rejected": 0,
+    "buyable_now": 0,
+    "pending": 0,
+    "cache_hits": 0,
+    "research_available": true,
+    "target": 10
+  }
+}

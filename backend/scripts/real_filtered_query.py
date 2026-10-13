@@ -98,8 +98,31 @@ def _use_stored_files() -> None:
         CompanyFactsIndex.load = load_facts
 
 
+def _count_model_calls() -> dict:
+    """Which model actually answered: the fallback ladder hides it (a verdict's `model` field is the
+    configured one, not the one that replied), so count every call by model and outcome."""
+    from alphadesk.agents.base import LLMClient
+
+    tally: dict[str, dict[str, int]] = {}
+    original = LLMClient._openai_compat_call
+
+    async def counted(self, http_base, http_key, model, *args, **kwargs):
+        slot = tally.setdefault(model, {"ok": 0, "failed": 0})
+        try:
+            text = await original(self, http_base, http_key, model, *args, **kwargs)
+        except BaseException:
+            slot["failed"] += 1
+            raise
+        slot["ok"] += 1
+        return text
+
+    LLMClient._openai_compat_call = counted
+    return tally
+
+
 def main(queries: list[str], out: str | None) -> None:
     _use_stored_files()
+    tally = _count_model_calls()
     password = "Str0ng!Passphrase42"
     with TestClient(app_module.app) as client:
         email = "real-run@example.com"
@@ -118,6 +141,7 @@ def main(queries: list[str], out: str | None) -> None:
                     target.mkdir(parents=True, exist_ok=True)
                     target = target / f"q{index:02d}.json"
                 target.write_text(json.dumps(body, indent=2, default=str), encoding="utf-8")
+    print("\nmodel calls (every call, by the model that was asked):", json.dumps(tally))
 
 
 if __name__ == "__main__":

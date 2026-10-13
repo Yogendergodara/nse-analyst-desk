@@ -27,7 +27,7 @@ MAX_TAG_LENGTH = 40
 MIN_QUOTE_CHARS = 20
 # A reasoning model spends part of the budget thinking before it writes the JSON. gpt-oss-20b on
 # a company with several businesses (banks, conglomerates) spent all 1,500 tokens thinking and
-# returned nothing (14 of 41 calls, 2026-10-13); at the old 250 it was cut off mid-object.
+# returned nothing (19 of 40 calls, 2026-10-13); at the old 250 it was cut off mid-object.
 TAGGER_MAX_TOKENS = 4000
 
 TAGGER_SYSTEM = """You tag a company's industries from its own business description.

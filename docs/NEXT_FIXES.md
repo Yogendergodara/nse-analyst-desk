@@ -82,7 +82,7 @@ added.
 | 9 | P-5 | "Starter" / beginner preset | MEDIUM | TODO — confirm meaning first |
 | 10 | P-7 | Small sectors: honest labelling + more real tickers | MEDIUM | TODO |
 | 11 | P-8 | Filter controls on the Picks page | MEDIUM | TODO |
-| 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | PLANNED 2026-10-05; N = 20 decided; blocked on a model key (G9) |
+| 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | AGE RULE DONE 2026-10-13 (founding year by code, N = 20); listing route NOT built - no disclosure states it |
 
 ---
 
@@ -446,7 +446,9 @@ unchecked count.
 - a founded year that is not in the quote is rejected and the field stays `None`;
 - `listing_route` without a route word in the quote is `unknown`.
 
-**Blocked on:** a working model key (G9: the tagger needs one). Checked 2026-10-05: every real
+**Built 2026-10-13, with two deviations.** (1) `listing_route` is not built: none of the 187 business summaries says how the company listed, so the field would be unknown for every name and, as designed here, would empty the preset. The age rule stands alone and the label says the route is not checked; a demerger of an old business incorporated recently (VAML, 2023) still passes it and only research catches it. (2) `founded_year` is read by code, not a model: Yahoo's summaries end "<Name> was founded in YYYY and is based in ..." (187 of 187), so a regular expression gives the same answer every time and the sentence is the quote. The year floor is 1600, not 1850 (SBIN is 1806). Facts live in a `company_facts` table (migration 013). See TRACKER F-P10.
+
+**Was blocked on:** a working model key (G9: the tagger needs one). Checked 2026-10-05: every real
 run reported research unavailable and the reader fell back to keywords. Until it works, the honest
 Read as label above stays exactly as it is.
 

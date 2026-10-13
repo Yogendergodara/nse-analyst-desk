@@ -1,0 +1,1703 @@
+{
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "fallback": "",
+ "rows": [
+  {
+   "query": "top 10 mid tier companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": null,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "top 10 mid tier companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": null,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "midcap ki best companies dikhao",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": null,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: best (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)",
+    "Ignored: dikhao (not something this universe can be filtered by)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "midcap ki best companies dikhao",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": null,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: best (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)",
+    "Ignored: dikhao (not something this universe can be filtered by)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "top 10 chemical companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "used",
+   "error": null,
+   "ms": 1195,
+   "source": "llm",
+   "plan": [
+    "filter.sector:Chemicals"
+   ],
+   "golden": [
+    "filter.sector:Chemicals"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "llm"
+   }
+  },
+  {
+   "query": "top 10 chemical companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Chemicals"
+   ],
+   "golden": [
+    "filter.sector:Chemicals"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "large cap pharma",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Pharma",
+    "filter.size:large"
+   ],
+   "golden": [
+    "filter.sector:Pharma",
+    "filter.size:large"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "large cap pharma",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Pharma",
+    "filter.size:large"
+   ],
+   "golden": [
+    "filter.sector:Pharma",
+    "filter.size:large"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "small cap telecom companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Telecom",
+    "filter.size:small"
+   ],
+   "golden": [
+    "filter.sector:Telecom",
+    "filter.size:small"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "small cap telecom companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Telecom",
+    "filter.size:small"
+   ],
+   "golden": [
+    "filter.sector:Telecom",
+    "filter.size:small"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "low debt pharma",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:lowest debt equity",
+    "filter.sector:Pharma"
+   ],
+   "golden": [
+    "constraint:lowest debt equity",
+    "filter.sector:Pharma"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "low debt pharma",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:lowest debt equity",
+    "filter.sector:Pharma"
+   ],
+   "golden": [
+    "constraint:lowest debt equity",
+    "filter.sector:Pharma"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "mid cap IT with low debt",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:lowest debt equity",
+    "filter.sector:IT",
+    "filter.size:mid"
+   ],
+   "golden": [
+    "constraint:lowest debt equity",
+    "filter.sector:IT",
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "mid cap IT with low debt",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:lowest debt equity",
+    "filter.sector:IT",
+    "filter.size:mid"
+   ],
+   "golden": [
+    "constraint:lowest debt equity",
+    "filter.sector:IT",
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "banking with roce above 15",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:roce \u2265 15",
+    "filter.sector:Banking"
+   ],
+   "golden": [
+    "constraint:roce \u2265 15",
+    "filter.sector:Banking"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "banking with roce above 15",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "constraint:roce \u2265 15",
+    "filter.sector:Banking"
+   ],
+   "golden": [
+    "constraint:roce \u2265 15",
+    "filter.sector:Banking"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "Reliance Industries",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "company:RELIANCE"
+   ],
+   "golden": [
+    "company:RELIANCE"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {}
+  },
+  {
+   "query": "Reliance Industries",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [
+    "company:RELIANCE"
+   ],
+   "golden": [
+    "company:RELIANCE"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {}
+  },
+  {
+   "query": "invest",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: {\n  \"sectors\": [],\n  \"industries\": [],\n  \"size\": null,\n  \"horizon\": null,\n  \"preset\": null,\n  \"til",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: invest (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "invest",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: invest (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "top 10 stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "top 10 stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "gold",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: gold (not something this universe can be filtered by)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "gold",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: gold (not something this universe can be filtered by)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "penny stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: {\n  \"sectors\": [],\n  \"industries\": [],\n  \"size\":",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: penny (not something this universe can be filtered by)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "penny stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: {\n  \"sectors\": [],\n  \"",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: penny (not something this universe can be filtered by)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "ESG stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: {\n  \"sectors\": [],",
+   "ms": 1195,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: esg (not something this universe can be filtered by)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "ESG stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "used",
+   "error": null,
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: esg (not something this universe can be filtered by)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "stocks that will double",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)",
+    "Ignored: double (not something this universe can be filtered by)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "stocks that will double",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [],
+   "golden": [],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)",
+    "Ignored: double (not something this universe can be filtered by)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "mid tire companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "mid tire companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:mid"
+   ],
+   "golden": [
+    "filter.size:mid"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "pharama companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Pharma"
+   ],
+   "golden": [
+    "filter.sector:Pharma"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "pharama companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Pharma"
+   ],
+   "golden": [
+    "filter.sector:Pharma"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "large cap banks for the long term",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Banking",
+    "filter.size:large",
+    "horizon:long"
+   ],
+   "golden": [
+    "filter.sector:Banking",
+    "filter.size:large",
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "horizon": "keywords",
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "large cap banks for the long term",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Banking",
+    "filter.size:large",
+    "horizon:long"
+   ],
+   "golden": [
+    "filter.sector:Banking",
+    "filter.size:large",
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "horizon": "keywords",
+    "sectors": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "PSU banks for the long term",
+   "repeat": 0,
+   "pending": "H14",
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Banking",
+    "horizon:long"
+   ],
+   "golden": [
+    "filter.ownership:psu",
+    "filter.sector:Banking",
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [
+    "filter.ownership:psu"
+   ],
+   "matches": false,
+   "ignored": [
+    "Ignored: psu (not something this universe can be filtered by)"
+   ],
+   "sources": {
+    "horizon": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "PSU banks for the long term",
+   "repeat": 1,
+   "pending": "H14",
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Banking",
+    "horizon:long"
+   ],
+   "golden": [
+    "filter.ownership:psu",
+    "filter.sector:Banking",
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [
+    "filter.ownership:psu"
+   ],
+   "matches": false,
+   "ignored": [
+    "Ignored: psu (not something this universe can be filtered by)"
+   ],
+   "sources": {
+    "horizon": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "stocks for retirement",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "horizon:long"
+   ],
+   "golden": [
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "horizon": "keywords"
+   }
+  },
+  {
+   "query": "stocks for retirement",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "horizon:long"
+   ],
+   "golden": [
+    "horizon:long"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "horizon": "keywords"
+   }
+  },
+  {
+   "query": "intraday stocks for today",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "horizon:intraday"
+   ],
+   "golden": [
+    "horizon:intraday"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "horizon": "keywords"
+   }
+  },
+  {
+   "query": "intraday stocks for today",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "horizon:intraday"
+   ],
+   "golden": [
+    "horizon:intraday"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "horizon": "keywords"
+   }
+  },
+  {
+   "query": "top 10 startups to invest",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.startup"
+   ],
+   "golden": [
+    "preset.startup"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: invest (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "top 10 startups to invest",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.startup"
+   ],
+   "golden": [
+    "preset.startup"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: invest (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "top 10 new age tech companies",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Internet & Consumer Tech",
+    "preset.startup"
+   ],
+   "golden": [
+    "filter.sector:Internet & Consumer Tech",
+    "preset.startup"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "top 10 new age tech companies",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Internet & Consumer Tech",
+    "preset.startup"
+   ],
+   "golden": [
+    "filter.sector:Internet & Consumer Tech",
+    "preset.startup"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: top (a ranking word, not a filter)",
+    "Ignored: companies (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "best dividend stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.dividend"
+   ],
+   "golden": [
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: best (a ranking word, not a filter)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "best dividend stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.dividend"
+   ],
+   "golden": [
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: best (a ranking word, not a filter)",
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "dividand paying large caps",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:large",
+    "preset.dividend"
+   ],
+   "golden": [
+    "filter.size:large",
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "preset": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "dividand paying large caps",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:large",
+    "preset.dividend"
+   ],
+   "golden": [
+    "filter.size:large",
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "preset": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "safe stocks for beginners",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.beginner"
+   ],
+   "golden": [
+    "preset.beginner"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "safe stocks for beginners",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.beginner"
+   ],
+   "golden": [
+    "preset.beginner"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "beginner small cap",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:small",
+    "preset.beginner"
+   ],
+   "golden": [
+    "filter.size:small",
+    "preset.beginner"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "preset": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "beginner small cap",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.size:small",
+    "preset.beginner"
+   ],
+   "golden": [
+    "filter.size:small",
+    "preset.beginner"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "preset": "keywords",
+    "size": "keywords"
+   }
+  },
+  {
+   "query": "safe dividend stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.beginner",
+    "preset.dividend"
+   ],
+   "golden": [
+    "preset.beginner",
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "safe dividend stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "preset.beginner",
+    "preset.dividend"
+   ],
+   "golden": [
+    "preset.beginner",
+    "preset.dividend"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "preset": "keywords"
+   }
+  },
+  {
+   "query": "momentum stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "tilt.momentum"
+   ],
+   "golden": [
+    "tilt.momentum"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords"
+   }
+  },
+  {
+   "query": "momentum stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "tilt.momentum"
+   ],
+   "golden": [
+    "tilt.momentum"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords"
+   }
+  },
+  {
+   "query": "cheap quality stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "tilt.quality",
+    "tilt.value"
+   ],
+   "golden": [
+    "tilt.quality",
+    "tilt.value"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords"
+   }
+  },
+  {
+   "query": "cheap quality stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "tilt.quality",
+    "tilt.value"
+   ],
+   "golden": [
+    "tilt.quality",
+    "tilt.value"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords"
+   }
+  },
+  {
+   "query": "defensive power stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Power",
+    "tilt.defensive"
+   ],
+   "golden": [
+    "filter.sector:Power",
+    "tilt.defensive"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "defensive power stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Power",
+    "tilt.defensive"
+   ],
+   "golden": [
+    "filter.sector:Power",
+    "tilt.defensive"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "high growth IT under 30 PE",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "constraint:pe \u2264 30",
+    "filter.sector:IT",
+    "tilt.growth"
+   ],
+   "golden": [
+    "constraint:pe \u2264 30",
+    "filter.sector:IT",
+    "tilt.growth"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "high growth IT under 30 PE",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "constraint:pe \u2264 30",
+    "filter.sector:IT",
+    "tilt.growth"
+   ],
+   "golden": [
+    "constraint:pe \u2264 30",
+    "filter.sector:IT",
+    "tilt.growth"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "oversold auto stocks",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Auto",
+    "tilt.contrarian"
+   ],
+   "golden": [
+    "filter.sector:Auto",
+    "tilt.contrarian"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "oversold auto stocks",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:Auto",
+    "tilt.contrarian"
+   ],
+   "golden": [
+    "filter.sector:Auto",
+    "tilt.contrarian"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "breakout FMCG stocks for swing trading",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:FMCG",
+    "tilt.breakout"
+   ],
+   "golden": [
+    "filter.sector:FMCG",
+    "tilt.breakout"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "horizon": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "breakout FMCG stocks for swing trading",
+   "repeat": 1,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "filter.sector:FMCG",
+    "tilt.breakout"
+   ],
+   "golden": [
+    "filter.sector:FMCG",
+    "tilt.breakout"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {
+    "tilts": "keywords",
+    "horizon": "keywords",
+    "sectors": "keywords"
+   }
+  },
+  {
+   "query": "stocks under 500 rupees",
+   "repeat": 0,
+   "pending": null,
+   "model": "failed",
+   "error": "LLMUnavailable: no JSON object in response: ",
+   "ms": 3933,
+   "source": "keywords",
+   "plan": [
+    "constraint:price \u2264 500"
+   ],
+   "golden": [
+    "constraint:price \u2264 500"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  },
+  {
+   "query": "stocks under 500 rupees",
+   "repeat": 1,
+   "pending": null,
+   "model": "used",
+   "error": null,
+   "ms": 978,
+   "source": "keywords",
+   "plan": [
+    "constraint:price \u2264 500"
+   ],
+   "golden": [
+    "constraint:price \u2264 500"
+   ],
+   "added": [],
+   "missing": [],
+   "matches": true,
+   "ignored": [
+    "Ignored: stocks (a ranking word, not a filter)"
+   ],
+   "sources": {}
+  }
+ ]
+}

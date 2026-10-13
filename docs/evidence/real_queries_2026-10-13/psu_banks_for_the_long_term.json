@@ -1,0 +1,207 @@
+{
+  "options": {
+    "sectors": [
+      "Auto",
+      "Banking",
+      "Capital Goods",
+      "Chemicals",
+      "Consumer Durables",
+      "Energy",
+      "FMCG",
+      "Financials",
+      "Healthcare Services",
+      "IT",
+      "Infra",
+      "Internet & Consumer Tech",
+      "Metals",
+      "Pharma",
+      "Power",
+      "Realty",
+      "Telecom"
+    ],
+    "sizes": [
+      "large",
+      "mid",
+      "small"
+    ]
+  },
+  "query": "PSU banks for the long term",
+  "request_id": "cafda06c-4937-416e-85c6-28748df5e9a0",
+  "status": "no_exact_match",
+  "label": "No exact match for Banking \u00b7 PSU (government-owned)",
+  "message": "No stock in the covered universe matches Banking \u00b7 PSU (government-owned). no company's disclosure states it is a PSU (government-owned); 13 of 13 disclosures do not say either way The filter that emptied the list: ownership. The nearest real matches are listed separately below; they do not satisfy the query.",
+  "read_as": {
+    "text": "Banking \u00b7 PSU (government-owned)",
+    "query": "PSU banks for the long term",
+    "source": "llm",
+    "filters": {
+      "sectors": [
+        "Banking"
+      ],
+      "industries": [],
+      "size": null,
+      "horizon": "long",
+      "preset": null,
+      "tilts": [],
+      "secondary_presets": [],
+      "ownership": "psu"
+    },
+    "ignored": [],
+    "sources": {
+      "ownership": "keywords",
+      "horizon": "keywords",
+      "sectors": "llm"
+    },
+    "corrections": [
+      {
+        "from": "banks",
+        "to": "bank",
+        "why": "plural"
+      }
+    ],
+    "reader": {
+      "model": "used",
+      "notice": null,
+      "detail": null
+    },
+    "constraints": []
+  },
+  "rows": [],
+  "rejected": [],
+  "unrankable": [],
+  "unchecked": [],
+  "closest": {
+    "emptied_by": "sector",
+    "options": [
+      {
+        "dropped": "sector",
+        "label": "PSU (government-owned) (any sector)",
+        "count": 1,
+        "symbols": [
+          "IRFC"
+        ]
+      },
+      {
+        "dropped": "ownership",
+        "label": "Banking (any ownership)",
+        "count": 13,
+        "symbols": [
+          "HDFCBANK",
+          "ICICIBANK",
+          "SBIN",
+          "AXISBANK",
+          "KOTAKBANK",
+          "INDUSINDBK",
+          "BANKBARODA",
+          "PNB",
+          "CANBK",
+          "IDFCFIRSTB",
+          "FEDERALBNK",
+          "AUBANK",
+          "BANDHANBNK"
+        ]
+      }
+    ]
+  },
+  "alternatives": [],
+  "concepts_applied": [
+    "filter.sector",
+    "filter.ownership",
+    "horizon.long"
+  ],
+  "concepts_ignored": [],
+  "concepts_unavailable": [],
+  "profile": {
+    "id": "default+horizon.long",
+    "weights": {
+      "growth": 0.21164021164021166,
+      "low_vol": 0.15873015873015872,
+      "momentum": 0.18518518518518517,
+      "quality": 0.23809523809523808,
+      "value": 0.20634920634920637
+    },
+    "source": "algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4); horizon long"
+  },
+  "pipeline": {
+    "text": "PSU banks for the long term",
+    "plan_hash": "sha256:9adfe2dd6e18a59e6740f9a6e5ee1b9e1ecafde6dda4d228f3ffa72243ec7346",
+    "applied": [
+      "filter.sector",
+      "filter.ownership",
+      "horizon.long"
+    ],
+    "ignored": [],
+    "unavailable": [],
+    "conflicts": [],
+    "refusal": null,
+    "profile": {
+      "id": "default+horizon.long",
+      "weights": {
+        "growth": 0.21164021164021166,
+        "low_vol": 0.15873015873015872,
+        "momentum": 0.18518518518518517,
+        "quality": 0.23809523809523808,
+        "value": 0.20634920634920637
+      },
+      "source": "algo/factors.WEIGHTS - fixed in advance from the factor literature (STAT-4); horizon long"
+    },
+    "order_by": "profile_score",
+    "size_band": null,
+    "preset": null,
+    "tilts": [],
+    "horizon": "long",
+    "eligibility": [],
+    "secondary_eligibility": [],
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "research_questions": [],
+    "ranked_for": "default weights, Banking sector sleeves, long horizon",
+    "min_history_bars": null,
+    "pipeline_hash": "sha256:d67b714e3d49795b685bca69a0eb7959bdd0afbbc27367896cdfb9e49ab320f8"
+  },
+  "ranked_for": "default weights, Banking sector sleeves, long horizon",
+  "trace": {
+    "plan_hash": "sha256:9adfe2dd6e18a59e6740f9a6e5ee1b9e1ecafde6dda4d228f3ffa72243ec7346",
+    "pipeline_hash": "sha256:d67b714e3d49795b685bca69a0eb7959bdd0afbbc27367896cdfb9e49ab320f8",
+    "read_as": "Banking \u00b7 PSU (government-owned)",
+    "profile": "default+horizon.long",
+    "tilts": [],
+    "horizon": "long",
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "steps": [
+      {
+        "step": "filter.sector",
+        "in": 188,
+        "out": 13
+      },
+      {
+        "step": "filter.ownership",
+        "in": 13,
+        "out": 0,
+        "cls": "psu",
+        "not_stated": 13,
+        "unread": 0
+      }
+    ]
+  },
+  "meta": {
+    "eligible": 0,
+    "researched": 0,
+    "passed": 0,
+    "rejected": 0,
+    "buyable_now": 0,
+    "pending": 0,
+    "cache_hits": 0,
+    "research_available": null,
+    "target": 10
+  }
+}
