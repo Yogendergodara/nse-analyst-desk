@@ -1,0 +1,8 @@
+{
+ "provider": "groq",
+ "model": "openai/gpt-oss-20b",
+ "run_finished": "2026-10-13 16:37:15",
+ "universe": 188,
+ "facts": 165,
+ "pause_seconds": 6.0
+}

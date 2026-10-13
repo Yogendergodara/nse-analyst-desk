@@ -48,14 +48,14 @@ class Recorder:
         return data, ms
 
 
-async def main(out: str, repeats: int, pause: float, tags: list[str]) -> None:
+async def main(out: str, repeats: int, pause: float, tags: list[str], universe: list[dict]) -> None:
     llm = get_llm("chief")
     llm._breaker = None
     rec = Recorder(llm)
     rows = []
     for query, golden, _ignored, pending in GOLDEN:
         for rep in range(repeats):
-            reading = await qr.read_query(query, UNIVERSE, llm_factory=lambda: rec,
+            reading = await qr.read_query(query, universe, llm_factory=lambda: rec,
                                           tag_vocabulary=tags)
             got = plan_of(reading)
             rows.append({
@@ -78,7 +78,20 @@ async def main(out: str, repeats: int, pause: float, tags: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    import os
+
     args = sys.argv[1:]
-    tag_file = None
+    vocabulary: list[str] = []
+    universe = UNIVERSE
+    # ALPHADESK_TAGS_FILE: read with the stored industry tags (as the app does), and over the real
+    # universe the tags belong to, instead of the mock one.
+    if os.environ.get("ALPHADESK_TAGS_FILE"):
+        from alphadesk.adapters.mock_nse import get_adapter
+        from alphadesk.data.company_tags import CompanyTags
+
+        stored = CompanyTags()
+        stored.load_file(os.environ["ALPHADESK_TAGS_FILE"])
+        vocabulary = stored.vocabulary()
+        universe = get_adapter(settings.market_adapter, settings.universe_size).universe()
     asyncio.run(main(args[0], int(args[1]) if len(args) > 1 else 1,
-                     float(args[2]) if len(args) > 2 else 2.5, []))
+                     float(args[2]) if len(args) > 2 else 2.5, vocabulary, universe))

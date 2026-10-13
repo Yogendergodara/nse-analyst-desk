@@ -79,7 +79,27 @@ def run_one(client, headers: dict, query: str) -> dict | None:
     return body
 
 
+def _use_stored_files() -> None:
+    """On a machine with no Postgres the stored tags and facts live in JSON files
+    (`tag_companies_run.py`, `tag_company_facts_run.py`). Point the startup loaders at them with
+    ALPHADESK_TAGS_FILE / ALPHADESK_FACTS_FILE so they are in place before the first walk."""
+    tags_file, facts_file = os.environ.get("ALPHADESK_TAGS_FILE"), os.environ.get("ALPHADESK_FACTS_FILE")
+    if tags_file:
+        from alphadesk.data.company_tags import CompanyTags
+
+        async def load_tags(self) -> int:
+            return self.load_file(tags_file)
+        CompanyTags.load = load_tags
+    if facts_file:
+        from alphadesk.data.company_facts import CompanyFactsIndex
+
+        async def load_facts(self) -> int:
+            return self.load_file(facts_file)
+        CompanyFactsIndex.load = load_facts
+
+
 def main(queries: list[str], out: str | None) -> None:
+    _use_stored_files()
     password = "Str0ng!Passphrase42"
     with TestClient(app_module.app) as client:
         email = "real-run@example.com"

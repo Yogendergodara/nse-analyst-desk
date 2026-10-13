@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 SIZES = ("large", "mid", "small")
 HORIZONS = ("intraday", "swing", "positional", "long")
 # Kinds of concept recognised from the catalogue's trigger phrases. Grown as each kind is built.
-TRIGGER_KINDS: tuple = ("horizon", "tilt", "preset")
+TRIGGER_KINDS: tuple = ("horizon", "tilt", "preset", "ownership")
 MAX_TILTS = 2
 MAX_CLOSEST_SYMBOLS = 30
 # The reply is a few hundred characters of JSON, but a reasoning model (gpt-oss) spends its token
@@ -105,12 +105,14 @@ class Filters:
     # A second preset named in the same query ("safe dividend stocks"): its eligibility applies,
     # its profile does not (§7.2). At most one.
     secondary_presets: list[str] = field(default_factory=list)
+    # "psu" or "mnc", from the company's own disclosure (company_facts); named by keywords only.
+    ownership: str | None = None
 
     def to_dict(self) -> dict:
         return {"sectors": self.sectors, "industries": self.industries,
                 "size": self.size, "horizon": self.horizon,
                 "preset": self.preset, "tilts": self.tilts,
-                "secondary_presets": self.secondary_presets}
+                "secondary_presets": self.secondary_presets, "ownership": self.ownership}
 
 
 @dataclass
@@ -126,6 +128,9 @@ class QueryReading:
     # Whether the model read this query: {"model": used|failed|off, "notice": str|None, "detail"}.
     # Shown as its own notice, because "read by keywords" changes how much to trust the reading.
     reader: dict = field(default_factory=lambda: dict(READER_OFF))
+    # Set by `resolve_reading` when every name in the answer was checked against its quoted founding
+    # year; the startup preset's label then says so (and says what is still not checked).
+    age_rule_applied: bool = False
 
     @classmethod
     def from_filters(cls, text: str, sectors=(), industries=(), size=None) -> "QueryReading":
@@ -140,6 +145,8 @@ class QueryReading:
         uses += [concepts.ConceptUse("filter.industry", {"name": i}) for i in f.industries]
         if f.size:
             uses.append(concepts.ConceptUse("filter.size", {"band": f.size}))
+        if f.ownership:
+            uses.append(concepts.ConceptUse("filter.ownership", {"class": f.ownership}))
         uses += [concepts.ConceptUse("filter.company", {"symbol": s}) for s in self.intent.names]
         for c in self.intent.constraints:
             uses.append(concepts.ConceptUse(f"constraint.{c.field}",
@@ -167,9 +174,12 @@ class QueryReading:
             parts += [*f.sectors, *f.industries]
         if f.size and without != "size":
             parts.append(_SIZE_LABEL[f.size])
+        if f.ownership and without != "ownership":
+            parts.append(concepts.OWNERSHIP_LABEL[f.ownership])
         if f.preset and without != "preset" and f.preset in concepts.CATALOGUE:
             concept = concepts.CATALOGUE[f.preset]
-            label = concept.read_as
+            label = (concept.read_as_checked if self.age_rule_applied and concept.read_as_checked
+                     else concept.read_as)
             if f.size and concept.size_bands and f.size not in concept.size_bands:
                 # The user asked for a size the preset does not cover: the size is theirs, the
                 # preset's other rules stay, and the label must not claim the old size rule.
@@ -193,7 +203,7 @@ class QueryReading:
         return "|".join([
             ",".join(sorted(s.lower() for s in f.sectors)),
             ",".join(sorted(s.lower() for s in f.industries)),
-            f.size or "", f.horizon,
+            f.size or "", f.horizon, f.ownership or "",
             ",".join(sorted(c.describe() for c in self.intent.constraints)),
             ",".join(sorted(self.intent.names)),
         ])
@@ -218,6 +228,7 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
         sectors, industries = [], []
     if "size" in drop:
         new_size = None
+    ownership = None if "ownership" in drop else f.ownership
     preset, tilts, secondary = f.preset, list(f.tilts), list(f.secondary_presets)
     if "preset" in drop:
         preset, secondary = None, []
@@ -237,7 +248,7 @@ def apply_correction(reading: QueryReading, sector: str | None = None,
     return dataclasses.replace(
         reading, filters=dataclasses.replace(f, sectors=sectors, industries=industries, size=new_size,
                                              preset=preset, tilts=tilts,
-                                             secondary_presets=secondary),
+                                             secondary_presets=secondary, ownership=ownership),
         intent=intent, sources=sources)
 
 
@@ -419,6 +430,12 @@ async def read_query(
         ignored += [f"Ignored: {p} (a query combines at most two presets; "
                     f"{' and '.join(presets_from_words[:2])} were used)"
                     for p in presets_from_words[2:]]
+    classes = list(dict.fromkeys(
+        concepts.OWNERSHIP_TRIGGERS[phrase] for c, phrase in hits if c.kind == "ownership"))
+    if classes:
+        filters.ownership, sources["ownership"] = classes[0], "keywords"
+        ignored += [f"Ignored: ownership '{o}' (the query already asked for '{classes[0]}')"
+                    for o in classes[1:]]
     horizons = list(dict.fromkeys(
         c.id.split(".", 1)[1] for c, _ in hits if c.id.startswith("horizon.")))
     if horizons:
@@ -546,8 +563,8 @@ async def resolve_reading(
     # Nothing understood is nothing to select. Returning the whole universe here, labelled as an
     # answer, is the worst outcome available - and leftover words used to hide it by becoming
     # (wrong) name filters.
-    if not (f.sectors or f.industries or f.size or f.preset or reading.intent.names
-            or reading.intent.constraints) and not drop:
+    if not (f.sectors or f.industries or f.size or f.preset or f.ownership
+            or reading.intent.names or reading.intent.constraints) and not drop:
         return Eligible(
             [], emptied_by="query",
             reason="nothing in that query could be turned into a filter "
@@ -575,6 +592,27 @@ async def resolve_reading(
         step("filter.sector", before, len(rows))
         if not rows:
             return result([], "sector", "no covered company is in that sector or industry")
+
+    # PSU / MNC from the company's own disclosure. A disclosure that does not say is "not stated",
+    # never "no": those names are counted and left out, not guessed at (H14).
+    if f.ownership and "ownership" not in drop:
+        label = concepts.OWNERSHIP_LABEL[f.ownership]
+        read = [r for r in rows if "ownership" in (fundamentals.get(r["symbol"]) or {})]
+        if not read:
+            return result([], "ownership", (
+                f"{f.ownership.upper()} needs each company's ownership from its own disclosure, and "
+                "none has been read (run `alphadesk tag-company-facts`)"))
+        before = len(rows)
+        rows = [r for r in rows if (fundamentals.get(r["symbol"]) or {}).get("ownership") == f.ownership]
+        dropped["ownership"] = before - len(rows)
+        dropped["ownership not stated"] = sum(
+            1 for r in read if (fundamentals.get(r["symbol"]) or {}).get("ownership") is None)
+        step("filter.ownership", before, len(rows), cls=f.ownership,
+             not_stated=dropped["ownership not stated"], unread=before - len(read))
+        if not rows:
+            return result([], "ownership", (
+                f"no company's disclosure states it is a {label}; "
+                f"{dropped['ownership not stated']} of {len(read)} disclosures do not say either way"))
 
     # A preset restricted to some size bands (beginner: large and mid) applies that restriction
     # unless the query names a size itself - an explicit "small cap" is a stated request.
@@ -617,6 +655,30 @@ async def resolve_reading(
              unknown_listing_date=dropped["listing date unknown"])
         if not rows:
             return result([], "preset", f"no covered company was listed within the last {years} years")
+        # The age rule (P-10), once founding years have been read: a name whose founding year is not
+        # stated cannot be checked and is left out, never passed. With no founding years on file the
+        # 5-year rule stands alone and the label says what it does not check.
+        if any("founded_year" in (fundamentals.get(r["symbol"]) or {}) for r in rows):
+            listed_on = {r["symbol"]: (fundamentals.get(r["symbol"]) or {}).get("listing_date")
+                         for r in rows}
+            verdicts = {r["symbol"]: new_listing.young_at_listing(
+                (fundamentals.get(r["symbol"]) or {}).get("founded_year"), listed_on[r["symbol"]])
+                for r in rows}
+            before = len(rows)
+            rows = [r for r in rows if verdicts[r["symbol"]] is True]
+            reading.age_rule_applied = True
+            dropped["preset"] = dropped.get("preset", 0) + before - len(rows)
+            dropped["founding year not stated"] = sum(1 for v in verdicts.values() if v is None)
+            dropped["older than "
+                    f"{new_listing.MAX_COMPANY_AGE_AT_LISTING} years at listing"] = sum(
+                1 for v in verdicts.values() if v is False)
+            step(f"{listed.id}.age_at_listing_le_{new_listing.MAX_COMPANY_AGE_AT_LISTING}y",
+                 before, len(rows), founding_year_not_stated=dropped["founding year not stated"])
+            if not rows:
+                return result([], "preset", (
+                    f"no company listed within the last {years} years was at most "
+                    f"{new_listing.MAX_COMPANY_AGE_AT_LISTING} years old when it listed "
+                    f"({dropped['founding year not stated']} have no founding year on file)"))
 
     # A preset that needs a dividend record (dividend, primary or secondary; H10). Unknown history
     # is counted as "dividend history unavailable" and left out - never read as "pays nothing".
@@ -710,6 +772,8 @@ async def closest_matches(
         active.append("sector")
     if f.size:
         active.append("size")
+    if f.ownership:
+        active.append("ownership")
     if intent.names:
         active.append("name")
     active += [c.describe() for c in intent.constraints]

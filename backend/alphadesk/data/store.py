@@ -127,6 +127,8 @@ class Store(Protocol):
     async def get_escalations(self) -> list[dict]: ...
     async def save_company_tag(self, row: dict) -> None: ...
     async def get_company_tags(self) -> list[dict]: ...
+    async def save_company_facts(self, row: dict) -> None: ...
+    async def get_company_facts(self) -> list[dict]: ...
     async def save_research_verdicts(self, rows: list[dict]) -> None: ...
     async def get_research_verdicts(self, since: datetime | None = None) -> list[dict]: ...
 
@@ -166,6 +168,7 @@ class MemoryStore:
         self.agent_outputs: list[dict] = []
         self.escalations: dict[str, dict] = {}
         self.company_tags: dict[str, dict] = {}
+        self.company_facts: dict[str, dict] = {}
         self.research_verdicts: list[dict] = []
         self.recommendations: list[dict] = []
         self.outcomes: dict[tuple[str, str], dict] = {}
@@ -402,6 +405,12 @@ class MemoryStore:
 
     async def get_company_tags(self) -> list[dict]:
         return [dict(r) for r in self.company_tags.values()]
+
+    async def save_company_facts(self, row: dict) -> None:
+        self.company_facts[row["symbol"]] = dict(row)
+
+    async def get_company_facts(self) -> list[dict]:
+        return [dict(r) for r in self.company_facts.values()]
 
     async def save_research_verdicts(self, rows: list[dict]) -> None:
         self.research_verdicts.extend(dict(r) for r in rows)
@@ -1301,6 +1310,31 @@ class PostgresStore:
                 row["symbol"], json.dumps(row["tags"]), row["quote"], row["source"],
                 _as_dt(row["tagged_at"]) or _now(),
             )
+
+    async def save_company_facts(self, row: dict) -> None:
+        async with self.pool.acquire() as c:
+            await c.execute(
+                """INSERT INTO company_facts (symbol, founded_year, founded_year_quote, ownership,
+                     ownership_parent, ownership_parent_country, ownership_quote, source, extracted_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+                   ON CONFLICT (symbol) DO UPDATE SET founded_year = EXCLUDED.founded_year,
+                     founded_year_quote = EXCLUDED.founded_year_quote,
+                     ownership = EXCLUDED.ownership, ownership_parent = EXCLUDED.ownership_parent,
+                     ownership_parent_country = EXCLUDED.ownership_parent_country,
+                     ownership_quote = EXCLUDED.ownership_quote, source = EXCLUDED.source,
+                     extracted_at = EXCLUDED.extracted_at""",
+                row["symbol"], row.get("founded_year"), row.get("founded_year_quote"),
+                row.get("ownership"), row.get("ownership_parent"),
+                row.get("ownership_parent_country"), row.get("ownership_quote"),
+                row.get("source", "business_summary"), _as_dt(row.get("extracted_at")) or _now(),
+            )
+
+    async def get_company_facts(self) -> list[dict]:
+        async with self.pool.acquire() as c:
+            rows = await c.fetch(
+                "SELECT symbol, founded_year, founded_year_quote, ownership, ownership_parent, "
+                "ownership_parent_country, ownership_quote, source, extracted_at FROM company_facts")
+        return [dict(r) for r in rows]
 
     async def get_company_tags(self) -> list[dict]:
         async with self.pool.acquire() as c:

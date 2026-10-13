@@ -1,0 +1,1652 @@
+[
+ {
+  "symbol": "AARTIIND",
+  "founded_year": 1984,
+  "founded_year_quote": "Aarti Industries Limited was incorporated in 1984 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:18.305748+00:00"
+ },
+ {
+  "symbol": "ABB",
+  "founded_year": 1949,
+  "founded_year_quote": "The company was incorporated in 1949 and is headquartered in Bengaluru, India.",
+  "ownership": "mnc",
+  "ownership_parent": "ABB Asea Brown Boveri Ltd",
+  "ownership_quote": "ABB India Limited operates as a subsidiary of ABB Asea Brown Boveri Ltd.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:29.453130+00:00"
+ },
+ {
+  "symbol": "ADANIENT",
+  "founded_year": 1988,
+  "founded_year_quote": "The company was founded in 1988 and is headquartered in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:55.255596+00:00"
+ },
+ {
+  "symbol": "ADANIGREEN",
+  "founded_year": 2015,
+  "founded_year_quote": "Adani Green Energy Limited was incorporated in 2015 and is headquartered in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:38.124465+00:00"
+ },
+ {
+  "symbol": "ADANIPORTS",
+  "founded_year": 1998,
+  "founded_year_quote": "Adani Ports and Special Economic Zone Limited was incorporated in 1998 and is headquartered in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:55.649444+00:00"
+ },
+ {
+  "symbol": "ADANIPOWER",
+  "founded_year": 1988,
+  "founded_year_quote": "Adani Power Limited was founded in 1988 and is headquartered in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:37.731250+00:00"
+ },
+ {
+  "symbol": "AIIL",
+  "founded_year": 1982,
+  "founded_year_quote": "Authum Investment & Infrastructure Limited was incorporated in 1982 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:44.578760+00:00"
+ },
+ {
+  "symbol": "ALKEM",
+  "founded_year": 1973,
+  "founded_year_quote": "Alkem Laboratories Limited was incorporated in 1973 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:45.617870+00:00"
+ },
+ {
+  "symbol": "AMBUJACEM",
+  "founded_year": 1981,
+  "founded_year_quote": "Ambuja Cements Limited was incorporated in 1981 and is based in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:04.054038+00:00"
+ },
+ {
+  "symbol": "ANANDRATHI",
+  "founded_year": 1994,
+  "founded_year_quote": "Anand Rathi Wealth Limited was founded in 1994 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:46.104644+00:00"
+ },
+ {
+  "symbol": "ANTHEM",
+  "founded_year": 2006,
+  "founded_year_quote": "The company was incorporated in 2006 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:43.901497+00:00"
+ },
+ {
+  "symbol": "APOLLOHOSP",
+  "founded_year": 1979,
+  "founded_year_quote": "Apollo Hospitals Enterprise Limited was incorporated in 1979 and is based in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:21.389344+00:00"
+ },
+ {
+  "symbol": "ASHOKLEY",
+  "founded_year": 1948,
+  "founded_year_quote": "Ashok Leyland Limited was incorporated in 1948 and is headquartered in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:22.155018+00:00"
+ },
+ {
+  "symbol": "ASIANPAINT",
+  "founded_year": 1942,
+  "founded_year_quote": "Asian Paints Limited was founded in 1942 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:44.527318+00:00"
+ },
+ {
+  "symbol": "ASTERDM",
+  "founded_year": 1987,
+  "founded_year_quote": "The company was founded in 1987 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:03.766828+00:00"
+ },
+ {
+  "symbol": "ATHERENERG",
+  "founded_year": 2013,
+  "founded_year_quote": "The company was incorporated in 2013 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:33.968348+00:00"
+ },
+ {
+  "symbol": "ATUL",
+  "founded_year": 1947,
+  "founded_year_quote": "Atul Ltd was incorporated in 1947 and is headquartered in Valsad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:19.147461+00:00"
+ },
+ {
+  "symbol": "AUBANK",
+  "founded_year": 1996,
+  "founded_year_quote": "AU Small Finance Bank Limited was incorporated in 1996 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:48.656032+00:00"
+ },
+ {
+  "symbol": "AUROPHARMA",
+  "founded_year": 1986,
+  "founded_year_quote": "The company was incorporated in 1986 and is headquartered in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:38.480139+00:00"
+ },
+ {
+  "symbol": "AXISBANK",
+  "founded_year": 1993,
+  "founded_year_quote": "Axis Bank Limited was incorporated in 1993 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:28.303576+00:00"
+ },
+ {
+  "symbol": "BAJAJ-AUTO",
+  "founded_year": 1945,
+  "founded_year_quote": "The company was founded in 1945 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:57.864472+00:00"
+ },
+ {
+  "symbol": "BAJAJFINSV",
+  "founded_year": 2007,
+  "founded_year_quote": "was incorporated in 2007 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:20.141989+00:00"
+ },
+ {
+  "symbol": "BAJFINANCE",
+  "founded_year": 1987,
+  "founded_year_quote": "The company was incorporated in 1987 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:44.820714+00:00"
+ },
+ {
+  "symbol": "BALKRISIND",
+  "founded_year": 1961,
+  "founded_year_quote": "Balkrishna Industries Limited was incorporated in 1961 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:36.896360+00:00"
+ },
+ {
+  "symbol": "BANDHANBNK",
+  "founded_year": 2001,
+  "founded_year_quote": "The company was founded in 2001 and is headquartered in Kolkata, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:49.117247+00:00"
+ },
+ {
+  "symbol": "BANKBARODA",
+  "founded_year": 1908,
+  "founded_year_quote": "Bank of Baroda Limited was incorporated in 1908 and is headquartered in Vadodara, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:46.777366+00:00"
+ },
+ {
+  "symbol": "BEL",
+  "founded_year": 1954,
+  "founded_year_quote": "Bharat Electronics Limited was incorporated in 1954 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:36.482640+00:00"
+ },
+ {
+  "symbol": "BEML",
+  "founded_year": 1964,
+  "founded_year_quote": "BEML Limited was incorporated in 1964 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:18.367807+00:00"
+ },
+ {
+  "symbol": "BHARATFORG",
+  "founded_year": 1961,
+  "founded_year_quote": "The company was incorporated in 1961 and is headquartered in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:07.805841+00:00"
+ },
+ {
+  "symbol": "BHARTIARTL",
+  "founded_year": 1995,
+  "founded_year_quote": "Bharti Airtel Limited was incorporated in 1995 and is headquartered in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:26.214051+00:00"
+ },
+ {
+  "symbol": "BIOCON",
+  "founded_year": 1978,
+  "founded_year_quote": "Biocon Limited was incorporated in 1978 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:53.098563+00:00"
+ },
+ {
+  "symbol": "BLUESTARCO",
+  "founded_year": 1943,
+  "founded_year_quote": "Blue Star Limited was founded in 1943 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:58.520338+00:00"
+ },
+ {
+  "symbol": "BOSCHLTD",
+  "founded_year": 1886,
+  "founded_year_quote": "The company was founded in 1886 and is headquartered in Bengaluru, India.",
+  "ownership": "mnc",
+  "ownership_parent": "Robert Bosch Internationale Beteiligungen AG",
+  "ownership_quote": "Bosch Limited operates as a subsidiary of Robert Bosch Internationale Beteiligungen AG.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:29.274509+00:00"
+ },
+ {
+  "symbol": "BPCL",
+  "founded_year": 1952,
+  "founded_year_quote": "Bharat Petroleum Corporation Limited was incorporated in 1952 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:45.488651+00:00"
+ },
+ {
+  "symbol": "BRITANNIA",
+  "founded_year": 1892,
+  "founded_year_quote": "Britannia Industries Limited was founded in 1892 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:20.525924+00:00"
+ },
+ {
+  "symbol": "CANBK",
+  "founded_year": 1906,
+  "founded_year_quote": "Canara Bank was incorporated in 1906 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:47.539260+00:00"
+ },
+ {
+  "symbol": "CHOLAFIN",
+  "founded_year": 1978,
+  "founded_year_quote": "The company was incorporated in 1978 and is based in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:42.218674+00:00"
+ },
+ {
+  "symbol": "CIPLA",
+  "founded_year": 1935,
+  "founded_year_quote": "Cipla Limited was incorporated in 1935 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:56.602403+00:00"
+ },
+ {
+  "symbol": "COALINDIA",
+  "founded_year": 1973,
+  "founded_year_quote": "Coal India Limited was incorporated in 1973 and is headquartered in Kolkata, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:54.855143+00:00"
+ },
+ {
+  "symbol": "COCHINSHIP",
+  "founded_year": 1969,
+  "founded_year_quote": "Cochin Shipyard Limited was founded in 1969 and is based in Ernakulam, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:18.054123+00:00"
+ },
+ {
+  "symbol": "COFORGE",
+  "founded_year": 1992,
+  "founded_year_quote": "Coforge Limited was incorporated in 1992 and is based in Gautam Buddha Nagar, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:50.914455+00:00"
+ },
+ {
+  "symbol": "COLPAL",
+  "founded_year": 1937,
+  "founded_year_quote": "Colgate-Palmolive (India) Limited was incorporated in 1937 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:14.269843+00:00"
+ },
+ {
+  "symbol": "CPPLUS",
+  "founded_year": 1994,
+  "founded_year_quote": "The company was founded in 1994 and is based in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:44.304380+00:00"
+ },
+ {
+  "symbol": "CROMPTON",
+  "founded_year": 2015,
+  "founded_year_quote": "Crompton Greaves Consumer Electricals Limited was incorporated in 2015 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:48.855024+00:00"
+ },
+ {
+  "symbol": "DABUR",
+  "founded_year": 1884,
+  "founded_year_quote": "Dabur India Limited was founded in 1884 and is based in Ghaziabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:13.253969+00:00"
+ },
+ {
+  "symbol": "DEEPAKNTR",
+  "founded_year": 1970,
+  "founded_year_quote": "Deepak Nitrite Limited was incorporated in 1970 and is headquartered in Vadodara, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:18.589608+00:00"
+ },
+ {
+  "symbol": "DIVISLAB",
+  "founded_year": 1990,
+  "founded_year_quote": "Divi's Laboratories Limited was incorporated in 1990 and is based in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:57.273626+00:00"
+ },
+ {
+  "symbol": "DIXON",
+  "founded_year": 1993,
+  "founded_year_quote": "Dixon Technologies (India) Limited was incorporated in 1993 and is headquartered in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:49.256452+00:00"
+ },
+ {
+  "symbol": "DLF",
+  "founded_year": 1946,
+  "founded_year_quote": "The company was founded in 1946 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:21.772063+00:00"
+ },
+ {
+  "symbol": "DRREDDY",
+  "founded_year": 1984,
+  "founded_year_quote": "Reddy's Laboratories Limited was incorporated in 1984 and is headquartered in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:57.019465+00:00"
+ },
+ {
+  "symbol": "EICHERMOT",
+  "founded_year": 1901,
+  "founded_year_quote": "The company was founded in 1901 and is headquartered in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:57.584599+00:00"
+ },
+ {
+  "symbol": "EMCURE",
+  "founded_year": 1981,
+  "founded_year_quote": "Emcure Pharmaceuticals Limited was incorporated in 1981 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:45.285527+00:00"
+ },
+ {
+  "symbol": "ETERNAL",
+  "founded_year": 2008,
+  "founded_year_quote": "Eternal Limited was founded in 2008 and is headquartered in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:03.008595+00:00"
+ },
+ {
+  "symbol": "EXIDEIND",
+  "founded_year": 1916,
+  "founded_year_quote": "Exide Industries Limited was founded in 1916 and is headquartered in Kolkata, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:37.757419+00:00"
+ },
+ {
+  "symbol": "FEDERALBNK",
+  "founded_year": 1931,
+  "founded_year_quote": "The Federal Bank Limited was incorporated in 1931 and is headquartered in Aluva, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:48.254631+00:00"
+ },
+ {
+  "symbol": "FORTIS",
+  "founded_year": 1996,
+  "founded_year_quote": "Fortis Healthcare Limited was incorporated in 1996 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:53.742709+00:00"
+ },
+ {
+  "symbol": "GAIL",
+  "founded_year": 1984,
+  "founded_year_quote": "GAIL (India) Limited was incorporated in 1984 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:45.875755+00:00"
+ },
+ {
+  "symbol": "GMRAIRPORT",
+  "founded_year": 1996,
+  "founded_year_quote": "GMR Airports Limited was incorporated in 1996 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:13.677812+00:00"
+ },
+ {
+  "symbol": "GODREJCP",
+  "founded_year": 1897,
+  "founded_year_quote": "Godrej Consumer Products Limited was founded in 1897 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:13.881156+00:00"
+ },
+ {
+  "symbol": "GODREJPROP",
+  "founded_year": 1985,
+  "founded_year_quote": "Godrej Properties Limited was incorporated in 1985 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:28.810970+00:00"
+ },
+ {
+  "symbol": "GRASIM",
+  "founded_year": 1947,
+  "founded_year_quote": "The company was incorporated in 1947 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:56.189276+00:00"
+ },
+ {
+  "symbol": "GROWW",
+  "founded_year": 2016,
+  "founded_year_quote": "Billionbrains Garage Ventures Limited was founded in 2016 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:05.404016+00:00"
+ },
+ {
+  "symbol": "HAL",
+  "founded_year": 1963,
+  "founded_year_quote": "Hindustan Aeronautics Limited was incorporated in 1963 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:36.875060+00:00"
+ },
+ {
+  "symbol": "HAVELLS",
+  "founded_year": 1958,
+  "founded_year_quote": "Havells India Limited was founded in 1958 and is based in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:48.306990+00:00"
+ },
+ {
+  "symbol": "HCLTECH",
+  "founded_year": 1976,
+  "founded_year_quote": "The company was founded in 1976 and is headquartered in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:52.301697+00:00"
+ },
+ {
+  "symbol": "HDFCBANK",
+  "founded_year": 1994,
+  "founded_year_quote": "The company was incorporated in 1994 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:25.360829+00:00"
+ },
+ {
+  "symbol": "HDFCLIFE",
+  "founded_year": 2000,
+  "founded_year_quote": "HDFC Life Insurance Company Limited was incorporated in 2000 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:13.280554+00:00"
+ },
+ {
+  "symbol": "HEROMOTOCO",
+  "founded_year": 1984,
+  "founded_year_quote": "Hero MotoCorp Limited was incorporated in 1984 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:58.240840+00:00"
+ },
+ {
+  "symbol": "HINDALCO",
+  "founded_year": 1958,
+  "founded_year_quote": "Hindalco Industries Limited was incorporated in 1958 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:54.540264+00:00"
+ },
+ {
+  "symbol": "HINDPETRO",
+  "founded_year": 1910,
+  "founded_year_quote": "The company was founded in 1910 and is headquartered in Mumbai, India.",
+  "ownership": "mnc",
+  "ownership_parent": "Oil and Natural Gas Corporation Limited",
+  "ownership_quote": "Hindustan Petroleum Corporation Limited is a subsidiary of Oil and Natural Gas Corporation Limited.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:05.299589+00:00"
+ },
+ {
+  "symbol": "HINDUNILVR",
+  "founded_year": 1888,
+  "founded_year_quote": "Hindustan Unilever Limited was founded in 1888 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:27.889466+00:00"
+ },
+ {
+  "symbol": "HINDZINC",
+  "founded_year": 1966,
+  "founded_year_quote": "The company was incorporated in 1966 and is based in Udaipur, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:56.249061+00:00"
+ },
+ {
+  "symbol": "ICICIBANK",
+  "founded_year": 1955,
+  "founded_year_quote": "The company was founded in 1955 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:25.629692+00:00"
+ },
+ {
+  "symbol": "IDEA",
+  "founded_year": 1995,
+  "founded_year_quote": "Vodafone Idea Limited was incorporated in 1995 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:28.447447+00:00"
+ },
+ {
+  "symbol": "IDFCFIRSTB",
+  "founded_year": 1997,
+  "founded_year_quote": "IDFC First Bank Limited was founded in 1997 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:47.870196+00:00"
+ },
+ {
+  "symbol": "INDUSINDBK",
+  "founded_year": 1994,
+  "founded_year_quote": "IndusInd Bank Limited was incorporated in 1994 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:59.412060+00:00"
+ },
+ {
+  "symbol": "INFY",
+  "founded_year": 1981,
+  "founded_year_quote": "Infosys Limited was incorporated in 1981 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:25.949990+00:00"
+ },
+ {
+  "symbol": "IOC",
+  "founded_year": 1959,
+  "founded_year_quote": "Indian Oil Corporation Limited was incorporated in 1959 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:45.098950+00:00"
+ },
+ {
+  "symbol": "IRB",
+  "founded_year": 1998,
+  "founded_year_quote": "The company was incorporated in 1998 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:13.390230+00:00"
+ },
+ {
+  "symbol": "ITC",
+  "founded_year": 1910,
+  "founded_year_quote": "ITC Limited was incorporated in 1910 and is headquartered in Kolkata, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:27.347028+00:00"
+ },
+ {
+  "symbol": "JINDALSTEL",
+  "founded_year": 1979,
+  "founded_year_quote": "Jindal Steel Limited was incorporated in 1979 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:55.595649+00:00"
+ },
+ {
+  "symbol": "JIOFIN",
+  "founded_year": 1999,
+  "founded_year_quote": "Jio Financial Services Limited was incorporated in 1999 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:37.858776+00:00"
+ },
+ {
+  "symbol": "JSWSTEEL",
+  "founded_year": 1982,
+  "founded_year_quote": "JSW Steel Limited was founded in 1982 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:54.225577+00:00"
+ },
+ {
+  "symbol": "KOTAKBANK",
+  "founded_year": 1985,
+  "founded_year_quote": "Kotak Mahindra Bank Limited was incorporated in 1985 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:28.798966+00:00"
+ },
+ {
+  "symbol": "LAURUSLABS",
+  "founded_year": 2005,
+  "founded_year_quote": "Laurus Labs Limited was incorporated in 2005 and is based in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:54.266662+00:00"
+ },
+ {
+  "symbol": "LENSKART",
+  "founded_year": 2008,
+  "founded_year_quote": "Lenskart Solutions Limited was incorporated in 2008 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:47.298428+00:00"
+ },
+ {
+  "symbol": "LICI",
+  "founded_year": 1956,
+  "founded_year_quote": "The company was incorporated in 1956 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:52.076111+00:00"
+ },
+ {
+  "symbol": "LLOYDSME",
+  "founded_year": 1977,
+  "founded_year_quote": "Lloyds Metals and Energy Limited was incorporated in 1977 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:06.266960+00:00"
+ },
+ {
+  "symbol": "LODHA",
+  "founded_year": 1980,
+  "founded_year_quote": "Lodha Developers Limited was founded in 1980 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:23.197845+00:00"
+ },
+ {
+  "symbol": "LT",
+  "founded_year": 1938,
+  "founded_year_quote": "The company was founded in 1938 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:26.973051+00:00"
+ },
+ {
+  "symbol": "LTTS",
+  "founded_year": 2012,
+  "founded_year_quote": "The company was incorporated in 2012 and is headquartered in Vadodara, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:51.281579+00:00"
+ },
+ {
+  "symbol": "LUPIN",
+  "founded_year": 1968,
+  "founded_year_quote": "Lupin Limited was founded in 1968 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:38.193051+00:00"
+ },
+ {
+  "symbol": "M&M",
+  "founded_year": 1945,
+  "founded_year_quote": "The company was incorporated in 1945 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:58.632001+00:00"
+ },
+ {
+  "symbol": "MANKIND",
+  "founded_year": 1991,
+  "founded_year_quote": "Mankind Pharma Limited was incorporated in 1991 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:53.485447+00:00"
+ },
+ {
+  "symbol": "MARICO",
+  "founded_year": 1988,
+  "founded_year_quote": "Marico Limited was incorporated in 1988 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:13.518889+00:00"
+ },
+ {
+  "symbol": "MARUTI",
+  "founded_year": 1981,
+  "founded_year_quote": "The company was incorporated in 1981 and is headquartered in New Delhi, India.",
+  "ownership": "mnc",
+  "ownership_parent": "Suzuki Motor Corporation",
+  "ownership_quote": "Maruti Suzuki India Limited operates as a subsidiary of Suzuki Motor Corporation.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:29.279234+00:00"
+ },
+ {
+  "symbol": "MAXHEALTH",
+  "founded_year": 2001,
+  "founded_year_quote": "Max Healthcare Institute Limited was incorporated in 2001 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:54.005749+00:00"
+ },
+ {
+  "symbol": "MAZDOCK",
+  "founded_year": 1774,
+  "founded_year_quote": "Mazagon Dock Shipbuilders Limited was founded in 1774 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:18.618724+00:00"
+ },
+ {
+  "symbol": "MEDANTA",
+  "founded_year": 2004,
+  "founded_year_quote": "Global Health Limited was incorporated in 2004 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:45.642966+00:00"
+ },
+ {
+  "symbol": "MEESHO",
+  "founded_year": 2015,
+  "founded_year_quote": "The company was incorporated in 2015 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:46.547859+00:00"
+ },
+ {
+  "symbol": "MOTHERSON",
+  "founded_year": 1975,
+  "founded_year_quote": "The company was founded in 1975 and is headquartered in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:37.315358+00:00"
+ },
+ {
+  "symbol": "MPHASIS",
+  "founded_year": 1992,
+  "founded_year_quote": "Mphasis Limited was incorporated in 1992 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:50.096293+00:00"
+ },
+ {
+  "symbol": "MRF",
+  "founded_year": 1946,
+  "founded_year_quote": "MRF Limited was founded in 1946 and is based in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:36.381234+00:00"
+ },
+ {
+  "symbol": "MUTHOOTFIN",
+  "founded_year": 1887,
+  "founded_year_quote": "Muthoot Finance Limited was founded in 1887 and is headquartered in Kochi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:42.602902+00:00"
+ },
+ {
+  "symbol": "NATIONALUM",
+  "founded_year": 1981,
+  "founded_year_quote": "National Aluminium Company Limited was incorporated in 1981 and is based in Bhubaneswar, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:55.952062+00:00"
+ },
+ {
+  "symbol": "NAUKRI",
+  "founded_year": 1995,
+  "founded_year_quote": "Info Edge (India) Limited was incorporated in 1995 and is based in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:03.350554+00:00"
+ },
+ {
+  "symbol": "NAVINFLUOR",
+  "founded_year": 1967,
+  "founded_year_quote": "The company was founded in 1967 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:18.858333+00:00"
+ },
+ {
+  "symbol": "NESTLEIND",
+  "founded_year": 1959,
+  "founded_year_quote": "The company was incorporated in 1959 and is headquartered in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:52.565600+00:00"
+ },
+ {
+  "symbol": "NH",
+  "founded_year": 2000,
+  "founded_year_quote": "The company was incorporated in 2000 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:04.167804+00:00"
+ },
+ {
+  "symbol": "NHPC",
+  "founded_year": 1975,
+  "founded_year_quote": "NHPC Limited was incorporated in 1975 and is based in Faridabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:38.382186+00:00"
+ },
+ {
+  "symbol": "NMDC",
+  "founded_year": 1958,
+  "founded_year_quote": "NMDC Limited was incorporated in 1958 and is headquartered in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:54.888577+00:00"
+ },
+ {
+  "symbol": "NTPC",
+  "founded_year": 1975,
+  "founded_year_quote": "NTPC Limited was incorporated in 1975 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:53.209332+00:00"
+ },
+ {
+  "symbol": "NYKAA",
+  "founded_year": 2012,
+  "founded_year_quote": "The company was incorporated in 2012 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:02.098886+00:00"
+ },
+ {
+  "symbol": "OBEROIRLTY",
+  "founded_year": 1998,
+  "founded_year_quote": "Oberoi Realty Limited was incorporated in 1998 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:13.945145+00:00"
+ },
+ {
+  "symbol": "OFSS",
+  "founded_year": 1989,
+  "founded_year_quote": "The company was incorporated in 1989 and is headquartered in Mumbai, India.",
+  "ownership": "mnc",
+  "ownership_parent": "Oracle Global (Mauritius) Limited",
+  "ownership_quote": "operates as a subsidiary of Oracle Global (Mauritius) Limited.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:58.184149+00:00"
+ },
+ {
+  "symbol": "OIL",
+  "founded_year": 1889,
+  "founded_year_quote": "Oil India Limited was founded in 1889 and is based in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:12.444601+00:00"
+ },
+ {
+  "symbol": "ONGC",
+  "founded_year": 1955,
+  "founded_year_quote": "Oil and Natural Gas Corporation Limited was founded in 1955 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:53.483084+00:00"
+ },
+ {
+  "symbol": "PAYTM",
+  "founded_year": 2000,
+  "founded_year_quote": "One97 Communications Limited was incorporated in 2000 and is headquartered in Noida, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:05.760894+00:00"
+ },
+ {
+  "symbol": "PERSISTENT",
+  "founded_year": 1990,
+  "founded_year_quote": "Persistent Systems Limited was incorporated in 1990 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:50.514412+00:00"
+ },
+ {
+  "symbol": "PETRONET",
+  "founded_year": 1998,
+  "founded_year_quote": "The company was incorporated in 1998 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:12.887357+00:00"
+ },
+ {
+  "symbol": "PFC",
+  "founded_year": 1986,
+  "founded_year_quote": "Power Finance Corporation Limited was incorporated in 1986 and is headquartered in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:42.929707+00:00"
+ },
+ {
+  "symbol": "PHOENIXLTD",
+  "founded_year": 1905,
+  "founded_year_quote": "The Phoenix Mills Limited was incorporated in 1905 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:23.913468+00:00"
+ },
+ {
+  "symbol": "PIDILITIND",
+  "founded_year": 1959,
+  "founded_year_quote": "Pidilite Industries Limited was founded in 1959 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:37.360974+00:00"
+ },
+ {
+  "symbol": "PIRAMALFIN",
+  "founded_year": 1984,
+  "founded_year_quote": "The company was incorporated in 1984 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:43.535029+00:00"
+ },
+ {
+  "symbol": "PNB",
+  "founded_year": 1894,
+  "founded_year_quote": "Punjab National Bank was incorporated in 1894 and is headquartered in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:47.210820+00:00"
+ },
+ {
+  "symbol": "POLICYBZR",
+  "founded_year": 2008,
+  "founded_year_quote": "PB Fintech Limited was incorporated in 2008 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:43.143518+00:00"
+ },
+ {
+  "symbol": "POLYCAB",
+  "founded_year": 1964,
+  "founded_year_quote": "The company was founded in 1964 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:08.207636+00:00"
+ },
+ {
+  "symbol": "POWERGRID",
+  "founded_year": 1989,
+  "founded_year_quote": "The company was incorporated in 1989 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:52.833874+00:00"
+ },
+ {
+  "symbol": "PREMIERENE",
+  "founded_year": 1995,
+  "founded_year_quote": "Premier Energies Limited was incorporated in 1995 and is headquartered in Hyderabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:44.973575+00:00"
+ },
+ {
+  "symbol": "RATNAMANI",
+  "founded_year": 1983,
+  "founded_year_quote": "The company was incorporated in 1983 and is based in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:03.394821+00:00"
+ },
+ {
+  "symbol": "RELIANCE",
+  "founded_year": 1957,
+  "founded_year_quote": "Reliance Industries Limited was founded in 1957 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:18.200760+00:00"
+ },
+ {
+  "symbol": "SAIL",
+  "founded_year": 1954,
+  "founded_year_quote": "Steel Authority of India Limited was founded in 1954 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:55.241108+00:00"
+ },
+ {
+  "symbol": "SBICARD",
+  "founded_year": 1998,
+  "founded_year_quote": "The company was incorporated in 1998 and is headquartered in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:52.341467+00:00"
+ },
+ {
+  "symbol": "SBILIFE",
+  "founded_year": 2000,
+  "founded_year_quote": "The company was incorporated in 2000 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:06.494490+00:00"
+ },
+ {
+  "symbol": "SBIN",
+  "founded_year": 1806,
+  "founded_year_quote": "State Bank of India was founded in 1806 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:26.651655+00:00"
+ },
+ {
+  "symbol": "SHREECEM",
+  "founded_year": 1979,
+  "founded_year_quote": "Shree Cement Limited was incorporated in 1979 and is headquartered in Kolkata, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:03.777655+00:00"
+ },
+ {
+  "symbol": "SHRIRAMFIN",
+  "founded_year": 1979,
+  "founded_year_quote": "Shriram Finance Limited was incorporated in 1979 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:08.479489+00:00"
+ },
+ {
+  "symbol": "SIEMENS",
+  "founded_year": 1847,
+  "founded_year_quote": "Siemens Limited was founded in 1847 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:29.172702+00:00"
+ },
+ {
+  "symbol": "SJVN",
+  "founded_year": 1988,
+  "founded_year_quote": "SJVN Limited was incorporated in 1988 and is based in Shimla, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:38.882912+00:00"
+ },
+ {
+  "symbol": "SOBHA",
+  "founded_year": 1995,
+  "founded_year_quote": "Sobha Limited was incorporated in 1995 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:00:23.518745+00:00"
+ },
+ {
+  "symbol": "SRF",
+  "founded_year": 1970,
+  "founded_year_quote": "SRF Limited was incorporated in 1970 and is headquartered in Gurugram, India.",
+  "ownership": "mnc",
+  "ownership_parent": "KAMA Holdings Limited",
+  "ownership_quote": "SRF Limited operates as a subsidiary of KAMA Holdings Limited.",
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:37.730805+00:00"
+ },
+ {
+  "symbol": "SUNDARMFIN",
+  "founded_year": 1954,
+  "founded_year_quote": "Sundaram Finance Limited was incorporated in 1954 and is based in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:17.564906+00:00"
+ },
+ {
+  "symbol": "SUNPHARMA",
+  "founded_year": 1983,
+  "founded_year_quote": "Sun Pharmaceutical Industries Limited was founded in 1983 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:36.266079+00:00"
+ },
+ {
+  "symbol": "SUPREMEIND",
+  "founded_year": 1942,
+  "founded_year_quote": "The Supreme Industries Limited was incorporated in 1942 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:08.693592+00:00"
+ },
+ {
+  "symbol": "SWIGGY",
+  "founded_year": 2013,
+  "founded_year_quote": "Swiggy Limited was incorporated in 2013 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:04:02.492412+00:00"
+ },
+ {
+  "symbol": "TATACONSUM",
+  "founded_year": 1962,
+  "founded_year_quote": "Tata Consumer Products Limited was incorporated in 1962 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:21.080275+00:00"
+ },
+ {
+  "symbol": "TATAPOWER",
+  "founded_year": 1915,
+  "founded_year_quote": "The Tata Power Company Limited was founded in 1915 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:46.285658+00:00"
+ },
+ {
+  "symbol": "TATASTEEL",
+  "founded_year": 1907,
+  "founded_year_quote": "The company was incorporated in 1907 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:53.860254+00:00"
+ },
+ {
+  "symbol": "TCS",
+  "founded_year": 1968,
+  "founded_year_quote": "The company was founded in 1968 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:18.615485+00:00"
+ },
+ {
+  "symbol": "TECHM",
+  "founded_year": 1986,
+  "founded_year_quote": "The company was incorporated in 1986 and is based in Pune, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:59.005326+00:00"
+ },
+ {
+  "symbol": "TITAN",
+  "founded_year": 1984,
+  "founded_year_quote": "Titan Company Limited was incorporated in 1984 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:37.134442+00:00"
+ },
+ {
+  "symbol": "TMCV",
+  "founded_year": 1961,
+  "founded_year_quote": "Tata Motors Limited was founded in 1961 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:28.213705+00:00"
+ },
+ {
+  "symbol": "TMPV",
+  "founded_year": 1945,
+  "founded_year_quote": "Tata Motors Passenger Vehicles Limited was incorporated in 1945 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:36.539743+00:00"
+ },
+ {
+  "symbol": "TORNTPHARM",
+  "founded_year": 1959,
+  "founded_year_quote": "The company was founded in 1959 and is based in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:38.740723+00:00"
+ },
+ {
+  "symbol": "TVSMOTOR",
+  "founded_year": 1992,
+  "founded_year_quote": "The company was incorporated in 1992 and is headquartered in Chennai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:15.475255+00:00"
+ },
+ {
+  "symbol": "UBL",
+  "founded_year": 1915,
+  "founded_year_quote": "The company was founded in 1915 and is headquartered in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:14.653573+00:00"
+ },
+ {
+  "symbol": "ULTRACEMCO",
+  "founded_year": 2000,
+  "founded_year_quote": "UltraTech Cement Limited was incorporated in 2000 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:37.408862+00:00"
+ },
+ {
+  "symbol": "UPL",
+  "founded_year": 1969,
+  "founded_year_quote": "UPL Limited was founded in 1969 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:17.840503+00:00"
+ },
+ {
+  "symbol": "VAML",
+  "founded_year": 2023,
+  "founded_year_quote": "Vedanta Aluminium Metal Limited was incorporated in 2023 and is based in New Delhi, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:02:27.953587+00:00"
+ },
+ {
+  "symbol": "VBL",
+  "founded_year": 1995,
+  "founded_year_quote": "Varun Beverages Limited was incorporated in 1995 and is based in Gurugram, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:15.096865+00:00"
+ },
+ {
+  "symbol": "VEDL",
+  "founded_year": 1954,
+  "founded_year_quote": "The company was founded in 1954 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:58:44.819994+00:00"
+ },
+ {
+  "symbol": "VOLTAS",
+  "founded_year": 1954,
+  "founded_year_quote": "Voltas Limited was incorporated in 1954 and is headquartered in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:01:48.585288+00:00"
+ },
+ {
+  "symbol": "WAAREEENER",
+  "founded_year": 1989,
+  "founded_year_quote": "The company was founded in 1989 and is based in Mumbai, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T11:03:33.556176+00:00"
+ },
+ {
+  "symbol": "WIPRO",
+  "founded_year": 1945,
+  "founded_year_quote": "The company was incorporated in 1945 and is based in Bengaluru, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:57:51.899489+00:00"
+ },
+ {
+  "symbol": "ZYDUSLIFE",
+  "founded_year": 1952,
+  "founded_year_quote": "Zydus Lifesciences Limited was founded in 1952 and is headquartered in Ahmedabad, India.",
+  "ownership": null,
+  "ownership_parent": null,
+  "ownership_quote": null,
+  "source": "business_summary",
+  "extracted_at": "2026-10-13T10:59:45.940822+00:00"
+ }
+]

@@ -39,6 +39,8 @@ def plan_of(reading) -> set[str]:
     out |= {f"filter.industry:{i}" for i in f.industries}
     if f.size:
         out.add(f"filter.size:{f.size}")
+    if getattr(f, "ownership", None):
+        out.add(f"filter.ownership:{f.ownership}")
     out |= {f"company:{s}" for s in reading.names}
     out |= {f"constraint:{c.describe()}" for c in reading.intent.constraints}
     out |= set(f.tilts)
@@ -83,7 +85,7 @@ GOLDEN: list[tuple[str, set[str], set[str], str | None]] = [
     ("large cap banks for the long term",
      {"filter.size:large", "filter.sector:Banking", "horizon:long"}, set(), None),
     ("PSU banks for the long term",
-     {"filter.sector:Banking", "filter.ownership:psu", "horizon:long"}, set(), "H14"),
+     {"filter.sector:Banking", "filter.ownership:psu", "horizon:long"}, set(), None),
     ("stocks for retirement", {"horizon:long"}, set(), None),
     ("intraday stocks for today", {"horizon:intraday"}, set(), None),
     ("top 10 startups to invest", {"preset.startup"}, {"top", "invest"}, None),

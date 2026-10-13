@@ -45,6 +45,7 @@ from alphadesk.compute import patterns as pat_mod
 from alphadesk.config import settings
 from alphadesk.data.cache import get_bus, reset_bus
 from alphadesk.data.store import get_store, reset_store
+from alphadesk.data.company_facts import CompanyFactsIndex
 from alphadesk.data.company_tags import CompanyTags
 from alphadesk.services.size_bands import market_cap_in_crore
 from alphadesk.domain.constants import calendar_status, market_status
@@ -187,6 +188,10 @@ async def _startup() -> None:
     tagged = await STATE["company_tags"].load()
     if tagged:
         log.info("loaded industry tags for %d companies", tagged)
+    STATE["company_facts"] = CompanyFactsIndex(store)
+    facts_loaded = await STATE["company_facts"].load()
+    if facts_loaded:
+        log.info("loaded founding-year / ownership facts for %d companies", facts_loaded)
     # A repeat filtered query after a restart must not re-research what was already researched.
     await filtered_routes.rehydrate_cache(store)
     restored = await STATE["escalations"].load()
@@ -681,6 +686,12 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
             except Exception:
                 payments = None
             entry["dividends"] = dividend_mod.record(payments, has_prices=has_prices)
+
+        # Founding year and ownership, quoted from the company's own disclosure (P-10, H14). Absent
+        # when the facts were never read; a name without them is "not stated", never a pass.
+        facts = STATE.get("company_facts")
+        if facts is not None:
+            entry.update(facts.fields_for(symbol))
 
         return symbol, entry
 

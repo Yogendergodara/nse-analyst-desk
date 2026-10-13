@@ -1,0 +1,8 @@
+{
+ "provider": "groq",
+ "model": "qwen/qwen3.8-27b",
+ "run_finished": "2026-10-13 17:00:56",
+ "universe": 188,
+ "facts": 187,
+ "pause_seconds": 3.0
+}

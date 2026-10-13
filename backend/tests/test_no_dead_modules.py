@@ -51,6 +51,7 @@ LOAD_BEARING = {
     "domain/concepts.py": "the concept catalogue - unwired, the reader has no vocabulary to validate a model against",
     "agents/research_verdict.py": "cited approve/flag/reject - unwired, research cannot remove or flag a name",
     "data/company_tags.py": "industry tags read from company disclosures",
+    "data/company_facts.py": "founding year and PSU/MNC ownership read from company disclosures",
     "services/research_effect.py": "measures whether research helped - unwired, nobody would know",
     "algo/ic.py": "IC with Benjamini-Hochberg, incl. Stage 6 per profile - unwired, no profile is ever tested against what followed",
     "api/filtered_routes.py": "the filtered Top 10 endpoint",

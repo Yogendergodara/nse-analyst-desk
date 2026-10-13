@@ -105,6 +105,21 @@ def listed_within(listed_on: date | None, today: date, years: int) -> bool | Non
     return listed_on >= cutoff
 
 
+# Owner's decision, 2026-10-05 (NEXT_FIXES P-10): a startup is a company that was at most this many
+# years old when it listed. A declared constant, not fitted to anything.
+MAX_COMPANY_AGE_AT_LISTING = 20
+
+
+def young_at_listing(founded_year: int | None, listed_on: date | None,
+                     max_age: int = MAX_COMPANY_AGE_AT_LISTING) -> bool | None:
+    """True when the company was at most `max_age` years old in the year it listed (inclusive: 20
+    years passes, 21 does not). None when either fact is unknown - "could not check", never a pass.
+    A founding year after the listing year is a data error and is unknown too."""
+    if founded_year is None or listed_on is None or founded_year > listed_on.year:
+        return None
+    return listed_on.year - founded_year <= max_age
+
+
 def startup_features(current: Mapping | None, previous: Mapping | None,
                      closes: pd.Series | None) -> dict[str, float | None]:
     return {

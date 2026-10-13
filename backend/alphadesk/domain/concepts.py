@@ -20,7 +20,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-Kind = Literal["filter", "preset", "tilt", "horizon", "constraint"]
+Kind = Literal["filter", "preset", "tilt", "horizon", "constraint", "ownership"]
 Status = Literal["exists", "new", "blocked"]
 
 
@@ -64,6 +64,9 @@ class Concept:
     requires: frozenset[str] = frozenset()
     min_history_bars: int | None = None
     read_as: str = ""
+    # What `read_as` becomes once every name in the answer was checked against the rule that the
+    # plain wording cannot promise (the startup age rule, P-10). Empty: the wording never changes.
+    read_as_checked: str = ""
     status: Status = "exists"
     blocked_reason: str | None = None
     # May the query-reading MODEL name this concept? Constraints and company matches carry numbers
@@ -79,6 +82,14 @@ def _c(*concepts: Concept) -> dict[str, Concept]:
 
 SIZE_BANDS = ("large", "mid", "small")
 
+# Which ownership class a trigger phrase of `filter.ownership` names.
+OWNERSHIP_TRIGGERS: dict[str, str] = {
+    "psu": "psu", "psus": "psu", "cpse": "psu", "public sector": "psu", "government owned": "psu",
+    "government-owned": "psu", "state owned": "psu", "state-owned": "psu",
+    "mnc": "mnc", "mncs": "mnc", "multinational": "mnc", "multinationals": "mnc",
+}
+OWNERSHIP_LABEL = {"psu": "PSU (government-owned)", "mnc": "MNC (foreign parent)"}
+
 CATALOGUE: dict[str, Concept] = _c(
     Concept("filter.sector", "filter", params={"name": ParamSpec(choices=())},
             read_as="{name}", requires=frozenset({"sector"})),
@@ -90,6 +101,13 @@ CATALOGUE: dict[str, Concept] = _c(
             requires=frozenset({"market_cap", "size_cutoffs"})),
     Concept("filter.company", "filter", params={"symbol": ParamSpec(choices=())},
             read_as="company: {symbol}", llm_allowed=False),
+    # Ownership comes from the company's own disclosure (company_facts), by the keywords below only:
+    # the model never names it. Each class's trigger phrases are in OWNERSHIP_TRIGGERS.
+    Concept("filter.ownership", "ownership",
+            triggers=("psu", "psus", "cpse", "public sector", "government owned", "government-owned",
+                      "state owned", "state-owned", "mnc", "mncs", "multinational", "multinationals"),
+            params={"class": ParamSpec(choices=("psu", "mnc"))}, read_as="{class}",
+            llm_allowed=False),
     Concept("horizon.swing", "horizon",
             triggers=("short term", "short-term", "swing", "swing trading", "weeks"),
             read_as="swing (weeks)"),
@@ -181,7 +199,11 @@ CATALOGUE["preset.startup"] = Concept(
     # (TMCV, JIOFIN) and IPOs of mature companies (HYUNDAI); no feed records how a company listed
     # or when it was founded. Narrowed only once tags hold both, with quotes (NEXT_FIXES P-10).
     read_as="Recently listed, including demergers and IPOs of established companies "
-            "(last 5 years), ranked for growth and cash runway")
+            "(last 5 years), ranked for growth and cash runway",
+    # Used only when every name in the answer was checked against its quoted founding year. The
+    # listing route (IPO / demerger) is still not checked: no disclosure states it.
+    read_as_checked="Recently listed companies founded within 20 years of listing (last 5 years; "
+                    "listing route not checked), ranked for growth and cash runway")
 
 
 # H10. Eligibility and features live in `algo/dividend.py`; the rule id below is its

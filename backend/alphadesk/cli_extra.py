@@ -26,6 +26,7 @@ def register(app: typer.Typer) -> None:
     app.command()(mcp)
     app.command()(nightly)
     app.command()(tag_companies)
+    app.command("tag-company-facts")(tag_company_facts)
     app.command()(purge)
     app.command("erase-user")(erase_user)
     app.command("legal-hold")(legal_hold)
@@ -114,6 +115,29 @@ def tag_companies() -> None:
         symbols = [u["symbol"] for u in adapter.universe()]
         counts = await tag_universe(adapter, CompanyTagger(), tags, symbols)
         console.print(f"company tags: {counts}")
+
+    asyncio.run(run())
+
+
+def tag_company_facts(pause: float = 10.0) -> None:
+    """Read each company's founding year and ownership from its own business description (P-10, H14).
+
+    Founding years are read by code; the ownership model is asked only about descriptions that
+    contain an evidence phrase, `pause` seconds apart. Companies already read are skipped.
+    """
+    from alphadesk.data.company_facts import CompanyFactsIndex, OwnershipReader, facts_universe
+    from alphadesk.data.store import get_store
+
+    async def run() -> None:
+        store = await get_store(settings.database_url)
+        adapter = get_adapter(settings.market_adapter, settings.universe_size)
+        index = CompanyFactsIndex(store)
+        await index.load()
+        universe = adapter.universe()
+        counts = await facts_universe(
+            adapter, OwnershipReader(), index, [u["symbol"] for u in universe],
+            names={u["symbol"]: u["name"] for u in universe}, pause=pause)
+        console.print(f"company facts: {counts}")
 
     asyncio.run(run())
 
