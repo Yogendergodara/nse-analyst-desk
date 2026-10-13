@@ -1,0 +1,2146 @@
+[
+ {
+  "symbol": "AARTIIND",
+  "tags": [
+   "specialty chemicals",
+   "chemical intermediates"
+  ],
+  "quote": "engages in the manufacturing and dealing in specialty chemicals and intermediates",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:50.722341+00:00"
+ },
+ {
+  "symbol": "ABB",
+  "tags": [
+   "industrial automation",
+   "robotics",
+   "electrification",
+   "power generation equipment",
+   "process control systems"
+  ],
+  "quote": "It operates through Motion, Robotics and Discrete Automation, Electrification, and Process Automation segments.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:15.244537+00:00"
+ },
+ {
+  "symbol": "ACC",
+  "tags": [
+   "cement",
+   "ready-mix concrete",
+   "construction chemicals"
+  ],
+  "quote": "ACC Limited engages in the manufacture and sale of cement and ready-mix concrete in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:47.722538+00:00"
+ },
+ {
+  "symbol": "ADANIENT",
+  "tags": [
+   "mining",
+   "copper smelting",
+   "renewable energy manufacturing",
+   "airport operations",
+   "defense equipment"
+  ],
+  "quote": "It operates through the Integrated Resources Management (IRM), Mining Services, Commercial Mining, New Energy Ecosystem, Airport, Road, copper, and Others segments.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:12.426631+00:00"
+ },
+ {
+  "symbol": "ADANIGREEN",
+  "tags": [
+   "renewable energy",
+   "solar power",
+   "wind power"
+  ],
+  "quote": "generates and supplies renewable energy to central and state government entities and government backed corporations in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:38.081771+00:00"
+ },
+ {
+  "symbol": "ADANIPORTS",
+  "tags": [
+   "port operations",
+   "logistics",
+   "maritime services",
+   "dredging services",
+   "aviation"
+  ],
+  "quote": "develops, operates, and maintains port infrastructure in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:18.221854+00:00"
+ },
+ {
+  "symbol": "ADANIPOWER",
+  "tags": [
+   "electricity generation",
+   "coal trading"
+  ],
+  "quote": "engages in the generation, transmission, and sale of electricity",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:31.221684+00:00"
+ },
+ {
+  "symbol": "AIIL",
+  "tags": [
+   "investment",
+   "lending",
+   "trading",
+   "real estate"
+  ],
+  "quote": "engages in investment, trading, and lending activities in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:36.703760+00:00"
+ },
+ {
+  "symbol": "ALKEM",
+  "tags": [
+   "pharmaceuticals",
+   "nutraceuticals"
+  ],
+  "quote": "engages in the research and development, manufacture, and sale of pharmaceutical and nutraceutical products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:17.946312+00:00"
+ },
+ {
+  "symbol": "AMBUJACEM",
+  "tags": [
+   "cement",
+   "ready mix concrete"
+  ],
+  "quote": "manufactures, markets, and sells cement and related products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:42.070821+00:00"
+ },
+ {
+  "symbol": "ANANDRATHI",
+  "tags": [
+   "wealth management",
+   "financial services",
+   "financial technology"
+  ],
+  "quote": "Anand Rathi Wealth Limited engages in the distribution and sale of financial products in India. The company offers wealth solutions.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:00.284495+00:00"
+ },
+ {
+  "symbol": "ANTHEM",
+  "tags": [
+   "contract research and development",
+   "pharmaceutical manufacturing",
+   "specialty chemicals"
+  ],
+  "quote": "Anthem Biosciences Limited operates as a contract research, development, and manufacturing organization in India, rest of Asia, North America, Europe, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:27:02.915638+00:00"
+ },
+ {
+  "symbol": "APOLLOHOSP",
+  "tags": [
+   "healthcare services",
+   "pharmaceutical distribution",
+   "digital health",
+   "medical education",
+   "insurance"
+  ],
+  "quote": "provides healthcare services in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:51.258485+00:00"
+ },
+ {
+  "symbol": "ASHOKLEY",
+  "tags": [
+   "commercial vehicles",
+   "defense vehicles",
+   "power solutions",
+   "financial services"
+  ],
+  "quote": "manufactures and sells commercial vehicles in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:25.890910+00:00"
+ },
+ {
+  "symbol": "ASIANPAINT",
+  "tags": [
+   "paints and coatings",
+   "home decoration",
+   "bath fittings",
+   "kitchen and wardrobe",
+   "construction materials"
+  ],
+  "quote": "engages in the manufacture, distribution, and sale of paints, coatings, and products related to home decoration and bath fittings, kitchen, and wardrobe",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:02.319128+00:00"
+ },
+ {
+  "symbol": "ASTERDM",
+  "tags": [
+   "healthcare services",
+   "hospitals",
+   "diagnostic labs",
+   "pharmacies"
+  ],
+  "quote": "Aster DM Quality Care Limited operates as an integrated healthcare provider in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:35.140742+00:00"
+ },
+ {
+  "symbol": "ATHERENERG",
+  "tags": [
+   "electric vehicles",
+   "automotive components",
+   "charging infrastructure"
+  ],
+  "quote": "engages in the design, development, and sale of electric two-wheelers, and associated product ecosystem",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:58.674039+00:00"
+ },
+ {
+  "symbol": "ATUL",
+  "tags": [
+   "specialty chemicals",
+   "agrochemicals",
+   "pharmaceuticals",
+   "polymers",
+   "food additives"
+  ],
+  "quote": "Atul Ltd manufactures and sells chemicals and other chemical products worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:08.203815+00:00"
+ },
+ {
+  "symbol": "AUBANK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "AU Small Finance Bank Limited provides various banking and financial services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:45.407406+00:00"
+ },
+ {
+  "symbol": "AUROPHARMA",
+  "tags": [
+   "pharmaceuticals"
+  ],
+  "quote": "develops, manufactures, and commercializes generic pharmaceuticals",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:06.433749+00:00"
+ },
+ {
+  "symbol": "AXISBANK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "Axis Bank Limited provides various financial products and services in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:20.991305+00:00"
+ },
+ {
+  "symbol": "BAJAJ-AUTO",
+  "tags": [
+   "automobile manufacturing",
+   "motorcycles",
+   "commercial vehicles",
+   "electric vehicles",
+   "auto financing"
+  ],
+  "quote": "engages in the development, manufacture, and distribution of automobiles in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:53.388961+00:00"
+ },
+ {
+  "symbol": "BAJAJFINSV",
+  "tags": [
+   "financial services",
+   "insurance",
+   "consumer lending",
+   "renewable energy"
+  ],
+  "quote": "provides financial services in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:33.517132+00:00"
+ },
+ {
+  "symbol": "BAJAJHFL",
+  "tags": [
+   "housing finance",
+   "mortgage lending"
+  ],
+  "quote": "Bajaj Housing Finance Limited provides housing finance services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:47.021575+00:00"
+ },
+ {
+  "symbol": "BAJFINANCE",
+  "tags": [
+   "non-banking financial services",
+   "consumer lending",
+   "insurance distribution"
+  ],
+  "quote": "Bajaj Finance Limited operates as a deposit-taking non-banking financial company in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:08.369451+00:00"
+ },
+ {
+  "symbol": "BALKRISIND",
+  "tags": [
+   "tires",
+   "rubber products",
+   "carbon black"
+  ],
+  "quote": "Balkrishna Industries Limited manufactures and sells tires under the BKT brand in India, Europe, North America, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:43.206227+00:00"
+ },
+ {
+  "symbol": "BANDHANBNK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "Bandhan Bank Limited provides banking and financial services for personal and business customers in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:51.364026+00:00"
+ },
+ {
+  "symbol": "BANKBARODA",
+  "tags": [
+   "commercial banking",
+   "retail banking",
+   "insurance"
+  ],
+  "quote": "Bank of Baroda Limited provides various banking products and services to individuals, government departments, and corporate customers in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:16.685730+00:00"
+ },
+ {
+  "symbol": "BEL",
+  "tags": [
+   "defense electronics",
+   "telecommunications",
+   "industrial electronics",
+   "cybersecurity",
+   "software services"
+  ],
+  "quote": "Bharat Electronics Limited designs, manufactures, and supplies electronic equipment and systems for the defense and civilian markets in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:46.591961+00:00"
+ },
+ {
+  "symbol": "BEML",
+  "tags": [
+   "construction equipment",
+   "defense equipment",
+   "railway rolling stock",
+   "mining equipment"
+  ],
+  "quote": "BEML Limited provides products and services to the mining and construction, rail and metro, power, and defense and aerospace sectors in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:11.640817+00:00"
+ },
+ {
+  "symbol": "BERGEPAINT",
+  "tags": [
+   "paints",
+   "coatings",
+   "construction materials"
+  ],
+  "quote": "Berger Paints India Limited manufactures and sells paints in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:13.815067+00:00"
+ },
+ {
+  "symbol": "BHARATFORG",
+  "tags": [
+   "forging",
+   "automotive components",
+   "defense",
+   "aerospace",
+   "industrial components"
+  ],
+  "quote": "Bharat Forge Limited engages in the manufacture and sale of forged and machined components in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:42.780520+00:00"
+ },
+ {
+  "symbol": "BHARTIARTL",
+  "tags": [
+   "telecommunications",
+   "digital media",
+   "cloud services",
+   "cybersecurity"
+  ],
+  "quote": "Bharti Airtel Limited operates as a telecommunications company in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:51.361639+00:00"
+ },
+ {
+  "symbol": "BHARTIHEXA",
+  "tags": [
+   "telecommunications"
+  ],
+  "quote": "Bharti Hexacom Limited provides mobile services, fixed-line telephone, and broadband services to end consumers under the Airtel brand in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:41.282414+00:00"
+ },
+ {
+  "symbol": "BIOCON",
+  "tags": [
+   "biotechnology",
+   "pharmaceuticals",
+   "contract research and development"
+  ],
+  "quote": "manufactures biotechnology products and offers research services",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:29.428103+00:00"
+ },
+ {
+  "symbol": "BLUESTARCO",
+  "tags": [
+   "air conditioning",
+   "commercial refrigeration",
+   "electro-mechanical projects",
+   "industrial systems"
+  ],
+  "quote": "Blue Star Limited provides air conditioning and commercial refrigeration products, air and water purifiers, air coolers, cold storages, and specialty products in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:30.971614+00:00"
+ },
+ {
+  "symbol": "BOSCHLTD",
+  "tags": [
+   "automotive parts",
+   "power tools",
+   "industrial equipment",
+   "consumer goods",
+   "security systems"
+  ],
+  "quote": "Bosch Limited engages in the manufacture and trading of automotive products in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:31.652733+00:00"
+ },
+ {
+  "symbol": "BPCL",
+  "tags": [
+   "oil refining",
+   "petroleum marketing",
+   "petrochemicals",
+   "natural gas distribution",
+   "lubricants"
+  ],
+  "quote": "Bharat Petroleum Corporation Limited engages in refining crude oil and marketing petroleum products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:58.744116+00:00"
+ },
+ {
+  "symbol": "BRITANNIA",
+  "tags": [
+   "food manufacturing",
+   "baked goods",
+   "dairy products"
+  ],
+  "quote": "Britannia Industries Limited engages in manufacturing, trading, and sale of various food products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:39.393370+00:00"
+ },
+ {
+  "symbol": "CANBK",
+  "tags": [
+   "banking"
+  ],
+  "quote": "Canara Bank provides various banking products and services in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:28.172272+00:00"
+ },
+ {
+  "symbol": "CHOLAFIN",
+  "tags": [
+   "non-banking finance",
+   "vehicle finance",
+   "mortgage lending",
+   "consumer lending",
+   "payment processing"
+  ],
+  "quote": "operates as a non-banking finance company in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:46.934671+00:00"
+ },
+ {
+  "symbol": "CIPLA",
+  "tags": [
+   "pharmaceuticals",
+   "consumer healthcare",
+   "biosimilars"
+  ],
+  "quote": "manufactures, develops, sells, and distributes pharmaceutical products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:29.678039+00:00"
+ },
+ {
+  "symbol": "COALINDIA",
+  "tags": [
+   "coal mining",
+   "coal products",
+   "renewable energy",
+   "mineral exploration"
+  ],
+  "quote": "produces and sells coal and coal products in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:06.560271+00:00"
+ },
+ {
+  "symbol": "COCHINSHIP",
+  "tags": [
+   "shipbuilding",
+   "ship repair",
+   "marine engineering training"
+  ],
+  "quote": "engages in the building and repair of ships and offshore structures in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:05.920690+00:00"
+ },
+ {
+  "symbol": "COFORGE",
+  "tags": [
+   "information technology services",
+   "artificial intelligence",
+   "data analytics",
+   "cloud computing",
+   "business process outsourcing"
+  ],
+  "quote": "Coforge Limited provides information technology (IT) and IT-enabled services in India, the Americas, Europe, the Middle East and Africa, Latin America, and the Asia Pacific.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:10.001549+00:00"
+ },
+ {
+  "symbol": "COLPAL",
+  "tags": [
+   "personal care",
+   "oral care",
+   "cosmetics"
+  ],
+  "quote": "manufactures and trades in personal and oral care products in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:02.910294+00:00"
+ },
+ {
+  "symbol": "CPPLUS",
+  "tags": [
+   "security equipment",
+   "surveillance systems",
+   "access control",
+   "video analytics software",
+   "cloud storage"
+  ],
+  "quote": "Aditya Infotech Limited manufactures, assembles and trades security and surveillance equipment in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:30.734041+00:00"
+ },
+ {
+  "symbol": "CROMPTON",
+  "tags": [
+   "consumer electronics",
+   "lighting",
+   "home appliances",
+   "solar energy",
+   "wires and cables"
+  ],
+  "quote": "Crompton Greaves Consumer Electricals Limited manufactures and markets consumer electrical products in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:13.094744+00:00"
+ },
+ {
+  "symbol": "CUMMINSIND",
+  "tags": [
+   "engine manufacturing",
+   "power generation equipment",
+   "automotive components",
+   "industrial lubricants"
+  ],
+  "quote": "Cummins India Limited engages in the design, manufacture, distribution, and service of engines, generator sets, and related technologies in India, Nepal, and Bhutan.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:36.747654+00:00"
+ },
+ {
+  "symbol": "DABUR",
+  "tags": [
+   "fast moving consumer goods",
+   "personal care",
+   "food and beverage",
+   "home care",
+   "retail"
+  ],
+  "quote": "Dabur India Limited operates as a fast moving consumer goods company worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:45.364902+00:00"
+ },
+ {
+  "symbol": "DEEPAKNTR",
+  "tags": [
+   "specialty chemicals",
+   "chemical intermediates",
+   "agrochemicals",
+   "polycarbonate compounds"
+  ],
+  "quote": "Deepak Nitrite Limited manufactures, trades, and sells chemical intermediates in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:56.526491+00:00"
+ },
+ {
+  "symbol": "DIVISLAB",
+  "tags": [
+   "pharmaceuticals",
+   "nutraceuticals",
+   "contract manufacturing"
+  ],
+  "quote": "engages in the manufacture and sale of generic active pharmaceutical ingredients (APIs), intermediates, and nutraceuticals",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:41.663989+00:00"
+ },
+ {
+  "symbol": "DIXON",
+  "tags": [
+   "consumer electronics",
+   "home appliances",
+   "lighting",
+   "telecommunications equipment",
+   "electronics manufacturing services"
+  ],
+  "quote": "engages in the manufacture and sale of electronic goods in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:19.045019+00:00"
+ },
+ {
+  "symbol": "DLF",
+  "tags": [
+   "real estate development",
+   "real estate investment",
+   "hospitality"
+  ],
+  "quote": "engages in the business of colonization and real estate development in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:57.119970+00:00"
+ },
+ {
+  "symbol": "DRREDDY",
+  "tags": [
+   "pharmaceuticals",
+   "active pharmaceutical ingredients",
+   "biologics"
+  ],
+  "quote": "operates as an integrated pharmaceutical company",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:35.507646+00:00"
+ },
+ {
+  "symbol": "EICHERMOT",
+  "tags": [
+   "automotive manufacturing",
+   "motorcycle manufacturing"
+  ],
+  "quote": "engages in the manufacture and sale of motorcycles and commercial vehicles in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:47.461919+00:00"
+ },
+ {
+  "symbol": "EMCURE",
+  "tags": [
+   "pharmaceuticals"
+  ],
+  "quote": "Emcure Pharmaceuticals Limited provide quality and affordable healthcare solutions worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:48.936555+00:00"
+ },
+ {
+  "symbol": "ENRIN",
+  "tags": [
+   "power generation equipment",
+   "power transmission equipment",
+   "engineering services"
+  ],
+  "quote": "The company offers air insulated and gas insulated switchgears, bushings, instrument transformers and coils, power transformers, reactors, and traction transformers; gas turbines and steam turbines; hydrogen-powered hybrid power plants; and power generators.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:12.768963+00:00"
+ },
+ {
+  "symbol": "ETERNAL",
+  "tags": [
+   "food delivery",
+   "e-commerce",
+   "supply chain services",
+   "entertainment ticketing",
+   "payment processing"
+  ],
+  "quote": "provides e-commerce platform services to restaurant partners, quick commerce merchants, delivery partners, theatres, sports facilities, event organizers, and users in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:23.689915+00:00"
+ },
+ {
+  "symbol": "EXIDEIND",
+  "tags": [
+   "batteries",
+   "energy storage",
+   "recycled metals"
+  ],
+  "quote": "designs, manufactures, markets, and sells lead acid batteries and accumulators",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:54.704359+00:00"
+ },
+ {
+  "symbol": "FEDERALBNK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "The Federal Bank Limited provides various banking and financial services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:39.681832+00:00"
+ },
+ {
+  "symbol": "FORTIS",
+  "tags": [
+   "healthcare services",
+   "hospitals",
+   "diagnostics"
+  ],
+  "quote": "Fortis Healthcare Limited operates as a healthcare delivery service provider in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:40.855670+00:00"
+ },
+ {
+  "symbol": "GAIL",
+  "tags": [
+   "natural gas",
+   "petrochemicals",
+   "liquefied petroleum gas",
+   "renewable energy"
+  ],
+  "quote": "GAIL (India) Limited operates as a natural gas processing and distribution company in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:04.749507+00:00"
+ },
+ {
+  "symbol": "GMRAIRPORT",
+  "tags": [
+   "airport operations",
+   "construction",
+   "security services",
+   "aircraft maintenance"
+  ],
+  "quote": "development, maintenance, and operation of airports in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:59.360982+00:00"
+ },
+ {
+  "symbol": "GODREJCP",
+  "tags": [
+   "fast-moving consumer goods",
+   "personal care",
+   "home care"
+  ],
+  "quote": "a fast-moving consumer goods company, manufactures and sells personal care and home care products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:57.311008+00:00"
+ },
+ {
+  "symbol": "GODREJPROP",
+  "tags": [
+   "real estate development",
+   "hospitality"
+  ],
+  "quote": "engages primarily in the business of real estate construction, development, hospitality, and other related activities in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:03.500998+00:00"
+ },
+ {
+  "symbol": "GRASIM",
+  "tags": [
+   "textiles",
+   "specialty chemicals",
+   "building materials",
+   "financial services",
+   "renewable energy"
+  ],
+  "quote": "primarily produces cellulosic fibres, diversified chemicals, fashion yarns, and fabrics in india and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:23.953624+00:00"
+ },
+ {
+  "symbol": "GROWW",
+  "tags": [
+   "fintech",
+   "online brokerage",
+   "investment platform"
+  ],
+  "quote": "develops a direct-to-customer digital investment platform that provides wealth creation opportunities through multiple financial products and services in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:18.521021+00:00"
+ },
+ {
+  "symbol": "HAL",
+  "tags": [
+   "aerospace",
+   "defense",
+   "aviation"
+  ],
+  "quote": "engages in the design, development, manufacture, repair, overhaul, upgrade, and servicing of aircraft, helicopters, aero-engines, avionics, accessories, and aerospace structures",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:29.675454+00:00"
+ },
+ {
+  "symbol": "HAVELLS",
+  "tags": [
+   "electrical equipment",
+   "consumer electronics",
+   "home appliances",
+   "cables",
+   "lighting"
+  ],
+  "quote": "Havells India Limited, a fast-moving electrical and electronic durables company, manufactures, trades in, and sells various consumer electrical and electronic products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:01.589802+00:00"
+ },
+ {
+  "symbol": "HCLTECH",
+  "tags": [
+   "it services",
+   "software products",
+   "engineering services",
+   "research and development"
+  ],
+  "quote": "HCL Technologies Limited provides IT and business services, engineering, research and development services, software products, and IP-led offerings.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:20.103642+00:00"
+ },
+ {
+  "symbol": "HDBFS",
+  "tags": [
+   "non-banking financial services",
+   "lending",
+   "business process outsourcing"
+  ],
+  "quote": "operates as a non-banking financial company that provides lending and business process outsourcing services in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:04.310192+00:00"
+ },
+ {
+  "symbol": "HDFCBANK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "HDFC Bank Limited provides banking and financial products and services to individuals and businesses in India, Bahrain, Hong Kong, Singapore, and Dubai.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:34.280250+00:00"
+ },
+ {
+  "symbol": "HDFCLIFE",
+  "tags": [
+   "life insurance"
+  ],
+  "quote": "engages in the provision of individual and group insurance solutions in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:27.887153+00:00"
+ },
+ {
+  "symbol": "HEROMOTOCO",
+  "tags": [
+   "motorcycle manufacturing",
+   "scooter manufacturing",
+   "electric vehicle manufacturing",
+   "spare parts",
+   "financial services"
+  ],
+  "quote": "primarily engages in the manufacture and sale of motorised two wheelers, spare parts and related services",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:59.051354+00:00"
+ },
+ {
+  "symbol": "HINDALCO",
+  "tags": [
+   "aluminum",
+   "copper",
+   "mining",
+   "specialty chemicals",
+   "precious metals"
+  ],
+  "quote": "manufactures and distributes aluminum and copper products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:11:00.826795+00:00"
+ },
+ {
+  "symbol": "HINDPETRO",
+  "tags": [
+   "petroleum refining",
+   "petroleum marketing",
+   "petrochemicals",
+   "natural gas",
+   "renewable energy"
+  ],
+  "quote": "engages in the refining and marketing of petroleum products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:28.074950+00:00"
+ },
+ {
+  "symbol": "HINDUNILVR",
+  "tags": [
+   "consumer goods",
+   "food and beverage",
+   "personal care",
+   "home care"
+  ],
+  "quote": "Hindustan Unilever Limited, a fast-moving consumer goods company, manufactures and sells food, home care, and personal care products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:15.105355+00:00"
+ },
+ {
+  "symbol": "HINDZINC",
+  "tags": [
+   "mining",
+   "metals",
+   "fertilizers",
+   "renewable energy"
+  ],
+  "quote": "Hindustan Zinc Limited explores for, extracts, and processes minerals in India, rest of Asia, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:21.695226+00:00"
+ },
+ {
+  "symbol": "HYUNDAI",
+  "tags": [
+   "automotive manufacturing",
+   "automotive parts"
+  ],
+  "quote": "engages in the manufacture and sale of passenger vehicles and parts in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:57.437177+00:00"
+ },
+ {
+  "symbol": "ICICIAMC",
+  "tags": [
+   "asset management",
+   "investment services"
+  ],
+  "quote": "an asset management company, provides a range of investment solutions",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:43.454984+00:00"
+ },
+ {
+  "symbol": "ICICIBANK",
+  "tags": [
+   "banking",
+   "insurance",
+   "asset management",
+   "investment banking"
+  ],
+  "quote": "engages in the provision of various banking and financial services to corporate and retail customers in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:39.904375+00:00"
+ },
+ {
+  "symbol": "ICICIGI",
+  "tags": [
+   "general insurance"
+  ],
+  "quote": "ICICI Lombard General Insurance Company Limited provides various general insurance products and services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:40.649795+00:00"
+ },
+ {
+  "symbol": "ICICIPRULI",
+  "tags": [
+   "life insurance",
+   "health insurance",
+   "pension fund management"
+  ],
+  "quote": "ICICI Life Insurance Limited provides life insurance, annuity, pension, and health insurance products to individuals and groups in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:34.815958+00:00"
+ },
+ {
+  "symbol": "IDEA",
+  "tags": [
+   "telecommunications",
+   "mobile services",
+   "broadband internet",
+   "digital services",
+   "data center services"
+  ],
+  "quote": "provides telecommunication services to individuals, communities, and businesses in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:19.611359+00:00"
+ },
+ {
+  "symbol": "IDFCFIRSTB",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "IDFC First Bank Limited provides various banking and financial services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:33.981312+00:00"
+ },
+ {
+  "symbol": "INDUSINDBK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "IndusInd Bank Limited provides various banking products and financial services to individuals, corporations, government entities, and public sector undertakings in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:16.173302+00:00"
+ },
+ {
+  "symbol": "INDUSTOWER",
+  "tags": [
+   "telecom infrastructure",
+   "wireless communication towers",
+   "energy supply",
+   "smart digital infrastructure"
+  ],
+  "quote": "engages in the operation and maintenance of wireless communication towers and related infrastructures for telecommunication service providers",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:25.366970+00:00"
+ },
+ {
+  "symbol": "INFY",
+  "tags": [
+   "it consulting",
+   "it services",
+   "outsourcing",
+   "software development"
+  ],
+  "quote": "Infosys Limited provides consulting, technology, outsourcing, and digital services worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:45.674508+00:00"
+ },
+ {
+  "symbol": "IOC",
+  "tags": [
+   "oil and gas",
+   "petrochemicals",
+   "alternative energy",
+   "industrial gases",
+   "explosives"
+  ],
+  "quote": "engages in the oil, gas, petrochemicals, and alternative energy source businesses in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:52.969821+00:00"
+ },
+ {
+  "symbol": "IRB",
+  "tags": [
+   "infrastructure development",
+   "construction",
+   "real estate"
+  ],
+  "quote": "IRB Infrastructure Developers Limited engages in the infrastructure development in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:53.473999+00:00"
+ },
+ {
+  "symbol": "IRFC",
+  "tags": [
+   "financial services",
+   "leasing"
+  ],
+  "quote": "engages in leasing of rolling stock and railway infrastructure assets in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:21.347160+00:00"
+ },
+ {
+  "symbol": "ITC",
+  "tags": [
+   "fast-moving consumer goods",
+   "paper and packaging",
+   "agribusiness",
+   "information technology services",
+   "hospitality"
+  ],
+  "quote": "ITC Limited engages in the fast-moving consumer goods, paperboards, paper and packaging, and agri businesses in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:08.937360+00:00"
+ },
+ {
+  "symbol": "JINDALSTEL",
+  "tags": [
+   "steel manufacturing",
+   "iron ore mining",
+   "coal mining",
+   "power generation",
+   "heavy engineering"
+  ],
+  "quote": "Jindal Steel Limited manufactures steel in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:09.942675+00:00"
+ },
+ {
+  "symbol": "JIOFIN",
+  "tags": [
+   "financial services",
+   "insurance",
+   "payment processing",
+   "banking",
+   "wealth management"
+  ],
+  "quote": "engages in the business of investing and financing, insurance broking, payment bank and payment aggregator, and payment gateway services in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:49.256315+00:00"
+ },
+ {
+  "symbol": "JSWSTEEL",
+  "tags": [
+   "steel manufacturing",
+   "iron and steel products",
+   "mining",
+   "real estate",
+   "industrial gases"
+  ],
+  "quote": "JSW Steel Limited manufactures and sells iron and steel products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:54.882387+00:00"
+ },
+ {
+  "symbol": "KOTAKBANK",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "Kotak Mahindra Bank Limited provides a range of banking and financial services to corporate and individual customers in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:26.712520+00:00"
+ },
+ {
+  "symbol": "LAURUSLABS",
+  "tags": [
+   "pharmaceuticals",
+   "active pharmaceutical ingredients",
+   "biotechnology"
+  ],
+  "quote": "manufactures and sells medicines and active pharmaceutical ingredients (APIs) in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:52.553079+00:00"
+ },
+ {
+  "symbol": "LENSKART",
+  "tags": [
+   "eyewear",
+   "consumer electronics",
+   "retail"
+  ],
+  "quote": "engages in designing, manufacturing, branding, and retailing of eyewear products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:00.934858+00:00"
+ },
+ {
+  "symbol": "LGEINDIA",
+  "tags": [
+   "home appliances",
+   "consumer electronics"
+  ],
+  "quote": "LG Electronics India Limited manufactures and sells home appliances and consumer electronics in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:06.573488+00:00"
+ },
+ {
+  "symbol": "LICI",
+  "tags": [
+   "life insurance"
+  ],
+  "quote": "Life Insurance Corporation of India provides life insurance products in India, Fiji, Mauritius, and the United Kingdom.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:09.853857+00:00"
+ },
+ {
+  "symbol": "LLOYDSME",
+  "tags": [
+   "iron and steel",
+   "mining",
+   "power generation",
+   "commodity trading"
+  ],
+  "quote": "Lloyds Metals and Energy Limited manufactures and sells sponge iron and iron ore in India and the Isle of Man.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:30.015296+00:00"
+ },
+ {
+  "symbol": "LODHA",
+  "tags": [
+   "real estate development",
+   "property leasing",
+   "facility management"
+  ],
+  "quote": "engages in the development of real estate properties in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:16.837116+00:00"
+ },
+ {
+  "symbol": "LT",
+  "tags": [
+   "infrastructure construction",
+   "energy projects",
+   "hi-tech manufacturing",
+   "real estate"
+  ],
+  "quote": "Larsen & Toubro Limited engages in engineering, procurement, and construction projects (EPC) in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:03.106475+00:00"
+ },
+ {
+  "symbol": "LTF",
+  "tags": [
+   "non-banking financial services",
+   "lending"
+  ],
+  "quote": "L&T Finance Limited, a non-banking financial company, provides various financial products and services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:32.880931+00:00"
+ },
+ {
+  "symbol": "LTTS",
+  "tags": [
+   "engineering services",
+   "it consulting",
+   "software development"
+  ],
+  "quote": "L&T Technology Services Limited operates as an engineering research and development services company in India, North America, Europe, and other international markets.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:15.661009+00:00"
+ },
+ {
+  "symbol": "LUPIN",
+  "tags": [
+   "pharmaceuticals",
+   "biotechnology",
+   "diagnostics",
+   "digital healthcare"
+  ],
+  "quote": "operates as a pharmaceutical company in India, the United States, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:00.606632+00:00"
+ },
+ {
+  "symbol": "M&M",
+  "tags": [
+   "automotive",
+   "farm equipment"
+  ],
+  "quote": "Mahindra & Mahindra Limited provides mobility products and farm solutions in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:04.744748+00:00"
+ },
+ {
+  "symbol": "MANKIND",
+  "tags": [
+   "pharmaceuticals",
+   "consumer healthcare",
+   "ayurvedic products"
+  ],
+  "quote": "Mankind Pharma Limited develops, manufactures, and markets pharmaceutical formulations and consumer healthcare products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:35.238484+00:00"
+ },
+ {
+  "symbol": "MARICO",
+  "tags": [
+   "consumer packaged goods",
+   "personal care",
+   "food and beverage",
+   "home care"
+  ],
+  "quote": "manufactures and sells branded consumer products in India, Bangladesh, Vietnam, and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:51.544412+00:00"
+ },
+ {
+  "symbol": "MARUTI",
+  "tags": [
+   "automotive manufacturing",
+   "automotive parts",
+   "automotive accessories"
+  ],
+  "quote": "Maruti Suzuki India Limited manufactures and sells motor vehicles, parts, and accessories in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:32.578171+00:00"
+ },
+ {
+  "symbol": "MAXHEALTH",
+  "tags": [
+   "healthcare services",
+   "hospital services",
+   "diagnostic services"
+  ],
+  "quote": "Max Healthcare Institute Limited provides medical and healthcare services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:46.679676+00:00"
+ },
+ {
+  "symbol": "MAZDOCK",
+  "tags": [
+   "shipbuilding",
+   "submarine manufacturing",
+   "marine engineering"
+  ],
+  "quote": "Mazagon Dock Shipbuilders Limited engages in the building and repairing of ships, submarines, vessels, and related engineering products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:17.496513+00:00"
+ },
+ {
+  "symbol": "MEDANTA",
+  "tags": [
+   "healthcare services",
+   "hospital services",
+   "pharmacy",
+   "medical education"
+  ],
+  "quote": "Global Health Limited, together with its subsidiaries, provides healthcare services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:54.682169+00:00"
+ },
+ {
+  "symbol": "MEESHO",
+  "tags": [
+   "e-commerce",
+   "logistics",
+   "digital financial services"
+  ],
+  "quote": "Meesho Limited operates an e-commerce marketplace in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:05.970462+00:00"
+ },
+ {
+  "symbol": "MOTHERSON",
+  "tags": [
+   "automotive parts",
+   "automotive electronics",
+   "plastics manufacturing",
+   "industrial manufacturing"
+  ],
+  "quote": "manufactures and sells components to automotive original equipment manufacturers",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:48.852923+00:00"
+ },
+ {
+  "symbol": "MPHASIS",
+  "tags": [
+   "information technology services",
+   "cloud computing",
+   "cybersecurity",
+   "data analytics",
+   "business process outsourcing"
+  ],
+  "quote": "operates as an information technology solutions provider that specializes in cloud and cognitive services",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:57.841077+00:00"
+ },
+ {
+  "symbol": "MRF",
+  "tags": [
+   "tires",
+   "rubber products",
+   "specialty coatings",
+   "sports goods",
+   "automotive services"
+  ],
+  "quote": "engages in the manufacture and sale of rubber products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:37.321229+00:00"
+ },
+ {
+  "symbol": "MUTHOOTFIN",
+  "tags": [
+   "non-banking financial companies",
+   "gold loans",
+   "insurance",
+   "mutual funds",
+   "renewable energy"
+  ],
+  "quote": "Muthoot Finance Limited, a non-banking financing company, provides gold loans in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:52.621212+00:00"
+ },
+ {
+  "symbol": "NATIONALUM",
+  "tags": [
+   "aluminum",
+   "alumina",
+   "specialty chemicals",
+   "coal mining",
+   "renewable energy"
+  ],
+  "quote": "engages in the manufacture and sale of alumina and aluminum products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:15.841856+00:00"
+ },
+ {
+  "symbol": "NAUKRI",
+  "tags": [
+   "online classifieds",
+   "recruitment services",
+   "real estate services",
+   "matrimony services",
+   "education services"
+  ],
+  "quote": "operates as an online classifieds company in the areas of recruitment, matrimony, real estate, and education and related services",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:29.386058+00:00"
+ },
+ {
+  "symbol": "NAVINFLUOR",
+  "tags": [
+   "specialty chemicals",
+   "refrigerants",
+   "inorganic chemicals"
+  ],
+  "quote": "Navin Fluorine International Limited manufactures and sells specialty fluorochemicals in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:02.398822+00:00"
+ },
+ {
+  "symbol": "NESTLEIND",
+  "tags": [
+   "food and beverage",
+   "dairy products",
+   "confectionery",
+   "beverages"
+  ],
+  "quote": "engages in the manufacture and sale of food products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:25.835584+00:00"
+ },
+ {
+  "symbol": "NH",
+  "tags": [
+   "healthcare services",
+   "hospital operations",
+   "health insurance",
+   "healthcare it"
+  ],
+  "quote": "Narayana Hrudayalaya Limited provides medical and healthcare services in India, the United Kingdom, and the Cayman Islands.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:41.092229+00:00"
+ },
+ {
+  "symbol": "NHPC",
+  "tags": [
+   "electricity generation",
+   "renewable energy",
+   "engineering services"
+  ],
+  "quote": "engages in the generation, sale, and trading of electricity through hydro, wind, and solar power stations in India and Nepal",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:43.805453+00:00"
+ },
+ {
+  "symbol": "NMDC",
+  "tags": [
+   "iron ore mining",
+   "steel products",
+   "renewable energy",
+   "mineral exploration"
+  ],
+  "quote": "explores for and produces iron ore in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:58.584175+00:00"
+ },
+ {
+  "symbol": "NTPC",
+  "tags": [
+   "electric power generation",
+   "coal mining",
+   "energy trading"
+  ],
+  "quote": "The company generates power from fossil fuels, hydro, solar, wind, nuclear, and renewable energy sources. It also engages in the coal mining and energy trading business.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:37.631001+00:00"
+ },
+ {
+  "symbol": "NTPCGREEN",
+  "tags": [
+   "renewable energy",
+   "solar power",
+   "wind power",
+   "energy consultancy"
+  ],
+  "quote": "NTPC Green Energy Limited engages in the renewable energy generation business in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:35.622346+00:00"
+ },
+ {
+  "symbol": "NYKAA",
+  "tags": [
+   "cosmetics",
+   "personal care",
+   "fashion accessories",
+   "health and wellness",
+   "e-commerce"
+  ],
+  "quote": "manufactures, sells, and distributes beauty and lifestyle products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:11.847787+00:00"
+ },
+ {
+  "symbol": "OBEROIRLTY",
+  "tags": [
+   "real estate development",
+   "hospitality",
+   "property management"
+  ],
+  "quote": "engages in real estate development business in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:05.235863+00:00"
+ },
+ {
+  "symbol": "OFSS",
+  "tags": [
+   "financial software",
+   "it consulting"
+  ],
+  "quote": "provides information technology (IT) solutions to the financial services industry worldwide",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:21.339310+00:00"
+ },
+ {
+  "symbol": "OIL",
+  "tags": [
+   "oil and gas exploration",
+   "oil and gas production",
+   "pipeline transportation",
+   "renewable energy"
+  ],
+  "quote": "Oil India Limited engages in the exploration, development, and production of crude oil and natural gas in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:33.738457+00:00"
+ },
+ {
+  "symbol": "ONGC",
+  "tags": [
+   "oil and gas",
+   "petroleum refining",
+   "petrochemicals"
+  ],
+  "quote": "engages in the exploration, development, and production of crude oil, natural gas, and value-added products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:43.272095+00:00"
+ },
+ {
+  "symbol": "PAYTM",
+  "tags": [
+   "fintech",
+   "payment processing",
+   "financial services",
+   "digital commerce"
+  ],
+  "quote": "One97 Communications Limited engages in the provision of payment, commerce and cloud, and financial services to consumers and merchants in India, the United Arab Emirates, Saudi Arabia, and Singapore.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:24.342443+00:00"
+ },
+ {
+  "symbol": "PERSISTENT",
+  "tags": [
+   "software development",
+   "it consulting",
+   "cloud computing",
+   "artificial intelligence"
+  ],
+  "quote": "Persistent Systems Limited provides software products, services, and technology solutions in India, North America, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:03.965423+00:00"
+ },
+ {
+  "symbol": "PETRONET",
+  "tags": [
+   "natural gas",
+   "energy"
+  ],
+  "quote": "engages in the import, storage, regasification, and supply of liquefied natural gas (LNG) in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:15:39.357191+00:00"
+ },
+ {
+  "symbol": "PFC",
+  "tags": [
+   "non-banking finance",
+   "financial services"
+  ],
+  "quote": "a non-banking finance company, provides financial products and related advisory services",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:58.275182+00:00"
+ },
+ {
+  "symbol": "PHOENIXLTD",
+  "tags": [
+   "real estate",
+   "hospitality"
+  ],
+  "quote": "engages in the operation and management of malls, construction of commercial and residential properties, and hotel business in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:28.925347+00:00"
+ },
+ {
+  "symbol": "PIDILITIND",
+  "tags": [
+   "specialty chemicals",
+   "adhesives",
+   "construction chemicals",
+   "industrial chemicals"
+  ],
+  "quote": "engages in the consumer and industrial specialty chemicals business in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:35.391004+00:00"
+ },
+ {
+  "symbol": "PIRAMALFIN",
+  "tags": [
+   "housing finance",
+   "business lending",
+   "capital markets"
+  ],
+  "quote": "a housing finance company, provides financing solutions to corporate and private customers in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:15.842326+00:00"
+ },
+ {
+  "symbol": "PNB",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "Punjab National Bank provides various banking and financial products and services in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:22.580495+00:00"
+ },
+ {
+  "symbol": "POLICYBZR",
+  "tags": [
+   "fintech",
+   "insurance brokerage",
+   "lending",
+   "payment processing"
+  ],
+  "quote": "PB Fintech Limited operates an online marketplace for insurance and lending products in India and the United Arab Emirates.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:10.179401+00:00"
+ },
+ {
+  "symbol": "POLYCAB",
+  "tags": [
+   "wires and cables",
+   "electrical equipment",
+   "engineering and construction"
+  ],
+  "quote": "Polycab India Limited manufactures and sells wires and cables under the POLYCAB brand in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:48.641933+00:00"
+ },
+ {
+  "symbol": "POWERGRID",
+  "tags": [
+   "electric power transmission",
+   "telecom services",
+   "consultancy services",
+   "solar power generation",
+   "electric vehicle charging"
+  ],
+  "quote": "an electric power transmission utility, engages in the power transmission business in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:31.857982+00:00"
+ },
+ {
+  "symbol": "PREMIERENE",
+  "tags": [
+   "solar energy",
+   "photovoltaics",
+   "energy storage",
+   "electrical equipment",
+   "engineering services"
+  ],
+  "quote": "manufactures, sells, and trades in solar cells and modules in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:25:42.715125+00:00"
+ },
+ {
+  "symbol": "PRESTIGE",
+  "tags": [
+   "real estate development",
+   "property management"
+  ],
+  "quote": "engages in the real estate development and related activities in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:11.115869+00:00"
+ },
+ {
+  "symbol": "RATNAMANI",
+  "tags": [
+   "stainless steel pipes",
+   "carbon steel pipes",
+   "metal tubes",
+   "wind power generation"
+  ],
+  "quote": "engages in the manufacturing of stainless-steel pipes, tubes, and carbon steel pipes in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:52.091555+00:00"
+ },
+ {
+  "symbol": "RECLTD",
+  "tags": [
+   "financial services",
+   "power generation",
+   "power transmission",
+   "power distribution",
+   "solar energy"
+  ],
+  "quote": "engages in the provision of financing services for power generation, transmission, distribution, infrastructure, and logistics projects in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:04.131382+00:00"
+ },
+ {
+  "symbol": "RELIANCE",
+  "tags": [
+   "oil and gas",
+   "petroleum refining",
+   "petrochemicals",
+   "retail",
+   "telecommunications"
+  ],
+  "quote": "Reliance Industries Limited engages in hydrocarbon exploration and production, petroleum refining and marketing, petrochemicals, advanced materials and composites, renewable, financial services, retail, and digital services worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:22.569939+00:00"
+ },
+ {
+  "symbol": "SAIL",
+  "tags": [
+   "steel manufacturing"
+  ],
+  "quote": "a steel-making company, manufactures and sells iron and steel products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:04.159778+00:00"
+ },
+ {
+  "symbol": "SBICARD",
+  "tags": [
+   "credit cards",
+   "payment services",
+   "insurance brokerage"
+  ],
+  "quote": "provides credit cards to individual and corporate customers in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:15.690297+00:00"
+ },
+ {
+  "symbol": "SBILIFE",
+  "tags": [
+   "life insurance"
+  ],
+  "quote": "operates as a life insurance company in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:22.092984+00:00"
+ },
+ {
+  "symbol": "SBIN",
+  "tags": [
+   "banking",
+   "financial services"
+  ],
+  "quote": "State Bank of India provides banking products and services in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:57.364206+00:00"
+ },
+ {
+  "symbol": "SHREECEM",
+  "tags": [
+   "cement",
+   "ready mix concrete",
+   "power generation"
+  ],
+  "quote": "Shree Cement Limited engages in the manufacture and sale of cement and clinker in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:18:36.119298+00:00"
+ },
+ {
+  "symbol": "SHRIRAMFIN",
+  "tags": [
+   "non-banking finance",
+   "insurance",
+   "consumer lending"
+  ],
+  "quote": "Shriram Finance Limited, a non-banking finance company, provides financing services in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:27.122508+00:00"
+ },
+ {
+  "symbol": "SIEMENS",
+  "tags": [
+   "electrical equipment",
+   "railway equipment",
+   "industrial automation",
+   "energy systems"
+  ],
+  "quote": "The Smart Infrastructure supplies products, systems, solutions, and services for transmission and distribution of electrical energy for power utilities, industrial companies, and infrastructure segments.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:09.378155+00:00"
+ },
+ {
+  "symbol": "SJVN",
+  "tags": [
+   "electricity generation",
+   "hydro power",
+   "thermal power",
+   "wind power",
+   "solar power"
+  ],
+  "quote": "engages in the generation and sale of electricity in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:49.697706+00:00"
+ },
+ {
+  "symbol": "SOBHA",
+  "tags": [
+   "real estate development",
+   "construction",
+   "manufacturing"
+  ],
+  "quote": "Sobha Limited engages in the construction, development, sale, management, and operation of residential and commercial real estate under the Sobha brand primarily in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:19:22.648267+00:00"
+ },
+ {
+  "symbol": "SRF",
+  "tags": [
+   "technical textiles",
+   "specialty chemicals",
+   "packaging films",
+   "polymers",
+   "real estate"
+  ],
+  "quote": "SRF Limited manufactures, purchases, and sells technical textiles, chemicals, packaging films, and other polymers.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:41.195484+00:00"
+ },
+ {
+  "symbol": "SUNDARMFIN",
+  "tags": [
+   "non-banking finance",
+   "auto finance",
+   "housing finance",
+   "insurance",
+   "investment management"
+  ],
+  "quote": "operates as a non-banking finance company in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:38.800149+00:00"
+ },
+ {
+  "symbol": "SUNPHARMA",
+  "tags": [
+   "generic pharmaceuticals",
+   "active pharmaceutical ingredients"
+  ],
+  "quote": "a generic pharmaceutical company, develops, manufactures, and markets branded and generic formulations, and active pharmaceutical ingredients (APIs)",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:38.463543+00:00"
+ },
+ {
+  "symbol": "SUPREMEIND",
+  "tags": [
+   "plastics manufacturing",
+   "packaging",
+   "furniture",
+   "industrial products"
+  ],
+  "quote": "The Supreme Industries Limited manufactures and sells plastic products in India.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:54.355838+00:00"
+ },
+ {
+  "symbol": "SWIGGY",
+  "tags": [
+   "food delivery",
+   "e-commerce",
+   "logistics",
+   "supply chain management",
+   "digital advertising"
+  ],
+  "quote": "operates a convenience platform for accessing food and everyday essentials in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:26:17.549700+00:00"
+ },
+ {
+  "symbol": "TATACAP",
+  "tags": [
+   "financial services",
+   "banking",
+   "wealth management",
+   "private equity",
+   "leasing"
+  ],
+  "quote": "provides various financial services to retail, SME, corporate, and institutional customers in India, Singapore, and the United Kingdom",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:55.083192+00:00"
+ },
+ {
+  "symbol": "TATACONSUM",
+  "tags": [
+   "food and beverage",
+   "packaged foods",
+   "beverages",
+   "consumer goods"
+  ],
+  "quote": "manufactures, distributes, and trades in food products in India, the United States, the United Kingdom, and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:45.130898+00:00"
+ },
+ {
+  "symbol": "TATAPOWER",
+  "tags": [
+   "electricity generation",
+   "renewable energy",
+   "power trading",
+   "solar panel manufacturing"
+  ],
+  "quote": "The Tata Power Company Limited engages in the generation, transmission, distribution, and trading of electricity in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:14:10.721631+00:00"
+ },
+ {
+  "symbol": "TATASTEEL",
+  "tags": [
+   "steel manufacturing",
+   "steel distribution"
+  ],
+  "quote": "Tata Steel Limited engages in the manufacture and distribution of steel products in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:49.150428+00:00"
+ },
+ {
+  "symbol": "TCS",
+  "tags": [
+   "information technology services",
+   "consulting",
+   "software development"
+  ],
+  "quote": "Tata Consultancy Services Limited provides information technology (IT) and IT enabled services.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:08:28.500786+00:00"
+ },
+ {
+  "symbol": "TECHM",
+  "tags": [
+   "information technology services",
+   "software development",
+   "cloud computing",
+   "business process services"
+  ],
+  "quote": "Tech Mahindra Limited provides information technology services and solutions in India, the Americas, Europe, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:12:10.430716+00:00"
+ },
+ {
+  "symbol": "THERMAX",
+  "tags": [
+   "industrial equipment",
+   "energy solutions",
+   "chemicals",
+   "renewable energy",
+   "engineering services"
+  ],
+  "quote": "provides energy and environment solutions in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:00.301258+00:00"
+ },
+ {
+  "symbol": "TITAN",
+  "tags": [
+   "watches",
+   "jewelry",
+   "eyewear",
+   "fashion accessories",
+   "automation solutions"
+  ],
+  "quote": "manufactures and sells watches, jewelry, eyewear, fragrances, women's bags, and other accessories and products in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:50.600459+00:00"
+ },
+ {
+  "symbol": "TMCV",
+  "tags": [
+   "automotive manufacturing",
+   "commercial vehicles",
+   "electric vehicles"
+  ],
+  "quote": "engages in the design, manufacture, and sale of automotive vehicles",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:37.592876+00:00"
+ },
+ {
+  "symbol": "TMPV",
+  "tags": [
+   "automotive manufacturing",
+   "electric vehicles",
+   "industrial engines",
+   "automotive parts",
+   "vehicle financing"
+  ],
+  "quote": "designs, develops, manufactures, and sells various automotive vehicles. The company offers passenger and electric vehicles, as well as related spare parts and accessories. It also manufactures engines for industrial applications. In addition, the company provides information technology and vehicle financing services.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:44.628483+00:00"
+ },
+ {
+  "symbol": "TORNTPHARM",
+  "tags": [
+   "pharmaceuticals",
+   "contract manufacturing"
+  ],
+  "quote": "engages in the research, development, manufacturing, marketing, and distribution of branded and generic pharmaceutical formulations",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:12.206846+00:00"
+ },
+ {
+  "symbol": "TORNTPOWER",
+  "tags": [
+   "electricity generation",
+   "renewable energy",
+   "power cables",
+   "natural gas trading"
+  ],
+  "quote": "engages in the generation, renewables, and transmission and distribution of electricity in India",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:21:55.569461+00:00"
+ },
+ {
+  "symbol": "TVSMOTOR",
+  "tags": [
+   "motorcycle manufacturing",
+   "scooter manufacturing",
+   "electric vehicles",
+   "automotive components",
+   "financial services"
+  ],
+  "quote": "engages in the manufacture and sale of automotive vehicles and components, spare parts, and accessories in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:20.160043+00:00"
+ },
+ {
+  "symbol": "UBL",
+  "tags": [
+   "beer",
+   "non-alcoholic beverages"
+  ],
+  "quote": "engages in manufacture, purchase, and sale of beer and non-alcoholic beverages in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:08.704777+00:00"
+ },
+ {
+  "symbol": "ULTRACEMCO",
+  "tags": [
+   "cement",
+   "building materials",
+   "ready-mix concrete"
+  ],
+  "quote": "engages in the manufacturing, marketing, and distribution of building materials in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:09:56.380058+00:00"
+ },
+ {
+  "symbol": "UPL",
+  "tags": [
+   "agrochemicals",
+   "seeds",
+   "specialty chemicals"
+  ],
+  "quote": "manufactures and sells pesticides, insecticides, and micronutrients",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:20:44.668963+00:00"
+ },
+ {
+  "symbol": "VAML",
+  "tags": [
+   "aluminium production",
+   "metallurgical grade alumina",
+   "power generation"
+  ],
+  "quote": "engages in the production of metallurgical grade alumina and aluminium products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:23:31.485794+00:00"
+ },
+ {
+  "symbol": "VBL",
+  "tags": [
+   "beverage manufacturing",
+   "snack manufacturing"
+  ],
+  "quote": "manufactures, bottles, sells, and distributes beverages under the PepsiCo brands in India, Sri Lanka, Nepal, Zambia, Morocco, Zimbabwe, the Democratic Republic of Congo, Mozambique, South Africa, Lesotho, Eswatini, Namibia, and Botswana",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:16:14.485124+00:00"
+ },
+ {
+  "symbol": "VEDL",
+  "tags": [
+   "mining",
+   "oil and gas",
+   "power generation",
+   "steel",
+   "metallurgy"
+  ],
+  "quote": "Vedanta Limited, a diversified natural resources company, explores, extracts, and processes minerals, and oil and gas in India, Europe, China, the United States, Mexico, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:13:47.054394+00:00"
+ },
+ {
+  "symbol": "VOLTAS",
+  "tags": [
+   "air conditioning",
+   "home appliances",
+   "engineering services",
+   "hvac",
+   "water treatment"
+  ],
+  "quote": "Voltas Limited operates as air conditioning and engineering solutions in India, the Middle East, Africa, and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:07.388746+00:00"
+ },
+ {
+  "symbol": "WAAREEENER",
+  "tags": [
+   "solar photovoltaic modules",
+   "power generation"
+  ],
+  "quote": "Waaree Energies Limited manufactures and trades in solar photovoltaic modules in India and internationally.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:24:52.772796+00:00"
+ },
+ {
+  "symbol": "WHIRLPOOL",
+  "tags": [
+   "home appliances"
+  ],
+  "quote": "manufactures and markets home appliances in India and internationally",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:22:24.824449+00:00"
+ },
+ {
+  "symbol": "WIPRO",
+  "tags": [
+   "it services",
+   "it consulting",
+   "business process services",
+   "it products"
+  ],
+  "quote": "Wipro Limited operates as an information technology (IT), consulting, and business process services company worldwide.",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:10:14.208317+00:00"
+ },
+ {
+  "symbol": "ZYDUSLIFE",
+  "tags": [
+   "pharmaceuticals",
+   "medical devices",
+   "consumer health products"
+  ],
+  "quote": "engages in the research, development, production, marketing, distribution, and sale of pharmaceutical products",
+  "source": "business_summary",
+  "tagged_at": "2026-10-13T11:17:23.701345+00:00"
+ }
+]

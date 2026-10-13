@@ -142,3 +142,24 @@ def test_the_research_call_asks_for_a_longer_timeout_than_the_default():
     candidate = Candidate(symbol="X", name="X Ltd", sector="IT", algo_rank=1, probability=.5, action="WATCH")
     aio.run(agent.judge(candidate, "IT"))
     assert seen["timeout"] == settings.research_llm_timeout_s > 30
+
+
+def test_reasoning_effort_reaches_only_gpt_oss_models(monkeypatch, sleeps):
+    """A provider that does not know the field may reject the whole request, so a model that is not a
+    gpt-oss reasoning model must never receive it; the ones that are get it, to stop a tagging call
+    spending 2,000 tokens thinking before a 100-token answer."""
+    import json
+
+    seen: dict[str, dict] = {}
+
+    def handler(request):
+        body = json.loads(request.content)
+        seen[body["model"]] = body
+        return _ok()
+
+    client = _client(handler, monkeypatch)
+    for model in ("openai/gpt-oss-20b", "mistral-large-latest"):
+        asyncio.run(client.complete_json(system="s", user="u", model=model, max_tokens=50,
+                                         reasoning_effort="low"))
+    assert seen["openai/gpt-oss-20b"]["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in seen["mistral-large-latest"]

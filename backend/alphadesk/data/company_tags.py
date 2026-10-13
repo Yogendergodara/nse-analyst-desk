@@ -25,8 +25,17 @@ log = logging.getLogger(__name__)
 MAX_TAGS = 5
 MAX_TAG_LENGTH = 40
 MIN_QUOTE_CHARS = 20
+# A reasoning model spends part of the budget thinking before it writes the JSON. gpt-oss-20b on
+# a company with several businesses (banks, conglomerates) spent all 1,500 tokens thinking and
+# returned nothing (14 of 41 calls, 2026-10-13); at the old 250 it was cut off mid-object.
+TAGGER_MAX_TOKENS = 4000
 
 TAGGER_SYSTEM = """You tag a company's industries from its own business description.
+
+Tag the industries the company ITSELF operates in: what it makes, sells or provides. Do NOT tag
+the industries of its customers or the sectors it serves ("IT services for banks, retailers and
+carmakers" is an IT-services company, not a bank, retailer or carmaker). Put its main business
+first, and make the quote the passage that states that main business.
 
 Reply with ONE JSON object:
 {"tags": ["specialty chemicals", "agrochemicals"], "quote": "<a sentence or phrase copied
@@ -80,7 +89,7 @@ class CompanyTagger:
         try:
             data, _ms = await llm.complete_json(
                 system=TAGGER_SYSTEM, user=f"COMPANY: {name}\nDESCRIPTION: {description}",
-                model=settings.chief_model, max_tokens=250,
+                model=settings.chief_model, max_tokens=TAGGER_MAX_TOKENS, reasoning_effort="low",
             )
         except Exception as exc:
             return TagResult(None, f"tagging call failed: {exc}")
@@ -141,6 +150,30 @@ class CompanyTags:
     def has(self, symbol: str) -> bool:
         return symbol in self._by_symbol
 
+    def dump(self, path) -> int:
+        """Write every tag, with its quote, to a JSON file a person can review. For a machine with
+        no Postgres, where the in-process store would lose the tags when the process ends."""
+        import json
+        from dataclasses import asdict
+        from pathlib import Path
+
+        rows = [asdict(t) for _, t in sorted(self._by_symbol.items())]
+        Path(path).write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
+        return len(rows)
+
+    def load_file(self, path) -> int:
+        """The inverse of `dump`. A missing or unreadable file loads nothing."""
+        import json
+        from pathlib import Path
+
+        try:
+            rows = json.loads(Path(path).read_text(encoding="utf-8"))
+            self._by_symbol = {r["symbol"]: CompanyTag(**r) for r in rows}
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            log.warning("could not load company tags from %s (%s)", path, exc)
+            return 0
+        return len(self._by_symbol)
+
     def tags_for(self, symbol: str) -> list[str]:
         tag = self._by_symbol.get(symbol)
         return list(tag.tags) if tag else []
@@ -153,8 +186,15 @@ class CompanyTags:
 
 
 async def tag_universe(adapter, tagger: CompanyTagger, tags: CompanyTags,
-                       symbols: list[str], concurrency: int = 4) -> dict[str, int]:
-    """Tag every symbol not already tagged. One bad symbol costs only itself."""
+                       symbols: list[str], concurrency: int = 4, pause: float = 0.0,
+                       names: dict[str, str] | None = None,
+                       reasons: dict[str, str] | None = None) -> dict[str, int]:
+    """Tag every symbol not already tagged. One bad symbol costs only itself.
+
+    `pause` (seconds) is held after each model call while its slot is taken, so with
+    `concurrency=1` calls start at least `pause` apart: a free-tier token-per-minute limit is
+    met by pacing, not by retrying into the limit. `reasons` collects why a name was left
+    untagged, by symbol, so a run can be reviewed afterwards."""
     counts = {"tagged": 0, "skipped_existing": 0, "no_description": 0, "rejected": 0, "failed": 0}
     gate = asyncio.Semaphore(concurrency)
 
@@ -172,9 +212,13 @@ async def tag_universe(adapter, tagger: CompanyTagger, tags: CompanyTags,
             if not description:
                 counts["no_description"] += 1
                 return
-            result = await tagger.tag(symbol, symbol, description)
+            result = await tagger.tag(symbol, (names or {}).get(symbol, symbol), description)
+            if pause:
+                await asyncio.sleep(pause)
         if result.tag is None:
             counts["rejected"] += 1
+            if reasons is not None:
+                reasons[symbol] = result.reason
             log.info("did not tag %s: %s", symbol, result.reason)
             return
         await tags.save(result.tag)

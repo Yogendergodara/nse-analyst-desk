@@ -163,8 +163,14 @@ class LLMClient:
         max_tokens: int = 1200,
         timeout: float | None = None,
         temperature: float = 0.2,
+        reasoning_effort: str | None = None,
     ) -> tuple[dict[str, Any], int]:
-        """Return (parsed_json, latency_ms). Raises LLMUnavailable if unusable."""
+        """Return (parsed_json, latency_ms). Raises LLMUnavailable if unusable.
+
+        `reasoning_effort` ("low" / "medium" / "high") is sent only to gpt-oss models, which spend
+        most of their token budget thinking before they write the JSON: a plain extraction (tag a
+        company, read a query) measured 107 tokens at "low" against 800-2,300 unset. Other models
+        and providers never see the field."""
         if not self.enabled:
             provider = getattr(self, "_provider", settings.llm_provider)
             raise LLMUnavailable(f"no usable key for provider={provider!r}")
@@ -210,7 +216,7 @@ class LLMClient:
                 else:
                     text = await self._openai_compat_call(
                         http_base, http_key, candidate, system, user,
-                        max_tokens, temperature, timeout,
+                        max_tokens, temperature, timeout, reasoning_effort,
                     )
                 latency = int((time.perf_counter() - started) * 1000)
                 if breaker is not None:
@@ -249,11 +255,23 @@ class LLMClient:
     async def _openai_compat_call(
         self, http_base: str, http_key: str, model: str, system: str, user: str,
         max_tokens: int, temperature: float, timeout: float,
+        reasoning_effort: str | None = None,
     ) -> str:
         # No `response_format` request: not every provider behind this path
         # honours it the same way, and `_parse_json` below already handles
         # both a bare object and one wrapped in a code fence. One tolerant
         # parser is simpler than four provider-specific strictness contracts.
+        payload: dict[str, Any] = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        if reasoning_effort and model.startswith("openai/gpt-oss"):
+            payload["reasoning_effort"] = reasoning_effort
         for attempt in range(len(RATE_LIMIT_BACKOFF) + 1):
             async with httpx.AsyncClient(
                 base_url=http_base, timeout=timeout, transport=self._transport
@@ -261,15 +279,7 @@ class LLMClient:
                 resp = await client.post(
                     "/chat/completions",
                     headers={"Authorization": f"Bearer {http_key}"},
-                    json={
-                        "model": model,
-                        "max_tokens": max_tokens,
-                        "temperature": temperature,
-                        "messages": [
-                            {"role": "system", "content": system},
-                            {"role": "user", "content": user},
-                        ],
-                    },
+                    json=payload,
                 )
 
             limited = resp.status_code == 429
