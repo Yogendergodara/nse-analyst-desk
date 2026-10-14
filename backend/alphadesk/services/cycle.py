@@ -633,6 +633,8 @@ async def run_cycle(
     profile_result = None
     momentum_scaling: dict | None = None
     profile_scores: dict[str, object] = {}
+    rank_ranges: dict[str, tuple[int, int]] = {}
+    profile_positions: dict[str, int] = {}
     if profile_order:
         raw = profiles_mod.raw_features(
             {s: indicator_sets[s] for s in rankable}, fundamentals, financials)
@@ -684,6 +686,14 @@ async def run_cycle(
             regime={"momentum": momentum_mult} if momentum_mult is not None else None,
         )
         profile_scores = profile_result.scores
+        # H27: how much each name's rank depends on which peers are in the set (bootstrap, seeded).
+        rank_ranges = profiles_mod.rank_ranges(
+            pipeline.profile, raw, sectors,
+            lambda s: profiles_mod.sleeves_for_profile(
+                pipeline.profile, sectors.get(s), tag_map.get(s, ())),
+            features=profiles_mod.FEATURES,
+            regime={"momentum": momentum_mult} if momentum_mult is not None else None)
+        profile_positions = {s: i for i, s in enumerate(profile_result.order, start=1)}
         by_symbol = {c.symbol: c for c in ranked}
         for symbol in profile_result.unranked:
             unranked.append({"symbol": symbol, "reason": profile_result.scores[symbol].flag,
@@ -934,6 +944,9 @@ async def run_cycle(
                 "profile_score": getattr(profile_scores.get(sym), "score", None),
                 "profile_flag": getattr(profile_scores.get(sym), "flag", None),
                 "profile_contributions": getattr(profile_scores.get(sym), "contributions", []),
+                # H27: position in the profile order and its 90% bootstrap range (None if unknown).
+                "profile_rank": profile_positions.get(sym),
+                "rank_range": list(rank_ranges[sym]) if sym in rank_ranges else None,
             }
             queue_by_symbol[sym]["flags"] += dividend_flags.get(sym, [])
             other_income = forensics_mod.other_income_flag(financials.get(sym))
@@ -1082,6 +1095,8 @@ async def run_cycle(
             "momentum_scaling": momentum_scaling,
             "sleeve_weights": profile_result.sleeve_weights,
             "scored": len(profile_result.order), "not_ranked": len(profile_result.unranked),
+            "rank_range": {"draws": profiles_mod.BOOTSTRAP_DRAWS, "seed": profiles_mod.BOOTSTRAP_SEED,
+                           "percentiles": [5, 95]},
             "text": profile_result.trace_lines()}),
         kill_switch=KILL_SWITCH.to_dict(),
         degraded=degraded,

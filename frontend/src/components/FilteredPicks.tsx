@@ -431,6 +431,17 @@ function RowCard({ row }: { row: FilteredRow }) {
         {row.name} · {row.sector}
         {row.conviction != null && <> · conviction {row.conviction.toFixed(1)}</>}
         {row.profile_score != null && <> · profile score {row.profile_score.toFixed(1)}</>}
+        {row.profile_rank != null && row.rank_range && (
+          <span
+            data-testid="rank-range"
+            title="90% bootstrap range: the rank this name gets when the set of peers is resampled. It does not say whether the signal is real."
+          >
+            {' '}· scored #{row.profile_rank}
+            {row.rank_range[0] === row.rank_range[1]
+              ? ''
+              : `, could be #${row.rank_range[0]}–#${row.rank_range[1]}`}
+          </span>
+        )}
       </div>
       {row.profile_flag && <div className="text-[11px] text-warn">{row.profile_flag}</div>}
       {row.flags.filter((f) => f !== row.profile_flag).length > 0 && (

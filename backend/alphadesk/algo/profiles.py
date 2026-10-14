@@ -321,6 +321,65 @@ def score_profile(
 
 
 # =============================================================================================
+# Rank range by bootstrap (H27, N10; Efron 1979)
+# =============================================================================================
+# "Rank 3" and "rank 3, could be anywhere from 2 to 9" are different claims. Each draw resamples the
+# eligible names with replacement and runs `score_profile` on the resample unchanged, so coverage,
+# winsorisation, z-or-percentile and sector neutrality are all recomputed on it. A name's rank in a
+# draw is its position in a set of the original size n: from 1 + n x (share scoring above it) to
+# n x (share scoring above it or level with it), so a tie spans its whole block and identical names
+# read "anywhere from 1 to n", never a confident "1". A name absent from a draw (about 37% of draws)
+# has no rank in it. Seeded: the same request gives the same range. The counts are policy.
+#
+# What it measures: how much a rank depends on which peers happen to be in the set (the
+# standardisation is refitted on each resample). It treats each name's own figures as exact, so it
+# says nothing about whether the signal is real; that is the IC's job.
+BOOTSTRAP_DRAWS = 200
+BOOTSTRAP_SEED = 0
+# Fewer draws than this containing the name and its range is not reported.
+BOOTSTRAP_MIN_DRAWS = 50
+_SEP = "\x00"
+
+
+def rank_ranges(profile: Profile, raw: Mapping[str, Mapping[str, float | None]],
+                sectors: Mapping[str, str], sleeves_for: Callable[[str], SleeveSpec], *,
+                features: Mapping[str, Feature], regime: Mapping[str, float] | None = None,
+                draws: int = BOOTSTRAP_DRAWS, seed: int = BOOTSTRAP_SEED) -> dict[str, tuple[int, int]]:
+    """5th-95th percentile bootstrap rank per symbol, best = 1. Absent for a name ranked in fewer
+    than BOOTSTRAP_MIN_DRAWS draws."""
+    symbols = sorted(raw)
+    n = len(symbols)
+    if n < 2:
+        return {}
+    rng = np.random.default_rng(seed)
+    best: dict[str, list[float]] = {s: [] for s in symbols}
+    worst: dict[str, list[float]] = {s: [] for s in symbols}
+    for _ in range(draws):
+        pick = rng.integers(0, n, n)
+        keys = [f"{symbols[i]}{_SEP}{k}" for k, i in enumerate(pick)]
+        res = score_profile(
+            profile, {k: raw[symbols[i]] for k, i in zip(keys, pick)},
+            {k: sectors.get(symbols[i], "UNKNOWN") for k, i in zip(keys, pick)},
+            lambda k: sleeves_for(k.split(_SEP)[0]), features=features, regime=regime)
+        scored = [(k.split(_SEP)[0], res.scores[k].score) for k in keys if res.scores[k].ranked]
+        names = np.array([s for s, _ in scored])
+        values = np.array([v for _, v in scored], dtype=float)
+        m = len(scored)
+        for s in set(names):
+            v = values[names == s][0]
+            others = values[names != s]                # a name's own copies are not a tie with it
+            above, level = float(np.sum(others > v)), float(np.sum(others == v))
+            best[s].append(1.0 + n * above / m)
+            worst[s].append(1.0 + n * (above + level) / m)
+    out: dict[str, tuple[int, int]] = {}
+    for s in symbols:
+        if len(best[s]) >= BOOTSTRAP_MIN_DRAWS:
+            lo, hi = np.percentile(best[s], 5), np.percentile(worst[s], 95)
+            out[s] = (max(1, int(math.floor(lo))), min(n, int(math.ceil(hi))))
+    return out
+
+
+# =============================================================================================
 # Features, default sleeves, profile composition (H5a)
 # =============================================================================================
 

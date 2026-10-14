@@ -54,6 +54,9 @@ class Candidate:
     profile_flag: str | None = None
     # The profile score taken apart per sleeve and measure (profiles.SymbolScore.contributions).
     profile_contributions: list[dict] = field(default_factory=list)
+    # Position in the profile order (of every scored name) and its 90% bootstrap range (H27).
+    profile_rank: int | None = None
+    rank_range: list[int] | None = None
 
 
 @dataclass
@@ -424,6 +427,7 @@ class FilteredTop:
                     "profile_flag": c.profile_flag,
                     # Unrounded so the reader can add them up to the score; the UI rounds.
                     "contributions": c.profile_contributions,
+                    "profile_rank": c.profile_rank, "rank_range": c.rank_range,
                     "research": v.to_dict(),
                 }
                 for i, (c, v) in enumerate(rows, start=1)

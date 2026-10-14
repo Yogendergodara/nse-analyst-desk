@@ -225,6 +225,10 @@ export interface FilteredRow {
   /** The profile score taken apart: per sleeve and per measure, weight x standardised value.
    *  Unrounded; they sum to the score. Empty under the ranker order. */
   contributions?: SleeveContribution[]
+  /** Position in the profile order (of every scored name) and its 90% bootstrap range [best,
+   *  worst]: how much the rank depends on which peers are in the set. Null when not measured. */
+  profile_rank?: number | null
+  rank_range?: [number, number] | null
   research: FilteredVerdict
 }
 

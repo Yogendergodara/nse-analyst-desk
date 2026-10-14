@@ -659,6 +659,22 @@ def test_the_momentum_weight_is_volatility_scaled_through_the_app(client, header
     assert abs(applied["momentum"] - scaled["momentum"] / total) < 1e-9
 
 
+def test_every_profile_ranked_row_carries_its_bootstrap_rank_range(client, headers, monkeypatch):
+    """H27 wired: 'rank 3' alone overstates what the ranking knows. Every profile-ordered row
+    carries its scored position and a range around it; the list stays in score order."""
+    _agent(monkeypatch)
+    out = _post(client, headers, "top pharma stocks").json()
+    assert out["pipeline"]["order_by"] == "profile_score"
+    assert out["trace"]["rank_range"]["percentiles"] == [5, 95]
+    rows = out["rows"]
+    assert rows
+    ranks = [r["profile_rank"] for r in rows]
+    assert ranks == sorted(ranks)
+    for r in rows:
+        lo, hi = r["rank_range"]
+        assert 1 <= lo <= hi <= out["trace"]["scored"], r
+
+
 def test_the_ranking_panel_says_debt_to_ebitda_is_not_net_debt(client, headers, monkeypatch):
     """Utilities are ranked on debt/EBITDA built from long-term debt alone (no feed has cash). A
     reader comparing it with a broker's net-debt figure would be misled unless the panel says so."""
