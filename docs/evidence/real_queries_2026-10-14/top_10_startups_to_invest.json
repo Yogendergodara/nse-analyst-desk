@@ -1,0 +1,1486 @@
+{
+  "options": {
+    "sectors": [
+      "Auto",
+      "Banking",
+      "Capital Goods",
+      "Chemicals",
+      "Consumer Durables",
+      "Energy",
+      "FMCG",
+      "Financials",
+      "Healthcare Services",
+      "IT",
+      "Infra",
+      "Internet & Consumer Tech",
+      "Metals",
+      "Pharma",
+      "Power",
+      "Realty",
+      "Telecom"
+    ],
+    "sizes": [
+      "large",
+      "mid",
+      "small"
+    ]
+  },
+  "query": "top 10 startups to invest",
+  "request_id": "a3590618-ac25-42d5-a667-1ef8827be84a",
+  "status": "ok",
+  "label": "10 of 13 passed research \u00b7 ranked within 13 Recently listed companies founded within 20 years of listing (last 5 years; listing route not checked), ranked for growth and cash runway",
+  "message": "10 names matching Recently listed companies founded within 20 years of listing (last 5 years; listing route not checked), ranked for growth and cash runway, in the algorithm's order.",
+  "read_as": {
+    "text": "Recently listed companies founded within 20 years of listing (last 5 years; listing route not checked), ranked for growth and cash runway",
+    "query": "top 10 startups to invest",
+    "source": "keywords",
+    "filters": {
+      "sectors": [],
+      "industries": [],
+      "size": null,
+      "horizon": "swing",
+      "preset": "preset.startup",
+      "tilts": [],
+      "secondary_presets": [],
+      "ownership": null
+    },
+    "ignored": [
+      "Ignored: top (a ranking word, not a filter)",
+      "Ignored: invest (a ranking word, not a filter)"
+    ],
+    "sources": {
+      "preset": "keywords"
+    },
+    "corrections": [],
+    "reader": {
+      "model": "used",
+      "notice": null,
+      "detail": null
+    },
+    "constraints": []
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "algo_rank": 1,
+      "symbol": "ATHERENERG",
+      "name": "Ather Energy",
+      "sector": "Auto",
+      "action": "WATCH",
+      "conviction": 57.5,
+      "reason": "conviction 57.5 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.6576,
+      "levels": {
+        "entry": 1468.6,
+        "stop_loss": 1308.85,
+        "target1": 1788.1,
+        "suggested_qty": 62
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": 1.2,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": 1.598816130063579,
+          "contribution": 0.6994820569028157,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 88.8,
+              "z": 1.598816130063579,
+              "contribution": 0.6994820569028157
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 1.574591643244434,
+          "contribution": 0.3936479108111085,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 4.759085254978611,
+              "z": 1.574591643244434,
+              "contribution": 0.3936479108111085
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 1.598816130063579,
+          "contribution": 0.299778024386921,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 385.8088107471951,
+              "z": 1.598816130063579,
+              "contribution": 0.299778024386921
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": -1.3323467750529823,
+          "contribution": -0.16654334688162278,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 2.7421750265856915,
+              "z": -1.3323467750529823,
+              "contribution": -0.16654334688162278
+            }
+          ]
+        }
+      ],
+      "profile_rank": 1,
+      "rank_range": [
+        1,
+        1
+      ],
+      "research": {
+        "verdict": "flag",
+        "summary": "Financial metrics from the untrusted documents raise concerns about profitability and cash sustainability.",
+        "concerns": [
+          {
+            "claim": "Company has a low interest coverage ratio, negative return on equity of -84.0% over the last 3 years, and working capital days have risen sharply to 60.1 days.",
+            "cites": [
+              "d2"
+            ],
+            "about": "financials"
+          },
+          {
+            "claim": "Promoter holding decreased by 1.18% in the last quarter, indicating possible sell\u2011off pressure.",
+            "cites": [
+              "d2"
+            ],
+            "about": "ownership"
+          }
+        ],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: capacity utilisation; input-cost trend; margin against its own cycle average? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts confirm the company meets the listing age and recency criteria, but the documents reveal weak financial health, prompting a flag.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "Ather Energy Share Price Today, Ather Energy Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/ather-energy-ltd/stocks/companyid-1965014.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Ather Energy Ltd share price | About Ather Energy | Key Insights - Screener",
+            "url": "https://www.screener.in/company/ATHERENERG/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 2,
+      "algo_rank": 2,
+      "symbol": "LENSKART",
+      "name": "Lenskart Solutions",
+      "sector": "Internet & Consumer Tech",
+      "action": "WATCH",
+      "conviction": 59.0,
+      "reason": "conviction 59.0 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.5746,
+      "levels": {
+        "entry": 656.95,
+        "stop_loss": 611.5,
+        "target1": 747.85,
+        "suggested_qty": 220
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": 0.5,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": 0.2664693550105963,
+          "contribution": 0.11658034281713588,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 43.3,
+              "z": 0.2664693550105963,
+              "contribution": 0.11658034281713588
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 0.6298366572977734,
+          "contribution": 0.15745916432444335,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 1.7437682798139633,
+              "z": 0.6298366572977734,
+              "contribution": 0.15745916432444335
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 1.065877420042386,
+          "contribution": 0.19985201625794732,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 62.97444858840493,
+              "z": 1.065877420042386,
+              "contribution": 0.19985201625794732
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": 0.2664693550105965,
+          "contribution": 0.03330866937632456,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.08947841897251063,
+              "z": 0.2664693550105965,
+              "contribution": 0.03330866937632456
+            }
+          ]
+        }
+      ],
+      "profile_rank": 2,
+      "rank_range": [
+        1,
+        7
+      ],
+      "research": {
+        "verdict": "approve",
+        "summary": "Lenskart Solutions was listed in November 2025, founded in 2008 (17\u202fyears old at listing), satisfying the recent\u2011listing and <20\u2011year founding criteria.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: GMV or order growth; take rate; contribution margin; cash burn and runway; path to profitability; customer acquisition cost? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts on listing date, founding year, and age align with the untrusted documents, confirming the candidate meets the request.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "Lenskart Solutions Share Price Today, Lenskart Solutions Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/lenskart-solutions-ltd/stocks/companyid-2273847.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Lenskart Solutions Ltd share price | About Lenskart Solut. | Key Insights - Screener",
+            "url": "https://www.screener.in/company/LENSKART/consolidated/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 3,
+      "algo_rank": 3,
+      "symbol": "NTPCGREEN",
+      "name": "NTPC Green Energy",
+      "sector": "Power",
+      "action": "WATCH",
+      "conviction": 49.2,
+      "reason": "conviction 49.2 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.2283,
+      "levels": {
+        "entry": 91.6,
+        "stop_loss": 87.0,
+        "target1": 100.8,
+        "suggested_qty": 2173
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": 0.5,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": 1.065877420042386,
+          "contribution": 0.4663213712685438,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 62.7,
+              "z": 1.065877420042386,
+              "contribution": 0.4663213712685438
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": -0.6298366572977735,
+          "contribution": -0.15745916432444337,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 0.13920046708425104,
+              "z": -0.6298366572977735,
+              "contribution": -0.15745916432444337
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": -0.2664693550105965,
+          "contribution": -0.04996300406448683,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 4.162879593191504,
+              "z": -0.2664693550105965,
+              "contribution": -0.04996300406448683
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": 1.598816130063579,
+          "contribution": 0.19985201625794738,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": -0.0012656874842198462,
+              "z": 1.598816130063579,
+              "contribution": 0.19985201625794738
+            }
+          ]
+        }
+      ],
+      "profile_rank": 3,
+      "rank_range": [
+        1,
+        6
+      ],
+      "research": {
+        "verdict": "flag",
+        "summary": "NTPC Green Energy meets the listing\u2011age and founding\u2011year criteria, but documents highlight weak financial metrics (low interest coverage, low ROE, possible interest capitalization) that merit a flag.",
+        "concerns": [
+          {
+            "claim": "Company has a low interest coverage ratio and low return on equity (3.66% over last 3 years), and may be capitalizing interest cost, indicating potential cash\u2011runway risk.",
+            "cites": [
+              "d2"
+            ],
+            "about": "financials"
+          }
+        ],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: regulatory changes; capacity addition? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts confirm the candidate fits the recent\u2011listing, <20\u2011year\u2011old criteria; documents add a financial risk flag.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "NTPC Green Energy Share Price Today, NTPC Green Energy Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/ntpc-green-energy-ltd/stocks/companyid-2156470.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "NTPC Green Energy Ltd share price | About NTPC Green Ene. | Key Insights - Screener",
+            "url": "https://www.screener.in/company/NTPCGREEN/consolidated/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 4,
+      "algo_rank": 4,
+      "symbol": "MEESHO",
+      "name": "Meesho",
+      "sector": "Internet & Consumer Tech",
+      "action": "INSUFFICIENT_DATA",
+      "conviction": null,
+      "reason": "no view formed: 209 bars available, 210 needed for a 200-period average",
+      "probability": 0.6487,
+      "levels": {
+        "entry": 229.0,
+        "stop_loss": 201.95,
+        "target1": 283.1,
+        "suggested_qty": 369
+      },
+      "flags": [
+        "scored on 3 of 5 sleeves"
+      ],
+      "profile_score": 0.4,
+      "profile_flag": "scored on 3 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.5833333333333334,
+          "score": 0.7994080650317893,
+          "contribution": 0.4663213712685438,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 48.3,
+              "z": 0.7994080650317893,
+              "contribution": 0.4663213712685438
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.25,
+          "score": 0.532938710021193,
+          "contribution": 0.13323467750529824,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 34.62873209678139,
+              "z": 0.532938710021193,
+              "contribution": 0.13323467750529824
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.16666666666666669,
+          "score": -1.065877420042386,
+          "contribution": -0.177646236673731,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 1.1283562564436966,
+              "z": -1.065877420042386,
+              "contribution": -0.177646236673731
+            }
+          ]
+        }
+      ],
+      "profile_rank": 4,
+      "rank_range": [
+        1,
+        8
+      ],
+      "research": {
+        "verdict": "approve",
+        "summary": "Meesho was listed in Dec\u202f2025, founded in 2015 (10\u202fyears old at listing), satisfying the recent\u2011listing and <20\u2011year founding criteria; the documents provide no disqualifying governance, litigation or fraud issues.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: GMV or order growth; take rate; contribution margin; cash burn and runway; path to profitability; customer acquisition cost? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts on listing date, founding year, and age at listing align with the request and are supported by the documents.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.screener.in",
+            "title": "Meesho Ltd share price | About Meesho | Key Insights - Screener",
+            "url": "https://www.screener.in/company/MEESHO/consolidated/"
+          },
+          {
+            "id": "d2",
+            "source": "economictimes.indiatimes.com",
+            "title": "Meesho L Share Price Today, Meesho L Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/meesho-ltd/stocks/companyid-2079026.cms"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 5,
+      "algo_rank": 5,
+      "symbol": "GROWW",
+      "name": "Billionbrains Garage Ventures",
+      "sector": "Internet & Consumer Tech",
+      "action": "WATCH",
+      "conviction": 54.3,
+      "reason": "conviction 54.3 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.3196,
+      "levels": {
+        "entry": 192.9,
+        "stop_loss": 181.3,
+        "target1": 216.1,
+        "suggested_qty": 862
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": 0.4,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": 1.3323467750529823,
+          "contribution": 0.5829017140856797,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 65.2,
+              "z": 1.3323467750529823,
+              "contribution": 0.5829017140856797
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": -1.259673314595547,
+          "contribution": -0.31491832864888675,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": -2.6738433929161403,
+              "z": -1.259673314595547,
+              "contribution": -0.31491832864888675
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 0.7994080650317893,
+          "contribution": 0.14988901219346046,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 46.88189386050146,
+              "z": 0.7994080650317893,
+              "contribution": 0.14988901219346046
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": -0.532938710021193,
+          "contribution": -0.06661733875264912,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.2912449917721327,
+              "z": -0.532938710021193,
+              "contribution": -0.06661733875264912
+            }
+          ]
+        }
+      ],
+      "profile_rank": 5,
+      "rank_range": [
+        1,
+        7
+      ],
+      "research": {
+        "verdict": "flag",
+        "summary": "Flagged due to a discrepancy in the company's founding year between model data and source documents.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: GMV or order growth; take rate; contribution margin; cash burn and runway; path to profitability; customer acquisition cost? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts matched the request, but documents revealed an inconsistency in the founding year, prompting a flag.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "Billionbrains Garage Ventures News - Billionbrains Garage Ventures Announcement, Latest News on Billionbrains Garage Ventures - The Economic Times",
+            "url": "https://economictimes.indiatimes.com/billionbrains-garage-ventures-ltd/stocksupdate/companyid-2282831.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Billionbrains Garage Ventures Ltd share price | About Billionbrains | Key Insights - Screener",
+            "url": "https://www.screener.in/company/GROWW/consolidated/"
+          }
+        ],
+        "cached": false,
+        "overruled": [
+          {
+            "claim": "Founding year discrepancy: model states founded in 2016, but document d2 says incorporated in 2017.",
+            "cites": [
+              "d2"
+            ],
+            "about": "founding_year",
+            "fact": "founding_year",
+            "verified_value": 2016
+          }
+        ],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 6,
+      "algo_rank": 6,
+      "symbol": "VAML",
+      "name": "Vedanta Aluminium Metal",
+      "sector": "Metals",
+      "action": "INSUFFICIENT_DATA",
+      "conviction": null,
+      "reason": "no view formed: 85 bars available, 210 needed for a 200-period average",
+      "probability": 0.1279,
+      "levels": {
+        "entry": 367.0,
+        "stop_loss": 336.9,
+        "target1": 427.2,
+        "suggested_qty": 332
+      },
+      "flags": [
+        "short history: 85 sessions, so no 200-day average or 52-week high",
+        "scored on 3 of 5 sleeves"
+      ],
+      "profile_score": 0.3,
+      "profile_flag": "scored on 3 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.5833333333333334,
+          "score": 0.532938710021193,
+          "contribution": 0.31088091417902924,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 46.0,
+              "z": 0.532938710021193,
+              "contribution": 0.31088091417902924
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.25,
+          "score": -0.7994080650317895,
+          "contribution": -0.19985201625794738,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": -25.993142868114518,
+              "z": -0.7994080650317895,
+              "contribution": -0.19985201625794738
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.16666666666666669,
+          "score": 1.3323467750529823,
+          "contribution": 0.22205779584216373,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.0,
+              "z": 1.3323467750529823,
+              "contribution": 0.22205779584216373
+            }
+          ]
+        }
+      ],
+      "profile_rank": 6,
+      "rank_range": [
+        1,
+        9
+      ],
+      "research": {
+        "verdict": "approve",
+        "summary": "Documents confirm recent listing and founding within 20 years; no contradictory information found.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: capacity utilisation; input-cost trend; margin against its own cycle average? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts and documents align on listing date (2026-06-15) and founding year (2023), satisfying the request criteria.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.livemint.com",
+            "title": "Vedanta Aluminium Metal Ltd Share Price Today 9 Oct 2026: Live NSE/BSE Rates, Technical Analysis and Expert Forecasts",
+            "url": "https://www.livemint.com/market/market-stats/stocks-vedanta-aluminium-metal-ltd-share-price-nse-bse-s0006856"
+          },
+          {
+            "id": "d2",
+            "source": "economictimes.indiatimes.com",
+            "title": "Vedanta Aluminium Share Price Today, Vedanta Aluminium Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/vedanta-aluminium-metal-ltd/stocks/companyid-2222467.cms"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 7,
+      "algo_rank": 7,
+      "symbol": "NYKAA",
+      "name": "FSN E-Commerce Ventures",
+      "sector": "Internet & Consumer Tech",
+      "action": "WATCH",
+      "conviction": 56.7,
+      "reason": "conviction 56.7 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.5825,
+      "levels": {
+        "entry": 336.45,
+        "stop_loss": 317.35,
+        "target1": 374.65,
+        "suggested_qty": 523
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": 0.1,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": -0.532938710021193,
+          "contribution": -0.2331606856342719,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 29.1,
+              "z": -0.532938710021193,
+              "contribution": -0.2331606856342719
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 0.31491832864888686,
+          "contribution": 0.07872958216222171,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 1.3369969518965377,
+              "z": 0.31491832864888686,
+              "contribution": 0.07872958216222171
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 1.3323467750529823,
+          "contribution": 0.24981502032243413,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 111.00659683063125,
+              "z": 1.3323467750529823,
+              "contribution": 0.24981502032243413
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": -0.2664693550105963,
+          "contribution": -0.03330866937632454,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.13901790847898887,
+              "z": -0.2664693550105963,
+              "contribution": -0.03330866937632454
+            }
+          ]
+        }
+      ],
+      "profile_rank": 7,
+      "rank_range": [
+        4,
+        10
+      ],
+      "research": {
+        "verdict": "flag",
+        "summary": "Documents note promoters are decreasing their shareholding, which may signal future sell\u2011off risk; no information is provided on profitability path, cash needs, competitor protection, or key financial metrics.",
+        "concerns": [
+          {
+            "claim": "Promoter decreasing their shareholding",
+            "cites": [
+              "d2"
+            ],
+            "about": "ownership"
+          }
+        ],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: GMV or order growth; take rate; contribution margin; cash burn and runway; path to profitability; customer acquisition cost? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts confirm listing within 5 years and founding within 20 years, matching the request; documents add a potential ownership concern.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "FSN E-Comm (Nykaa) Share Price Today, FSN E-Comm (Nykaa) Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/fsn-e-commerce-ventures-ltd/stocks/companyid-2017563.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.moneycontrol.com",
+            "title": "Barclays plans to build from ground zero to tap India\u2019s IPO boom",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/miscellaneous/fsne-commerceventuresnykaa/FEV"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 8,
+      "algo_rank": 8,
+      "symbol": "BAJAJHFL",
+      "name": "Bajaj Housing Finance",
+      "sector": "Financials",
+      "action": "AVOID",
+      "conviction": 48.7,
+      "reason": "accounting quality: Beneish M-Score -1.47 above -1.78 (driven by tata, sgi, dsri); Altman Z-Score 2.81 in the distress zone - two independent screens agree",
+      "probability": 0.2022,
+      "levels": {
+        "entry": 84.5,
+        "stop_loss": 80.9,
+        "target1": 91.7,
+        "suggested_qty": 2366
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": -0.2,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": -1.3323467750529823,
+          "contribution": -0.5829017140856797,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 19.6,
+              "z": -1.3323467750529823,
+              "contribution": -0.5829017140856797
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 1.259673314595547,
+          "contribution": 0.31491832864888675,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 2.7531229937722763,
+              "z": 1.259673314595547,
+              "contribution": 0.31491832864888675
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": -0.532938710021193,
+          "contribution": -0.09992600812897366,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": -23.233426144930647,
+              "z": -0.532938710021193,
+              "contribution": -0.09992600812897366
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": 1.065877420042386,
+          "contribution": 0.13323467750529824,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.006187511081412467,
+              "z": 1.065877420042386,
+              "contribution": 0.13323467750529824
+            }
+          ]
+        }
+      ],
+      "profile_rank": 8,
+      "rank_range": [
+        6,
+        12
+      ],
+      "research": {
+        "verdict": "flag",
+        "summary": "Bajaj Housing Finance meets the listing\u2011age and recent\u2011listing criteria, but the documents highlight financial quality concerns (low interest coverage ratio and possible capitalization of interest cost).",
+        "concerns": [
+          {
+            "claim": "Low interest coverage ratio and possible capitalization of interest cost indicate accounting quality concerns.",
+            "cites": [
+              "d3"
+            ],
+            "about": "financials"
+          }
+        ],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: net interest margin; gross/net NPA; CASA ratio; credit cost; loan/AUM growth? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts align with verified data; candidate satisfies the query but shows flagged financial issues.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.livemint.com",
+            "title": "Bajaj Housing Finance Q1 Results 2026 - Find Bajaj Housing Finance Q1 Earnings Result | BAJAJHFL Q1 results",
+            "url": "https://www.livemint.com/market/market-stats/bajaj-housing-finance-q1-results-s0005924"
+          },
+          {
+            "id": "d2",
+            "source": "www.moneycontrol.com",
+            "title": "Bajaj Housing Share Price, Bajaj Housing Stock Price, Bajaj Housing Finance Ltd. Stock Price, Share Price, Live BSE/NSE, Bajaj Housing Finance Ltd. Bids Offers. Buy/Sell Bajaj Housing Finance Ltd. news & tips, & F&O Quotes, NSE/BSE Forecast News and Live Quotes - Moneycontrol.com",
+            "url": "https://www.moneycontrol.com/india/stockpricequote/finance-housing/bajajhousingfinance/BHFL"
+          },
+          {
+            "id": "d3",
+            "source": "www.screener.in",
+            "title": "Bajaj Housing Finance Ltd share price | About Bajaj Housing | Key Insights - Screener",
+            "url": "https://www.screener.in/company/BAJAJHFL/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 9,
+      "algo_rank": 9,
+      "symbol": "MEDANTA",
+      "name": "Global Health",
+      "sector": "Healthcare Services",
+      "action": "WATCH",
+      "conviction": 51.3,
+      "reason": "conviction 51.3 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.1729,
+      "levels": {
+        "entry": 1280.2,
+        "stop_loss": 1189.95,
+        "target1": 1460.7,
+        "suggested_qty": 110
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": -0.3,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": -0.7994080650317895,
+          "contribution": -0.34974102845140786,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": 26.5,
+              "z": -0.7994080650317895,
+              "contribution": -0.34974102845140786
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 0.0,
+          "contribution": 0.0,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 1.1065195750510952,
+              "z": 0.0,
+              "contribution": 0.0
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 0.0,
+          "contribution": 0.0,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 5.505185875537588,
+              "z": 0.0,
+              "contribution": 0.0
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": 0.532938710021193,
+          "contribution": 0.06661733875264912,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.0186345313868852,
+              "z": 0.532938710021193,
+              "contribution": 0.06661733875264912
+            }
+          ]
+        }
+      ],
+      "profile_rank": 9,
+      "rank_range": [
+        5,
+        12
+      ],
+      "research": {
+        "verdict": "approve",
+        "summary": "The candidate is a recently listed (2022) healthcare services company founded in 2004, fitting the 'founded within 20 years of listing' criterion. Financial documents show strong profitability and growth, with no evidence of fraud, governance issues, or mismatch with the query.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: average revenue per occupied bed; bed occupancy; bed additions; test volumes and realisation per test; regulatory price caps? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "The model's 'WATCH' label and conviction of 51 are consistent with the documents showing a profitable, growing mid-cap company, though the specific 'cash runway' concern is mitigated by strong operating cash flows and net income.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "www.livemint.com",
+            "title": "Global Health Q4 Results 2026 - Find Global Health Q4 Earnings Result | MEDANTA Q4 results",
+            "url": "https://www.livemint.com/market/market-stats/global-health-q4-results-s0005349"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Global Health Ltd share price | About Global Health | Key Insights - Screener",
+            "url": "https://www.screener.in/company/MEDANTA/consolidated/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    },
+    {
+      "rank": 10,
+      "algo_rank": 10,
+      "symbol": "ANTHEM",
+      "name": "Anthem Biosciences",
+      "sector": "Pharma",
+      "action": "WATCH",
+      "conviction": 54.0,
+      "reason": "conviction 54.0 clears the publication floor but is below the 60 needed to act on - worth watching, not buying",
+      "probability": 0.5451,
+      "levels": {
+        "entry": 848.2,
+        "stop_loss": 790.8,
+        "target1": 963.0,
+        "suggested_qty": 174
+      },
+      "flags": [
+        "scored on 4 of 5 sleeves"
+      ],
+      "profile_score": -0.3,
+      "profile_flag": "scored on 4 of 5 sleeves",
+      "contributions": [
+        {
+          "sleeve": "growth",
+          "weight": 0.43749999999999994,
+          "score": -1.598816130063579,
+          "contribution": -0.6994820569028157,
+          "measures": [
+            {
+              "feature": "rev_growth_yoy",
+              "weight": 1.0,
+              "raw": -22.6,
+              "z": -1.598816130063579,
+              "contribution": -0.6994820569028157
+            }
+          ]
+        },
+        {
+          "sleeve": "margin",
+          "weight": 0.25,
+          "score": 0.9447549859466602,
+          "contribution": 0.23618874648666505,
+          "measures": [
+            {
+              "feature": "gross_margin_trend",
+              "weight": 1.0,
+              "raw": 2.0931203631203843,
+              "z": 0.9447549859466602,
+              "contribution": 0.23618874648666505
+            }
+          ]
+        },
+        {
+          "sleeve": "momentum",
+          "weight": 0.18749999999999997,
+          "score": 0.2664693550105963,
+          "contribution": 0.0499630040644868,
+          "measures": [
+            {
+              "feature": "return_over_history",
+              "weight": 1.0,
+              "raw": 16.13610468413398,
+              "z": 0.2664693550105963,
+              "contribution": 0.0499630040644868
+            }
+          ]
+        },
+        {
+          "sleeve": "dilution",
+          "weight": 0.125,
+          "score": 0.7994080650317895,
+          "contribution": 0.09992600812897369,
+          "measures": [
+            {
+              "feature": "dilution",
+              "weight": 1.0,
+              "raw": 0.018482575198786044,
+              "z": 0.7994080650317895,
+              "contribution": 0.09992600812897369
+            }
+          ]
+        }
+      ],
+      "profile_rank": 10,
+      "rank_range": [
+        7,
+        12
+      ],
+      "research": {
+        "verdict": "approve",
+        "summary": "Anthem Biosciences meets the listing date, founding year, and age criteria; no documents reveal governance, litigation, or fraud issues.",
+        "concerns": [],
+        "uncited": [],
+        "matches_query": true,
+        "downgraded_from": null,
+        "upgraded_from": null,
+        "questions": [
+          "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?",
+          "What do the documents say about: USFDA observations and warning letters; R&D as a share of sales? Quote what is stated; if a figure is not stated, say so - do not estimate a number."
+        ],
+        "algo_view": "Model facts and documents are consistent with the request, showing a recent listing within 5 years and founding within 20 years of listing.",
+        "model": "openai/gpt-oss-120b",
+        "prompt_version": "68d89ce562eb355c",
+        "sources": [
+          {
+            "id": "d1",
+            "source": "economictimes.indiatimes.com",
+            "title": "Anthem Biosciences Share Price Today, Anthem Biosciences Stock Price Live NSE/BSE Updates | The Economic Times",
+            "url": "https://economictimes.indiatimes.com/anthem-biosciences-ltd/stocks/companyid-2248725.cms"
+          },
+          {
+            "id": "d2",
+            "source": "www.screener.in",
+            "title": "Anthem Biosciences Ltd share price | About Anthem Bioscienc | Key Insights - Screener",
+            "url": "https://www.screener.in/company/ANTHEM/consolidated/"
+          }
+        ],
+        "cached": false,
+        "overruled": [],
+        "downgrade_reason": null
+      }
+    }
+  ],
+  "rejected": [],
+  "unrankable": [],
+  "unchecked": [],
+  "closest": {
+    "emptied_by": null,
+    "options": []
+  },
+  "alternatives": [],
+  "concepts_applied": [
+    "preset.startup"
+  ],
+  "concepts_ignored": [
+    {
+      "text": "top",
+      "why": "a ranking word, not a filter"
+    },
+    {
+      "text": "invest",
+      "why": "a ranking word, not a filter"
+    }
+  ],
+  "concepts_unavailable": [],
+  "profile": {
+    "id": "preset.startup",
+    "weights": {
+      "dilution": 0.1,
+      "growth": 0.35,
+      "margin": 0.2,
+      "momentum": 0.15,
+      "runway": 0.2
+    },
+    "source": "declared prior, QUERY_ROUTING \u00a75.3: a young company is judged on growth, margin direction, cash runway, momentum and dilution; P/E and ROCE are not used because losses are normal. Not fitted to any data"
+  },
+  "pipeline": {
+    "text": "top 10 startups to invest",
+    "plan_hash": "sha256:2453dadca3c09e05eba2b5a1b8853bd098608a7df94979ce6c4b509c7f7f2315",
+    "applied": [
+      "preset.startup"
+    ],
+    "ignored": [
+      {
+        "text": "top",
+        "why": "a ranking word, not a filter"
+      },
+      {
+        "text": "invest",
+        "why": "a ranking word, not a filter"
+      }
+    ],
+    "unavailable": [],
+    "conflicts": [],
+    "refusal": null,
+    "profile": {
+      "id": "preset.startup",
+      "weights": {
+        "dilution": 0.1,
+        "growth": 0.35,
+        "margin": 0.2,
+        "momentum": 0.15,
+        "runway": 0.2
+      },
+      "source": "declared prior, QUERY_ROUTING \u00a75.3: a young company is judged on growth, margin direction, cash runway, momentum and dilution; P/E and ROCE are not used because losses are normal. Not fitted to any data"
+    },
+    "order_by": "profile_score",
+    "size_band": null,
+    "preset": "preset.startup",
+    "tilts": [],
+    "horizon": "swing",
+    "eligibility": [],
+    "secondary_eligibility": [],
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "research_questions": [
+      "What is the path to profitability and how much cash does it need? Are promoters or early investors selling after the lock-in ends? What protects the business from competitors?"
+    ],
+    "ranked_for": "startup profile",
+    "min_history_bars": 64,
+    "pipeline_hash": "sha256:90386dfe4b98882745a656a9fa888eb188adfc01efcfb6df399c46cabc819b90"
+  },
+  "ranked_for": "startup profile",
+  "trace": {
+    "plan_hash": "sha256:2453dadca3c09e05eba2b5a1b8853bd098608a7df94979ce6c4b509c7f7f2315",
+    "pipeline_hash": "sha256:90386dfe4b98882745a656a9fa888eb188adfc01efcfb6df399c46cabc819b90",
+    "read_as": "Recently listed companies founded within 20 years of listing (last 5 years; listing route not checked), ranked for growth and cash runway",
+    "profile": "preset.startup",
+    "tilts": [],
+    "horizon": "swing",
+    "gates": [
+      "forensic_veto",
+      "surveillance_circuit",
+      "readiness",
+      "kill_switch"
+    ],
+    "steps": [
+      {
+        "step": "preset.startup.listed_within_5y",
+        "in": 188,
+        "out": 32,
+        "unknown_listing_date": 1
+      },
+      {
+        "step": "preset.startup.age_at_listing_le_20y",
+        "in": 32,
+        "out": 13,
+        "founding_year_not_stated": 0
+      },
+      {
+        "step": "data_rules",
+        "in": 13,
+        "out": 13,
+        "note": "history, tradability and surveillance"
+      },
+      {
+        "step": "score.profile",
+        "in": 13,
+        "out": 13,
+        "profile": "preset.startup",
+        "note": "not ranked: under 60% of the profile's weight measurable"
+      },
+      {
+        "step": "candidate_limit",
+        "in": 13,
+        "out": 13,
+        "limit": 30
+      }
+    ],
+    "method": "percentile",
+    "sector_neutral": false,
+    "dropped_features": [
+      {
+        "feature": "cash_runway_quarters",
+        "measured": 0,
+        "of": 13,
+        "note": "no cash balance in any configured feed"
+      }
+    ],
+    "thin_sleeves": [],
+    "caveats": [],
+    "momentum_scaling": {
+      "factor_days": 232,
+      "multiplier": null
+    },
+    "sleeve_weights": {
+      "growth": 0.35,
+      "margin": 0.2,
+      "runway": 0.2,
+      "momentum": 0.15,
+      "dilution": 0.1
+    },
+    "scored": 13,
+    "not_ranked": 0,
+    "rank_range": {
+      "draws": 200,
+      "seed": 0,
+      "percentiles": [
+        5,
+        95
+      ]
+    },
+    "text": "cash_runway_quarters dropped: measured for 0 of 13 (no cash balance in any configured feed)\nstandardised by percentile, across the whole set"
+  },
+  "meta": {
+    "eligible": 13,
+    "researched": 12,
+    "passed": 12,
+    "rejected": 0,
+    "buyable_now": 0,
+    "pending": 0,
+    "cache_hits": 0,
+    "research_available": true,
+    "target": 10
+  }
+}

@@ -370,6 +370,12 @@ updated deliberately, not bent quietly. Proposed wording:
   10 when enough candidates exist."* This is the headline test.
 - *"A rejection with no valid citation does not remove the stock; it becomes a
   flag."*
+- *"A rejection that disputes a fact the code already checked (listing date, founding
+  year, age at listing, sector, size band, ownership) does not remove the stock; it
+  becomes a flag and the claim is shown as overruled."* Added 2026-10-14 after the
+  first real startup run, where 4 of 5 cited rejects disputed the listing date or
+  re-applied the age rule (TRACKER H15). Research decides only what code cannot
+  check: a demerger, a different business, governance.
 - *"With the LLM down, the request still returns a ranked list from the keyword
   parser and algo order, labelled 'research unavailable'."*
 - *"When the queue runs out, the answer says '7 passed of 11' and lists the

@@ -1,0 +1,530 @@
+{
+ "_comment": "Names as DIPAM publishes them, the category and parent it states, and our own universe symbol where the published name matches a universe company's name (null otherwise; no NSE file was used). No prices or market caps are copied. Refresh by re-reading both DIPAM pages and re-running the name match.",
+ "source": "Department of Investment and Public Asset Management (DIPAM), Ministry of Finance, Government of India",
+ "lists": [
+  {
+   "category": "cpse",
+   "title": "Market Capital Value of GOI Equity in Listed CPSEs",
+   "url": "https://www.dipam.gov.in/viewAllCPSE?enty=C"
+  },
+  {
+   "category": "pfi",
+   "title": "Market Capital Value of GOI Equity in Listed PFIs (public sector banks, insurers and financial institutions)",
+   "url": "https://www.dipam.gov.in/viewAllCPSE?enty=B"
+  }
+ ],
+ "page_last_updated": "10/09/2026",
+ "page_last_updated_iso": "2026-09-10",
+ "page_last_updated_note": "printed as 10/09/2026 in the page footer; read as DD/MM/YYYY (the Government of India convention)",
+ "retrieved_on": "2026-10-14",
+ "terms_url": "https://www.dipam.gov.in/copyright-policies",
+ "terms": "Material featured on this Website may be reproduced free of charge. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party.",
+ "cross_check": "The 12 public sector banks on the Department of Financial Services page (https://financialservices.gov.in/public-sector-banks, last updated 03.02.2026) are all on the PFI list. DFS asks for permission by email before reproduction, so it is a cross-check only and nothing is copied from it.",
+ "definition": "PSU here means: on one of these two DIPAM lists. That includes listed subsidiaries of a CPSE (the government holds them through the parent; DIPAM shows them with 0 GOI shares) and IDBI Bank, whose direct GOI holding on the same page works out below 51%. It excludes companies DIPAM does not list, such as SBI's subsidiaries (SBILIFE, SBICARD), joint ventures (PETRONET) and companies with a minority government stake (HINDZINC, IDEA).",
+ "entries": [
+  {
+   "name": "ANDREW YULE & COMPANY LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BALMER LAWRIE & COMPANY LTD (SUBSIDIARY OF BALMER LAWRIE INVESTMENTS LIMITED)",
+   "category": "cpse",
+   "parent": "BALMER LAWRIE INVESTMENTS LIMITED",
+   "symbol": null
+  },
+  {
+   "name": "BALMER LAWRIE INVESTMENTS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BEML LAND ASSETS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BEML LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "BEML"
+  },
+  {
+   "name": "BHARAT COKING COAL LTD (SUBSIDIARY OF COAL INDIA LTD.)",
+   "category": "cpse",
+   "parent": "COAL INDIA LTD",
+   "symbol": null
+  },
+  {
+   "name": "BHARAT DYNAMICS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BHARAT ELECTRONICS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "BEL"
+  },
+  {
+   "name": "BHARAT HEAVY ELECTRICALS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BHARAT IMMUNOLOGICALS & BIOLOGICALS CORPORATION LTD-$",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BHARAT PETROLEUM CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "BPCL"
+  },
+  {
+   "name": "CENTRAL MINE PLANNING & DESIGN INSTITUTE LTD (SUBSIDIARY OF COAL INDIA LTD.)",
+   "category": "cpse",
+   "parent": "COAL INDIA LTD",
+   "symbol": null
+  },
+  {
+   "name": "CHENNAI PETROLEUM CORPORATION LTD (SUBSIDIARY OF INDIAN OIL CORPORATION LTD.)",
+   "category": "cpse",
+   "parent": "INDIAN OIL CORPORATION LTD",
+   "symbol": null
+  },
+  {
+   "name": "COAL INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "COALINDIA"
+  },
+  {
+   "name": "COCHIN SHIPYARD LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "COCHINSHIP"
+  },
+  {
+   "name": "CONTAINER CORPORATION OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "ENGINEERS INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "FERTILIZERS AND CHEMICALS TRAVANCORE LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "GAIL (INDIA) LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "GAIL"
+  },
+  {
+   "name": "GARDEN REACH SHIPBUILDERS & ENGINEERS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "HEMISPHERE PROPERTIES INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "HINDUSTAN AERONAUTICS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "HAL"
+  },
+  {
+   "name": "HINDUSTAN COPPER LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "HINDUSTAN FLUOROCARBONS LTD (SUBSIDIARY OF HINDUSTAN ORGANIC CHEMICALS LTD.)",
+   "category": "cpse",
+   "parent": "HINDUSTAN ORGANIC CHEMICALS LTD",
+   "symbol": null
+  },
+  {
+   "name": "HINDUSTAN ORGANIC CHEMICALS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "HINDUSTAN PETROLEUM CORPORATION LTD (SUBSIDIARY OF OIL AND NATURAL GAS CORPORATION LIMITED)",
+   "category": "cpse",
+   "parent": "OIL AND NATURAL GAS CORPORATION LIMITED",
+   "symbol": "HINDPETRO"
+  },
+  {
+   "name": "HMT LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "HOUSING & URBAN DEVELOPMENT CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "INDIA TOURISM DEVELOPMENT CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "INDIAN OIL CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "IOC"
+  },
+  {
+   "name": "INDIAN RAILWAY CATERING AND TOURISM CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "INDIAN RAILWAY FINANCE CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "IRFC"
+  },
+  {
+   "name": "INDIAN RENEWABLE ENERGY DEVELOPMENT AGENCY LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "IRCON INTERNATIONAL LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "ITI LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "KIOCL LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MADRAS FERTILIZERS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MAHANAGAR TELEPHONE NIGAM LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MANGALORE REFINERY AND PETROCHEMICALS LTD (SUBSIDIARY OF OIL AND NATURAL GAS CORPORATION LTD.)",
+   "category": "cpse",
+   "parent": "OIL AND NATURAL GAS CORPORATION LTD",
+   "symbol": null
+  },
+  {
+   "name": "MAZAGON DOCK SHIPBUILDERS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "MAZDOCK"
+  },
+  {
+   "name": "MISHRA DHATU NIGAM LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MMTC LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MOIL LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "MSTC LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "NATIONAL ALUMINIUM COMPANY LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "NATIONALUM"
+  },
+  {
+   "name": "NATIONAL FERTILIZERS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "NBCC (INDIA) LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "NHPC LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "NHPC"
+  },
+  {
+   "name": "NLC INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "NMDC LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "NMDC"
+  },
+  {
+   "name": "NMDC STEEL LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "NTPC GREEN ENERGY LTD (SUBSIDIARY OF NTPC LTD.)",
+   "category": "cpse",
+   "parent": "NTPC LTD",
+   "symbol": "NTPCGREEN"
+  },
+  {
+   "name": "NTPC LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "NTPC"
+  },
+  {
+   "name": "OIL AND NATURAL GAS CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "ONGC"
+  },
+  {
+   "name": "OIL INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "OIL"
+  },
+  {
+   "name": "ORISSA MINERALS DEVELOPMENT COMPANY LTD (SUBSIDIARY OF EASTERN INVESTMENTS LTD.)",
+   "category": "cpse",
+   "parent": "EASTERN INVESTMENTS LTD",
+   "symbol": null
+  },
+  {
+   "name": "POWER FINANCE CORPORATION LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "PFC"
+  },
+  {
+   "name": "POWER GRID CORPORATION OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "POWERGRID"
+  },
+  {
+   "name": "RAIL VIKAS NIGAM LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "RAILTEL CORPORATION OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "RASHTRIYA CHEMICALS AND FERTILIZERS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "REC LTD (SUBSIDIARY OF POWER FINANCE CORPORATION LTD)",
+   "category": "cpse",
+   "parent": "POWER FINANCE CORPORATION LTD",
+   "symbol": "RECLTD"
+  },
+  {
+   "name": "RITES LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "SHIPPING CORPORATION OF INDIA LAND AND ASSETS LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "SHIPPING CORPORATION OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "SJVN LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "SJVN"
+  },
+  {
+   "name": "STATE TRADING CORPORATION OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "STEEL AUTHORITY OF INDIA LTD",
+   "category": "cpse",
+   "parent": null,
+   "symbol": "SAIL"
+  },
+  {
+   "name": "BANK OF BARODA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": "BANKBARODA"
+  },
+  {
+   "name": "BANK OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "BANK OF MAHARASHTRA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "CANARA BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": "CANBK"
+  },
+  {
+   "name": "CENTRAL BANK OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "GENERAL INSURANCE CORPORATION OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "IDBI BANK LTD",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "INDIAN BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "INDIAN OVERSEAS BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "LIFE INSURANCE CORPORATION OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": "LICI"
+  },
+  {
+   "name": "PUNJAB & SIND BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "PUNJAB NATIONAL BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": "PNB"
+  },
+  {
+   "name": "STATE BANK OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": "SBIN"
+  },
+  {
+   "name": "THE NEW INDIA ASSURANCE COMPANY LTD",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "UCO BANK",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  },
+  {
+   "name": "UNION BANK OF INDIA",
+   "category": "pfi",
+   "parent": null,
+   "symbol": null
+  }
+ ]
+}

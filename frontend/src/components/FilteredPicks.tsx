@@ -471,6 +471,16 @@ function RowCard({ row }: { row: FilteredRow }) {
           ))}
         </ul>
       )}
+      {(v.overruled ?? []).length > 0 && (
+        <ul className="mt-1 space-y-0.5 text-[11px] text-slate-500" data-testid="overruled">
+          {(v.overruled ?? []).map((o) => (
+            <li key={o.claim}>
+              · overruled (disputes the {o.fact.replace(/_/g, ' ')} the data shows): {o.claim}{' '}
+              <span className="text-slate-600">[{o.cites.join(', ')}]</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }

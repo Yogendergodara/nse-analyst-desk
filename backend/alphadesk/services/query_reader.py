@@ -206,6 +206,9 @@ class QueryReading:
             f.size or "", f.horizon, f.ownership or "",
             ",".join(sorted(c.describe() for c in self.intent.constraints)),
             ",".join(sorted(self.intent.names)),
+            # The preset and tilts change what research is asked ("top startups" and "safe stocks
+            # for beginners" read the same filters otherwise), so they key the verdict cache too.
+            f.preset or "", ",".join(sorted(f.tilts)), ",".join(sorted(f.secondary_presets)),
         ])
 
     def to_dict(self) -> dict:

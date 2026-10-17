@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
-from alphadesk.agents.research_verdict import Verdict
+from alphadesk.agents.research_verdict import Verdict, overrule_verified
 
 BUYABLE = ("BUY", "ACCUMULATE")
 
@@ -57,6 +57,9 @@ class Candidate:
     # Position in the profile order (of every scored name) and its 90% bootstrap range (H27).
     profile_rank: int | None = None
     rank_range: list[int] | None = None
+    # Facts the code holds for this name (sector, size band, listing date, founding year, ownership):
+    # research is told they are verified, and a reject disputing one removes nothing (H15).
+    verified: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -243,11 +246,17 @@ class FilteredTop:
             # or it is not a reject.
             if verdict.verdict == "reject" and not any(c.cites for c in verdict.concerns):
                 verdict.verdict, verdict.downgraded_from = "flag", "reject"
+                verdict.downgrade_reason = verdict.downgrade_reason or "no valid citation"
+            overrule_verified(verdict, candidate.verified)
             self.deps.cache.put(candidate.symbol, signature, verdict)
             return verdict, False
 
-        results = await asyncio.gather(*[one(c) for c in batch])
-        self.cache_hits += sum(1 for _, hit in results if hit)
+        gathered = await asyncio.gather(*[one(c) for c in batch])
+        self.cache_hits += sum(1 for _, hit in gathered if hit)
+        # A cached verdict is a copy (its object is shared), and the verified-facts rule is applied to
+        # it again: it may predate the rule, or this name's facts may have been re-read since.
+        results = [(overrule_verified(_copy_cached(v), c.verified) if hit else v, hit)
+                   for c, (v, hit) in zip(batch, gathered)]
 
         if self.deps.save_verdicts is not None:
             now = datetime.now(timezone.utc).isoformat()
@@ -272,12 +281,7 @@ class FilteredTop:
                 for c, (v, hit) in zip(batch, results)
             ])
 
-        out = []
-        for verdict, hit in results:
-            if hit:
-                verdict = _copy_cached(verdict)
-            out.append(verdict)
-        return out
+        return [verdict for verdict, _ in results]
 
     def _ordering_profile_id(self) -> str | None:
         """The profile whose score ordered the queue, or None when the ranker's order stands."""

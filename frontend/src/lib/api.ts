@@ -201,8 +201,13 @@ export interface FactorICReport {
 export interface FilteredVerdict {
   verdict: 'approve' | 'flag' | 'reject' | 'unavailable'
   summary: string
-  concerns: { claim: string; cites: string[] }[]
+  concerns: { claim: string; cites: string[]; about?: string | null }[]
   uncited: string[]
+  /** Cited claims that disputed a fact the code verified (listing date, sector...): shown, never
+   *  counted. */
+  overruled?: { claim: string; cites: string[]; fact: string }[]
+  /** Why a reject became a flag: "no valid citation" or "contradicts a verified fact". */
+  downgrade_reason?: string | null
   cached: boolean
   model: string
 }

@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Any, Callable, Literal
 
 from fastapi import APIRouter, Depends
@@ -60,6 +60,37 @@ def _app():
     from alphadesk.api import app as app_module
 
     return app_module
+
+
+# Yahoo's price history starts in 1996, so an older company shows its first day of data there: such
+# a date says "listed by then", not when, and is not passed to research as a verified listing date.
+LISTING_DATE_FLOOR = date(1997, 1, 1)
+
+
+def _verified_facts(symbol: str, sector: str, fundamentals: dict, size_of, facts_index,
+                    today: date | None = None) -> dict:
+    """What the code holds for a candidate, for research to take as given (H15). Only facts we have:
+    an unknown is left out, never sent as a guess."""
+    row = fundamentals.get(symbol) or {}
+    out: dict[str, Any] = {"sector": sector}
+    band = size_of.band_of(symbol) if hasattr(size_of, "band_of") else None
+    if band is not None:
+        out["size"] = band
+        out["size_source"] = size_of.describe().get("label")
+    listed = row.get("listing_date")
+    if isinstance(listed, date) and listed >= LISTING_DATE_FLOOR:
+        out["listing_date"] = listed.isoformat()
+        out["listed_years_ago"] = round(((today or date.today()) - listed).days / 365.25, 1)
+    founded = row.get("founded_year")
+    if founded is not None:
+        out["founded_year"] = int(founded)
+        if "listing_date" in out and founded <= listed.year:
+            out["age_at_listing"] = listed.year - int(founded)
+    if row.get("ownership"):
+        out["ownership"] = row["ownership"]
+        out["ownership_source"] = row.get("ownership_source") or (
+            "read from the company's own description; the quote was checked by code")
+    return out
 
 
 def _config() -> FilteredTopConfig:
@@ -164,6 +195,8 @@ async def _build_deps(config: FilteredTopConfig, correct: Correction | None = No
                 profile_flag=q.get("profile_flag"),
                 profile_contributions=q.get("profile_contributions", []),
                 profile_rank=q.get("profile_rank"), rank_range=q.get("rank_range"),
+                verified=_verified_facts(q["symbol"], q["sector"], fundamentals, size_of,
+                                         state.get("company_facts")),
             )
             for q in result.ranked_queue
         ]

@@ -483,6 +483,59 @@ def test_a_startup_query_lists_only_recent_listings_ordered_by_the_startup_profi
     assert "Recently listed" in out["read_as"]["text"]
 
 
+def test_a_reject_citing_a_wrong_listing_year_cannot_remove_a_name_whose_listing_age_the_code_verified(
+        client, headers, monkeypatch):
+    """The 2026-10-13 failure: research 'rejected' PB Fintech (a 2021 IPO) as 'listed in 2010' and
+    HDB Financial (2025) as 'listed in 2016', each with a citation, and both names were removed from a
+    startup list the code had already checked. Research must not re-judge the listing date: the name
+    stays, flagged, with the disputed claim kept visibly as overruled. A reject about something the
+    code cannot check (a demerger) still removes its name."""
+    from datetime import date
+
+    from alphadesk.adapters.mock_nse import MockNSEAdapter
+
+    class Dated(MockNSEAdapter):
+        RECENT: set = set()
+
+        def listing_date(self, symbol):
+            return date(2024, 1, 1) if symbol in self.RECENT else date(1996, 1, 1)
+
+    class WrongYear(ScriptedAgent):
+        seen: dict = {}
+
+        async def judge(self, candidate, reading_text, questions=()):
+            self.seen[candidate.symbol] = dict(candidate.verified)
+            if candidate.algo_rank == 1:
+                return Verdict(symbol=candidate.symbol, verdict="reject", matches_query=False,
+                               summary="not recently listed",
+                               concerns=[Concern("The company was listed in 2010, not within the "
+                                                 "last 5 years", ["d1"])])
+            if candidate.algo_rank == 2:
+                return Verdict(symbol=candidate.symbol, verdict="reject", matches_query=False,
+                               summary="a demerger",
+                               concerns=[Concern("Listed through the demerger of a 1980s business",
+                                                 ["d1"], "listing_route")])
+            return await super().judge(candidate, reading_text, questions)
+
+    adapter = Dated(502)
+    Dated.RECENT = {u["symbol"] for u in adapter.universe() if u["sector"] == "IT"}
+    monkeypatch.setattr(app_module, "adapter", adapter)
+    monkeypatch.setitem(app_module.STATE, "query_metrics", None)
+    agent = WrongYear()
+    monkeypatch.setattr(routes, "RESEARCH_AGENT_FACTORY", lambda: agent)
+
+    out = _post(client, headers, "top 10 startups").json()
+    by_rank = {r["algo_rank"]: r for r in out["rows"]}
+    first = by_rank[1]
+    assert agent.seen[first["symbol"]]["listing_date"] == "2024-01-01"   # research was told
+    assert first["research"]["verdict"] == "flag"
+    assert first["research"]["downgrade_reason"] == "contradicts a verified fact"
+    assert first["research"]["overruled"][0]["fact"] == "listing_date"
+    rejected = {r["symbol"] for r in out["rejected"]}
+    assert first["symbol"] not in rejected
+    assert 2 not in by_rank and len(rejected) == 1                      # the demerger reject stands
+
+
 def test_a_startup_query_on_a_feed_without_listing_dates_is_empty_and_says_so(
         client, headers, monkeypatch):
     monkeypatch.setitem(app_module.STATE, "query_metrics", None)
