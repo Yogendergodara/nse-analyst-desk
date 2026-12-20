@@ -16,6 +16,7 @@ import pytest
 from alphadesk.adapters.mock_nse import get_adapter
 from alphadesk.algo import new_listing as NL
 from alphadesk.data import company_facts as CF
+from alphadesk.data import psu_list as PL
 from alphadesk.services import query_reader as qr
 
 TODAY = date(2026, 9, 30)
@@ -111,11 +112,13 @@ def test_the_founding_year_is_saved_even_when_no_model_is_asked():
 # ---------------------------------------------------------------- PSU / MNC as a query filter
 
 
-def _funds(owners=None, years=None, dates=None):
-    """Fundamentals rows; a symbol in `owners` has had its facts read (value may be None = not stated)."""
+def _funds(owners=None, years=None, dates=None, psu=None):
+    """Fundamentals rows; a symbol in `owners` has had its facts read (value may be None = not stated).
+    Ownership goes through the same merge the app runs; `psu` is DIPAM's list (None = unavailable)."""
     out = {u["symbol"]: {} for u in UNIVERSE}
-    for s, v in (owners or {}).items():
-        out[s]["ownership"] = v
+    for s in out:
+        facts = CF.CompanyFacts(s, ownership=owners[s]) if s in (owners or {}) else None
+        out[s].update(PL.merge_ownership(s, facts, psu))
     for s, v in (years or {}).items():
         out[s]["founded_year"] = v
     for s, v in (dates or {}).items():
@@ -141,30 +144,33 @@ def test_ownership_words_are_read_as_the_filter_and_consumed(words, cls):
     assert not any(w in notes for w in ("psu", "mnc", "public", "multinational")), notes
 
 
-def test_a_psu_query_lists_only_names_whose_disclosure_says_so_and_counts_those_that_do_not_say():
-    """The headline failure: a company whose disclosure is silent shown as a PSU, or counted as a
-    private company. Silent is 'not stated': left out of the list and reported."""
+def test_an_mnc_query_lists_only_names_whose_disclosure_says_so_and_counts_those_that_do_not_say():
+    """The headline failure: a company whose disclosure is silent shown as an MNC, or counted as a
+    domestic company. Silent is 'not stated': left out of the list and reported. (PSU rests on
+    DIPAM's list as well: test_psu_list.py.)"""
     a, b, c, d = SYMS[:4]
-    out = _resolve("psu stocks", _funds(owners={a: "psu", b: "mnc", c: None, d: "psu"}))
+    out = _resolve("mnc stocks", _funds(owners={a: "mnc", b: "psu", c: None, d: "mnc"}))
     assert set(out.symbols) == {a, d}
     assert out.dropped["ownership not stated"] == 1
     assert out.steps[-1]["step"] == "filter.ownership"
 
 
 def test_with_no_ownership_facts_read_the_answer_is_empty_and_says_why_not_the_universe():
-    out = _resolve("psu stocks", _funds())
+    out = _resolve("mnc stocks", _funds())
     assert out.symbols == [] and out.emptied_by == "ownership" and "tag-company-facts" in out.reason
 
 
-def test_when_no_disclosure_names_a_psu_the_answer_is_empty_and_the_reason_says_how_many_were_silent():
-    out = _resolve("psu stocks", _funds(owners={s: None for s in SYMS[:5]}))
+def test_when_no_disclosure_names_an_mnc_the_answer_is_empty_and_the_reason_says_how_many_were_silent():
+    out = _resolve("mnc stocks", _funds(owners={s: None for s in SYMS[:5]}))
     assert out.symbols == [] and out.emptied_by == "ownership" and "5 of 5" in out.reason
 
 
 def test_ownership_combines_with_a_sector_and_the_user_can_drop_it():
     banks = [u["symbol"] for u in UNIVERSE if u["sector"] == "Banking"][:2]
     owners = {s: ("psu" if s == banks[0] else None) for s in banks}
-    out = _resolve("psu banks", _funds(owners=owners))
+    dipam = PL.PsuList(by_symbol={}, source="DIPAM", retrieved_on=TODAY, page_last_updated=None,
+                       unmatched=0)
+    out = _resolve("psu banks", _funds(owners=owners, psu=dipam))
     assert out.symbols == [banks[0]]
     r = qr.apply_correction(_read("psu banks"), drop=("ownership",))
     assert r.filters.ownership is None and r.filters.sectors == ["Banking"]

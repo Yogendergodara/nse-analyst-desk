@@ -580,9 +580,10 @@ async def resolve_reading(
     def step(name: str, before: int, after: int, **extra) -> None:
         steps.append({"step": name, "in": before, "out": after, **extra})
 
-    def result(symbols: list[str], emptied_by: str | None = None, reason: str = "") -> Eligible:
+    def result(symbols: list[str], emptied_by: str | None = None, reason: str = "",
+               unavailable: bool = False) -> Eligible:
         return Eligible(symbols=symbols, reason=reason, emptied_by=emptied_by, dropped=dropped,
-                        unchecked=unchecked, steps=steps)
+                        unchecked=unchecked, steps=steps, unavailable=unavailable)
 
     if (f.sectors or f.industries) and "sector" not in drop:
         wanted_industries = set(f.industries)
@@ -596,23 +597,44 @@ async def resolve_reading(
         if not rows:
             return result([], "sector", "no covered company is in that sector or industry")
 
-    # PSU / MNC from the company's own disclosure. A disclosure that does not say is "not stated",
-    # never "no": those names are counted and left out, not guessed at (H14).
+    # PSU / MNC (H14). PSU rests on DIPAM's list of listed CPSEs/PFIs, plus the model's reading of
+    # the company's own disclosure for PSUs DIPAM does not list (state-government companies); MNC
+    # rests on the disclosure alone. The merge is data/psu_list.merge_ownership. A source that is
+    # unavailable is "ownership not available", never "no PSUs"; a disclosure that does not say is
+    # "not stated", never "no": those names are counted and left out, not guessed at.
     if f.ownership and "ownership" not in drop:
         label = concepts.OWNERSHIP_LABEL[f.ownership]
-        read = [r for r in rows if "ownership" in (fundamentals.get(r["symbol"]) or {})]
-        if not read:
-            return result([], "ownership", (
-                f"{f.ownership.upper()} needs each company's ownership from its own disclosure, and "
-                "none has been read (run `alphadesk tag-company-facts`)"))
+
+        def own(r):
+            return fundamentals.get(r["symbol"]) or {}
+
+        if f.ownership == "psu":
+            read = [r for r in rows if own(r).get("psu_listed") is not None]
+            if not read:
+                return result([], "ownership", (
+                    "ownership is not available: PSU means a company on DIPAM's list of listed "
+                    "CPSEs/PFIs, and that list is missing, unreadable or expired - this is not "
+                    "an answer of no PSUs"), unavailable=True)
+        else:
+            read = [r for r in rows if "ownership_model" in own(r)]
+            if not read:
+                return result([], "ownership", (
+                    f"{f.ownership.upper()} needs each company's ownership from its own disclosure, "
+                    "and none has been read (run `alphadesk tag-company-facts`)"))
         before = len(rows)
-        rows = [r for r in rows if (fundamentals.get(r["symbol"]) or {}).get("ownership") == f.ownership]
+        rows = [r for r in rows if own(r).get("ownership") == f.ownership]
         dropped["ownership"] = before - len(rows)
-        dropped["ownership not stated"] = sum(
-            1 for r in read if (fundamentals.get(r["symbol"]) or {}).get("ownership") is None)
+        dropped["ownership not stated"] = sum(1 for r in read if own(r).get("ownership") is None)
+        extra = ({"on_dipam": sum(1 for r in rows if own(r).get("psu_listed")),
+                  "disclosure_only": sum(1 for r in rows if not own(r).get("psu_listed"))}
+                 if f.ownership == "psu" else {})
         step("filter.ownership", before, len(rows), cls=f.ownership,
-             not_stated=dropped["ownership not stated"], unread=before - len(read))
+             not_stated=dropped["ownership not stated"], unread=before - len(read), **extra)
         if not rows:
+            if f.ownership == "psu":
+                return result([], "ownership", (
+                    f"no company here is on DIPAM's list of listed CPSEs/PFIs or states government "
+                    f"ownership in its disclosure ({len(read)} checked against the list)"))
             return result([], "ownership", (
                 f"no company's disclosure states it is a {label}; "
                 f"{dropped['ownership not stated']} of {len(read)} disclosures do not say either way"))

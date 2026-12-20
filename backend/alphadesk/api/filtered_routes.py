@@ -90,6 +90,7 @@ def _verified_facts(symbol: str, sector: str, fundamentals: dict, size_of, facts
         out["ownership"] = row["ownership"]
         out["ownership_source"] = row.get("ownership_source") or (
             "read from the company's own description; the quote was checked by code")
+        out["ownership_claims"] = row.get("ownership_claims") or []
     return out
 
 

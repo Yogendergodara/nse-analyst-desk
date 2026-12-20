@@ -146,6 +146,50 @@ def test_a_size_query_with_no_classification_returns_labelled_closest_matches(cl
     assert agent.calls == []
 
 
+def _with_psu_list(monkeypatch, psu):
+    """Swap DIPAM's list and drop the cached metrics walk, so the next query merges with it."""
+    monkeypatch.setitem(app_module.STATE, "psu_list", psu)
+    monkeypatch.delitem(app_module.STATE, "query_metrics", raising=False)
+
+
+def test_with_dipams_list_missing_a_psu_query_says_ownership_is_unavailable_not_zero_psus(
+        client, headers, monkeypatch, tmp_path):
+    """None is not 0: a missing list must not come back as an empty '0 PSUs' answer. The main list
+    is empty, says ownership is unavailable, and nothing is researched."""
+    from alphadesk.data.psu_list import load_psu_list
+
+    _with_psu_list(monkeypatch, load_psu_list(tmp_path / "missing.json"))
+    agent = _agent(monkeypatch)
+    out = _post(client, headers, "psu stocks").json()
+
+    assert out["status"] == "no_exact_match" and out["rows"] == []
+    assert out["closest"]["emptied_by"] == "ownership"
+    assert out["unavailable"]["filter"] == "ownership"
+    assert "not available" in out["unavailable"]["reason"] and "DIPAM" in out["message"]
+    assert "No stock" not in out["message"] and "No exact match" not in out["label"]
+    assert agent.calls == []
+
+
+def test_a_psu_query_lists_only_dipams_companies_and_each_row_cites_dipam_with_the_date(
+        client, headers, monkeypatch):
+    """Through the app: the walk merges DIPAM's list into every row, so with no model tags at all
+    a PSU query still finds the listed CPSEs - and each row says the claim is DIPAM's, and when."""
+    from datetime import date
+
+    from alphadesk.data.psu_list import load_psu_list
+
+    psu = load_psu_list(today=date(2026, 10, 14))
+    _with_psu_list(monkeypatch, psu)
+    _agent(monkeypatch)
+    out = _post(client, headers, "psu stocks").json()
+
+    assert out["rows"], out["message"]
+    for row in out["rows"]:
+        assert row["symbol"] in psu.by_symbol
+        assert row["ownership"]["class"] == "psu"
+        assert "DIPAM" in row["ownership"]["source"] and "2026-10-14" in row["ownership"]["source"]
+
+
 def test_a_query_that_means_nothing_still_gets_an_answer(client, headers, monkeypatch):
     _agent(monkeypatch)
     out = _post(client, headers, "xyzzy plugh").json()

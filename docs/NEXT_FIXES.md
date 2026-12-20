@@ -73,15 +73,15 @@ added.
 |---|---|---|---|---|
 | 1 | S-0 | Measure the baseline before changing anything | HIGH | **DONE 2026-09-29**, results in the S-0 section |
 | 2 | P-9 | **Filtered Top 10: LLM → algorithm → LLM research, with backfill** | **HIGHEST** | TODO — needs the `CLAUDE.md` rule sign-off; everything below builds on it |
-| 3 | P-2 | Sector query must rank the whole sector (funnel limits + sector cap) | HIGH | TODO |
+| 3 | P-2 | Sector query must rank the whole sector (funnel limits + sector cap) | HIGH | **DONE-VERIFIED 2026-11-25** for filtered queries; correlation pruning removed there rather than reported, still silent in the main cycle (TRACKER F-P2) |
 | 4 | S-1 | Score once, serve filters from the stored run | HIGH | TODO |
-| 5 | P-1 | Filtered Top 10 endpoint (sector, size, style, horizon) | HIGH | TODO |
+| 5 | P-1 | Filtered Top 10 endpoint (sector, size, style, horizon) | HIGH | BUILT as `POST /api/picks/filtered`; one gap: the response does not say which run the scores came from (TRACKER F-P1, 2026-11-25) |
 | 6 | P-4 | Real market-cap bands | HIGH | **BLOCKED 2026-09-29** - AMFI's Terms of Use forbid storing a significant portion of the list without written approval (see the P-4 section) |
-| 7 | P-6 | Remove the global single-run lock for reads | HIGH | TODO |
+| 7 | P-6 | Remove the global single-run lock for reads | HIGH | **DONE-VERIFIED 2026-11-25** (hermetic: two users at once during a running cycle, overlap proven; TRACKER F-P6) |
 | 8 | S-2 … S-7 | The individual slow steps | MEDIUM | TODO |
-| 9 | P-5 | "Starter" / beginner preset | MEDIUM | TODO — confirm meaning first |
+| 9 | P-5 | "Starter" / beginner preset | MEDIUM | **DONE-VERIFIED 2026-11-25**: every safety check removes the name, Beneish added, red-flag test through the route (TRACKER F-P5) |
 | 10 | P-7 | Small sectors: honest labelling + more real tickers | MEDIUM | TODO |
-| 11 | P-8 | Filter controls on the Picks page | MEDIUM | TODO |
+| 11 | P-8 | Filter controls on the Picks page | MEDIUM | PARTLY BUILT: sector/size controls, label, refusal state; no Style or Horizon picker, no eligible count on a Top 10, no "which run" (TRACKER F-P8, 2026-11-25) |
 | 12 | P-10 | "Startup" = young company: listing route + founding year, quoted | MEDIUM | AGE RULE DONE 2026-10-13 (founding year by code, N = 20); listing route NOT built - no disclosure states it |
 
 ---
@@ -626,16 +626,26 @@ prove the batch path makes fewer calls, not just that it returns data.
 
 - Asking for **chemical** returns every eligible chemical stock, ranked among
   themselves, with the count and an honest label. It is not capped at 3.
+  - **MET (2026-11-25, mock data).** Caller: `POST /api/picks/filtered` -> `run_cycle` in candidate mode (no sector cap, no pick limit). Tests: `test_filtered_picks_api.py::test_every_row_is_a_real_chemical_company_in_the_algorithms_order`, `test_candidate_mode.py::test_no_sector_cap_and_no_pick_limit_in_candidate_mode`; count `meta.eligible` (`test_filtered_top.py`). Run: 28 mock chemicals -> 27 ranked, 1 unranked with its reason, 0 not analysed. Limit: a sector with more than `research_max_candidates` (30) eligible names is cut to 30 and says so (`not_analysed`). TRACKER F-P2 now marked DONE-VERIFIED for sector queries (2026-11-25).
 - A research rejection is always cited and always backfilled from the next
   ranked name. The LLM never adds a ticker or changes the order (P-9).
+  - **MET.** Caller: `filtered_top.run_filtered_top` (backfill) + `research_verdict` (an uncited reject becomes a flag). Tests: `test_filtered_picks_api.py::test_a_rejected_name_is_replaced_and_every_verdict_is_stored` (through the route), `test_research_verdict.py`, `test_filtered_top.py`.
 - Every query gets a result that matches it. When nothing matches exactly,
   labelled closest matches are shown with the reason, never an empty page (P-9).
+  - **MET.** Tests through the route: `test_a_size_query_with_no_classification_returns_labelled_closest_matches`, `test_a_query_that_means_nothing_still_gets_an_answer`. Seen 2026-11-25: when a filter's data is missing (PSU list unavailable) there are no closest options, but the page states the reason - not an empty page.
 - **Mid-cap** returns only mid caps.
+  - **MET** (from the stored AMFI cut-offs). Tests: `test_size_bands.py::test_a_mid_tier_selection_contains_no_large_and_no_small`, `::test_a_mid_tier_query_returns_only_mid_caps_and_shows_the_list_date`. Not re-run on real data in this check.
 - **Starter** returns only names that pass every safety filter.
+  - **MET (2026-11-25).** Caller: `POST /api/picks/filtered` -> `run_cycle` with `preset.beginner`: `beginner_check` adds Beneish (published -1.78 cut-off; not computable = left out as "could not check"), and any safety gate (`hard_veto`, `risk_reward`, `kill_switch`, `data_readiness`, `size_gate`) or surveillance/circuit block removes the name into a labelled "left out for safety" section instead of listing it as AVOID. Test: `test_beginner_safety.py` (through the route, ZZ fixtures, mutation-checked). Real Yahoo, LLM off: 10 listed, none AVOID; 144 left out (135 failed, 9 could not check). The conviction floor is not treated as a safety filter (TRACKER F-P5).
 - Two users can filter at once without a 409.
+  - **MET (2026-11-25, hermetic).** `test_filtered_concurrency.py` - two users at once while the cycle lock is held, both answered, overlap proven, mutation-checked. See TRACKER F-P6.
 - A repeat filtered query on the same run makes zero LLM calls.
+  - **NOT MET.** Research calls are zero on a repeat (`test_a_repeat_request_makes_no_new_research_calls`, and after a restart), but the query reader calls the model on every request: `query_reader.read_query` has no cache, and a run on 2026-11-25 with a counting fake model made 2 reader calls for the same query twice. The API tests use the keyword reader, so they do not see it.
 - Before/after timings from S-0 are written into this file.
+  - **PARTLY MET.** Before: S-0 results. After: S-3 and S-2/S-7 tables in their sections (S-6 in TRACKER). S-1, S-4 and S-5 are not built, so they have no after.
 - Every new module has a production caller and is in `LOAD_BEARING`. Every new
   route is authenticated or deliberately in `PUBLIC_ROUTES`.
+  - **Routes MET:** `test_no_dead_modules.py::test_no_endpoint_is_public_by_accident` walks every route. **Modules: met only for the modules listed** in `LOAD_BEARING` (`test_a_load_bearing_module_has_a_live_caller`); nothing detects a new module that was never added to the list, so "every new module" cannot be proven by a test.
 - A themed or filtered result is still never saved into the desk's accuracy
   record.
+  - **MET.** `test_filtered_picks_api.py::test_a_filtered_result_is_never_saved_as_a_published_run` (through the route).

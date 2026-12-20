@@ -46,6 +46,7 @@ from alphadesk.config import settings
 from alphadesk.data.cache import get_bus, reset_bus
 from alphadesk.data.store import get_store, reset_store
 from alphadesk.data.company_facts import CompanyFactsIndex
+from alphadesk.data.psu_list import load_psu_list, merge_ownership
 from alphadesk.data.company_tags import CompanyTags
 from alphadesk.services.size_bands import market_cap_in_crore
 from alphadesk.domain.constants import calendar_status, market_status
@@ -192,6 +193,12 @@ async def _startup() -> None:
     facts_loaded = await STATE["company_facts"].load()
     if facts_loaded:
         log.info("loaded founding-year / ownership facts for %d companies", facts_loaded)
+    # DIPAM's list of listed CPSEs/PFIs is what "PSU" means (H14). None = unavailable, logged by
+    # the loader: PSU queries then say so instead of answering "no PSUs".
+    STATE["psu_list"] = load_psu_list()
+    if STATE["psu_list"] is not None:
+        log.info("loaded DIPAM's PSU list: %d universe symbols (%d DIPAM names unmatched)",
+                 len(STATE["psu_list"].by_symbol), STATE["psu_list"].unmatched)
     # A repeat filtered query after a restart must not re-research what was already researched.
     await filtered_routes.rehydrate_cache(store)
     restored = await STATE["escalations"].load()
@@ -692,6 +699,10 @@ async def _walk_query_metrics(universe: list[dict]) -> dict[str, dict]:
         facts = STATE.get("company_facts")
         if facts is not None:
             entry.update(facts.fields_for(symbol))
+        # Ownership merges DIPAM's list (authoritative for PSU) with the model's reading; each claim
+        # keeps its source. Run even with no facts: a symbol on DIPAM's list is a PSU regardless.
+        entry.update(merge_ownership(symbol, facts.get(symbol) if facts is not None else None,
+                                     STATE.get("psu_list")))
 
         return symbol, entry
 

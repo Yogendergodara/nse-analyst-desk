@@ -99,3 +99,19 @@ def test_the_status_endpoint_reports_the_calendar():
     with TestClient(app_module.app) as client:
         body = client.get("/api/system/status").json()
     assert "calendar" in body and body["calendar"]["covered_years"]
+
+
+def test_the_mcp_calendar_tool_says_unknown_for_an_uncovered_year_not_no_holidays():
+    """The failure: the tool imported the 2026 list by name, so in 2027 it would hand an agent
+    2026's dates - or, once a year is missing, an empty list that reads as 'no holidays', making
+    Republic Day a session. An uncovered year must say unknown."""
+    from alphadesk.mcp_servers.handlers import trading_calendar
+
+    uncovered = trading_calendar(_at(2027, 1, 26, 11, 0))
+    assert uncovered["year"] == 2027 and uncovered["holidays"] == "unknown"
+    assert uncovered["holidays_known"] is False and uncovered["today_is_trading_day"] == "unknown"
+    assert uncovered["calendar"]["today_covered"] is False
+
+    covered = trading_calendar(_at(2026, 9, 29, 11, 0))
+    assert covered["holidays"] == sorted(str(d) for d in C.NSE_HOLIDAYS_BY_YEAR[2026])
+    assert covered["today_is_trading_day"] is True

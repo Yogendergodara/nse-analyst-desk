@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   api,
   type FilteredCorrection,
+  type FilteredOwnership,
   type FilteredResult,
   type FilteredRow,
 } from '../lib/api'
@@ -170,7 +171,10 @@ function FilteredAnswer({
       <div>
         <h2 className="text-lg font-semibold text-white">{result.label}</h2>
         <p className="text-xs text-slate-500">{result.message}</p>
-        {result.ranked_for && result.status !== 'refused' && (
+        {/* Only when something was ranked: an unavailable filter or an empty list ranked nothing.
+            A partial answer has ranked its names even if none has finished research yet. */}
+        {result.ranked_for && result.status !== 'refused' && !result.unavailable &&
+          (result.rows.length > 0 || result.status === 'partial') && (
           <p className="mt-1 text-[11px] text-slate-500" data-testid="ranked-for">
             Ranked for: <span className="text-slate-300">{result.ranked_for}</span>
             {result.pipeline?.order_by === 'ranker' && " · in the desk ranker's order"}
@@ -187,6 +191,18 @@ function FilteredAnswer({
           </p>
         ))}
       </div>
+
+      {/* A filter whose data is missing: "cannot say", shown as the API gives it - never as 0 results. */}
+      {result.unavailable && (
+        <div
+          className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn"
+          role="alert"
+          data-testid="filter-unavailable"
+        >
+          <strong>Not available{result.unavailable.filter ? ` (${result.unavailable.filter})` : ''}:</strong>{' '}
+          {result.unavailable.reason}
+        </div>
+      )}
 
       {/* A reading by keywords is less forgiving than one by the model: say so before the chips. */}
       {result.read_as.reader?.notice && (
@@ -263,6 +279,12 @@ function FilteredAnswer({
             <Drop label="Remove tilt" disabled={busy} onClick={() => again({ drop: ['tilts'] })} />
           </Chip>
         )}
+        {f.ownership && (
+          <Chip user={result.read_as.sources.ownership === 'user'}>
+            {f.ownership.toUpperCase()}
+            <Drop label="Remove ownership" disabled={busy} onClick={() => again({ drop: ['ownership'] })} />
+          </Chip>
+        )}
         {f.horizon && f.horizon !== 'swing' && (
           <Chip>{f.horizon === 'long' ? 'long term' : f.horizon}</Chip>
         )}
@@ -272,7 +294,7 @@ function FilteredAnswer({
             <Drop label={`Remove ${c}`} disabled={busy} onClick={() => again({ drop: [c] })} />
           </Chip>
         ))}
-        {!f.sectors.length && !f.industries.length && !f.size && !f.preset &&
+        {!f.sectors.length && !f.industries.length && !f.size && !f.preset && !f.ownership &&
           !(f.tilts ?? []).length && !result.read_as.constraints.length &&
           (!f.horizon || f.horizon === 'swing') && (
           <span className="text-warn">nothing understood</span>
@@ -316,6 +338,26 @@ function FilteredAnswer({
               <li key={r.symbol}>
                 <SymbolLink symbol={r.symbol} /> <span className="text-slate-600">#{r.algo_rank}</span> —{' '}
                 {r.reason}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* Beginner: names a safety check removed or could not run - never shown among the picks. */}
+      {result.left_out_for_safety && result.left_out_for_safety.names.length > 0 && (
+        <Card
+          title={`Left out for safety — ${result.left_out_for_safety.names.length} not shown`}
+          subtitle={`${result.left_out_for_safety.failed} failed a check · ${result.left_out_for_safety.could_not_check} could not be checked (missing data is not a pass)`}
+        >
+          <ul className="space-y-1 text-xs text-slate-400" data-testid="left-out-for-safety">
+            {result.left_out_for_safety.names.map((n) => (
+              <li key={n.symbol}>
+                <SymbolLink symbol={n.symbol} />{' '}
+                <span className={n.kind === 'failed' ? 'text-bear' : 'text-warn'}>
+                  {n.kind === 'failed' ? 'failed' : 'could not check'}: {n.checks.join(', ')}
+                </span>{' '}
+                — {n.reason}
               </li>
             ))}
           </ul>
@@ -412,6 +454,44 @@ function Drop({ label, onClick, disabled }: { label: string; onClick: () => void
   )
 }
 
+/**
+ * Who says this is a PSU / MNC. DIPAM's list is authoritative for PSU and is cited with the date it
+ * was read; the model's reading of the company's own description is labelled as such. When the
+ * sources disagree, both claims are shown - never just the winner.
+ */
+function OwnershipNote({ ownership }: { ownership: FilteredOwnership }) {
+  const dipam = ownership.claims.find((c) => c.source === 'dipam')
+  const model = ownership.claims.find((c) => c.source === 'model')
+  const label = ownership.class.toUpperCase()
+  const primary =
+    dipam?.listed
+      ? `${label}, per DIPAM (retrieved ${dipam.retrieved_on ?? 'date unknown'})`
+      : model?.class
+        ? `${label}, per the company's own description (read by a model)`
+        : label
+  // Disagreement: the two sources name different classes, or the model says PSU and DIPAM's list
+  // (which was available) does not have the company.
+  const clash =
+    dipam && model && model.class != null && (dipam.listed ? model.class !== 'psu' : model.class === 'psu')
+  return (
+    <div className="text-[11px]" data-testid="ownership-note" title={ownership.source ?? undefined}>
+      <span className="text-slate-400">{primary}</span>
+      {clash && dipam?.listed && (
+        <div className="text-warn" data-testid="ownership-disagree">
+          Sources disagree: the company's description was read as {model?.class?.toUpperCase()}
+          {model?.parent ? ` (parent: ${model.parent})` : ''}; DIPAM lists it as a PSU.
+        </div>
+      )}
+      {clash && !dipam?.listed && (
+        <div className="text-warn" data-testid="ownership-disagree">
+          Not on DIPAM's list (retrieved {dipam?.retrieved_on ?? 'date unknown'}) — a state or other
+          PSU DIPAM does not cover, or a misreading. Quote: “{model?.quote}”
+        </div>
+      )}
+    </div>
+  )
+}
+
 function RowCard({ row }: { row: FilteredRow }) {
   const v = row.research
   return (
@@ -443,6 +523,7 @@ function RowCard({ row }: { row: FilteredRow }) {
           </span>
         )}
       </div>
+      {row.ownership && <OwnershipNote ownership={row.ownership} />}
       {row.profile_flag && <div className="text-[11px] text-warn">{row.profile_flag}</div>}
       {row.flags.filter((f) => f !== row.profile_flag).length > 0 && (
         <ul className="text-[11px] text-warn" data-testid="row-flags">

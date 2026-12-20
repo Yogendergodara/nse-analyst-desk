@@ -1,0 +1,1424 @@
+{
+ "run_on": "2026-11-25",
+ "query": "safe stocks for beginners",
+ "seconds": 65.3,
+ "what": "Real API, MARKET_ADAPTER=yfinance, every LLM provider 'off' (keyword reader, research unavailable), stored facts file loaded. One run on one day.",
+ "status": "ok",
+ "label": "Top 10 · Beginner-safe: large/mid cap, below-median volatility, liquid, clean books · research unavailable",
+ "message": "10 names matching Beginner-safe: large/mid cap, below-median volatility, liquid, clean books, in the algorithm's order. Research was unavailable, so nothing was reviewed. 144 left out for safety - a deterministic check failed or could not be run (listed separately, never as matches). 2 matching names could not be ranked (listed separately).",
+ "eligible": 171,
+ "listed": 10,
+ "rows": [
+  {
+   "symbol": "LUPIN",
+   "name": "Lupin",
+   "sector": "Pharma",
+   "action": "WATCH"
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "name": "Sun Pharmaceutical",
+   "sector": "Pharma",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "CIPLA",
+   "name": "Cipla",
+   "sector": "Pharma",
+   "action": "WATCH"
+  },
+  {
+   "symbol": "TECHM",
+   "name": "Tech Mahindra",
+   "sector": "IT",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "ITC",
+   "name": "ITC",
+   "sector": "FMCG",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "DRREDDY",
+   "name": "Dr Reddy's Laboratories",
+   "sector": "Pharma",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "name": "Hindustan Unilever",
+   "sector": "FMCG",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "COALINDIA",
+   "name": "Coal India",
+   "sector": "Energy",
+   "action": "WATCH"
+  },
+  {
+   "symbol": "ZYDUSLIFE",
+   "name": "Zydus Lifesciences",
+   "sector": "Pharma",
+   "action": "ACCUMULATE"
+  },
+  {
+   "symbol": "NTPC",
+   "name": "NTPC",
+   "sector": "Power",
+   "action": "WATCH"
+  }
+ ],
+ "left_out_for_safety": {
+  "total": 144,
+  "failed": 135,
+  "could_not_check": 9,
+  "by_rule_any_check": {
+   "altman": 22,
+   "beneish": 25,
+   "beta": 37,
+   "liquidity": 80,
+   "volatility": 84
+  },
+  "by_kind_and_first_check": {
+   "could_not_check:altman": 8,
+   "could_not_check:beneish": 1,
+   "failed:altman": 3,
+   "failed:beneish": 4,
+   "failed:beta": 6,
+   "failed:liquidity": 38,
+   "failed:volatility": 84
+  },
+  "names": [
+   {
+    "symbol": "LGEINDIA",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 81th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "AXISBANK",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.30 is above 1.2"
+   },
+   {
+    "symbol": "PNB",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%"
+   },
+   {
+    "symbol": "PETRONET",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 83th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "AUROPHARMA",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "MANKIND",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 74th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "NAVINFLUOR",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 39% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BHARTIARTL",
+    "kind": "failed",
+    "checks": [
+     "altman"
+    ],
+    "reason": "not beginner-safe: Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "GAIL",
+    "kind": "could_not_check",
+    "checks": [
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "LENSKART",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%"
+   },
+   {
+    "symbol": "GROWW",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; beta 1.22 is above 1.2"
+   },
+   {
+    "symbol": "ATHERENERG",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman"
+    ],
+    "reason": "not beginner-safe: volatility 51% is above the set's median of 29%; Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "NYKAA",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 63th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "ETERNAL",
+    "kind": "failed",
+    "checks": [
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: Beneish M-Score -1.45 is above -1.78 (earnings-manipulation flag); beta 1.34 is above 1.2"
+   },
+   {
+    "symbol": "ICICIBANK",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%"
+   },
+   {
+    "symbol": "SBIN",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "KOTAKBANK",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "ULTRACEMCO",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.23 is above 1.2"
+   },
+   {
+    "symbol": "DIVISLAB",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%"
+   },
+   {
+    "symbol": "APOLLOHOSP",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%"
+   },
+   {
+    "symbol": "DLF",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.43 is above 1.2"
+   },
+   {
+    "symbol": "PHOENIXLTD",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 79th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "ANTHEM",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 92th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "EMCURE",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 96th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "MEDANTA",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 97th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "MEESHO",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman"
+    ],
+    "reason": "not beginner-safe: volatility 38% is above the set's median of 29%; Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "PERSISTENT",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%"
+   },
+   {
+    "symbol": "LT",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.20 is above 1.2"
+   },
+   {
+    "symbol": "BAJFINANCE",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; beta 1.46 is above 1.2"
+   },
+   {
+    "symbol": "GRASIM",
+    "kind": "failed",
+    "checks": [
+     "altman"
+    ],
+    "reason": "not beginner-safe: Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "HDFCLIFE",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "IDFCFIRSTB",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 56th illiquidity percentile (limit 50); beta 1.21 is above 1.2"
+   },
+   {
+    "symbol": "FEDERALBNK",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "OBEROIRLTY",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 86th illiquidity percentile (limit 50); Beneish M-Score -0.73 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "PRESTIGE",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; too illiquid: in the 90th illiquidity percentile (limit 50); beta 1.43 is above 1.2"
+   },
+   {
+    "symbol": "CHOLAFIN",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; beta 1.53 is above 1.2"
+   },
+   {
+    "symbol": "NH",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 95th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "LTTS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%; too illiquid: in the 95th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "ANANDRATHI",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 63th illiquidity percentile (limit 50); Beneish M-Score 450.43 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "ADANIGREEN",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 37% is above the set's median of 29%; too illiquid: in the 56th illiquidity percentile (limit 50); Altman Z is in the distress zone; beta 1.48 is above 1.2"
+   },
+   {
+    "symbol": "COFORGE",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 36% is above the set's median of 29%"
+   },
+   {
+    "symbol": "LAURUSLABS",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 46% is above the set's median of 29%"
+   },
+   {
+    "symbol": "CPPLUS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 43% is above the set's median of 29%; too illiquid: in the 87th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BOSCHLTD",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 66th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "INDUSINDBK",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 43% is above the set's median of 29%; beta 1.31 is above 1.2"
+   },
+   {
+    "symbol": "DABUR",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; too illiquid: in the 86th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "LODHA",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 41% is above the set's median of 29%; too illiquid: in the 66th illiquidity percentile (limit 50); Beneish M-Score -1.43 is above -1.78 (earnings-manipulation flag); beta 1.47 is above 1.2"
+   },
+   {
+    "symbol": "HYUNDAI",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 29% is above the set's median of 29%; too illiquid: in the 66th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "TMCV",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; Altman Z is in the distress zone; beta 1.62 is above 1.2"
+   },
+   {
+    "symbol": "ASTERDM",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 29% is above the set's median of 29%; too illiquid: in the 86th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "TATACONSUM",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "PIDILITIND",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 66th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "IOC",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 60th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BANKBARODA",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%"
+   },
+   {
+    "symbol": "HINDPETRO",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 60th illiquidity percentile (limit 50); beta 1.43 is above 1.2"
+   },
+   {
+    "symbol": "MOTHERSON",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%; beta 1.39 is above 1.2"
+   },
+   {
+    "symbol": "ICICIGI",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BAJAJFINSV",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.20 is above 1.2"
+   },
+   {
+    "symbol": "LTF",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 36% is above the set's median of 29%; too illiquid: in the 74th illiquidity percentile (limit 50); beta 1.48 is above 1.2"
+   },
+   {
+    "symbol": "TATACAP",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 91th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "PAYTM",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 43% is above the set's median of 29%; beta 1.29 is above 1.2"
+   },
+   {
+    "symbol": "TCS",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%"
+   },
+   {
+    "symbol": "HDFCBANK",
+    "kind": "failed",
+    "checks": [
+     "beta"
+    ],
+    "reason": "not beginner-safe: beta 1.24 is above 1.2"
+   },
+   {
+    "symbol": "MAXHEALTH",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%"
+   },
+   {
+    "symbol": "ADANIPOWER",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%"
+   },
+   {
+    "symbol": "BLUESTARCO",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; too illiquid: in the 88th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "SBILIFE",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "GODREJPROP",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; too illiquid: in the 78th illiquidity percentile (limit 50); beta 1.61 is above 1.2"
+   },
+   {
+    "symbol": "CANBK",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%"
+   },
+   {
+    "symbol": "AUBANK",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BALKRISIND",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; too illiquid: in the 93th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "SHREECEM",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 90th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "GMRAIRPORT",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50); Altman Z is in the distress zone; beta 1.30 is above 1.2"
+   },
+   {
+    "symbol": "SHRIRAMFIN",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%; beta 1.78 is above 1.2"
+   },
+   {
+    "symbol": "DIXON",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 36% is above the set's median of 29%; beta 1.27 is above 1.2"
+   },
+   {
+    "symbol": "TORNTPHARM",
+    "kind": "could_not_check",
+    "checks": [
+     "altman"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out"
+   },
+   {
+    "symbol": "HCLTECH",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 29% is above the set's median of 29%"
+   },
+   {
+    "symbol": "MPHASIS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "AIIL",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 44% is above the set's median of 29%; too illiquid: in the 100th illiquidity percentile (limit 50); Beneish M-Score -0.02 is above -1.78 (earnings-manipulation flag); beta 1.57 is above 1.2"
+   },
+   {
+    "symbol": "POLICYBZR",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 80% is above the set's median of 29%; Beneish M-Score -1.56 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "PIRAMALFIN",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 36% is above the set's median of 29%; too illiquid: in the 91th illiquidity percentile (limit 50); Beneish M-Score -0.90 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "MARUTI",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%"
+   },
+   {
+    "symbol": "M&M",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 29% is above the set's median of 29%; beta 1.40 is above 1.2"
+   },
+   {
+    "symbol": "BAJAJ-AUTO",
+    "kind": "failed",
+    "checks": [
+     "beneish"
+    ],
+    "reason": "not beginner-safe: Beneish M-Score -1.69 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "ABB",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 60th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BEL",
+    "kind": "failed",
+    "checks": [
+     "beneish"
+    ],
+    "reason": "not beginner-safe: Beneish M-Score -1.68 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "NAUKRI",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "GODREJCP",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 29% is above the set's median of 29%; too illiquid: in the 66th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "NESTLEIND",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "MRF",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 76th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "AMBUJACEM",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 78th illiquidity percentile (limit 50); beta 1.45 is above 1.2"
+   },
+   {
+    "symbol": "SBICARD",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 88th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "IRFC",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 39% is above the set's median of 29%; too illiquid: in the 81th illiquidity percentile (limit 50); Altman Z is in the distress zone; beta 1.24 is above 1.2"
+   },
+   {
+    "symbol": "SUNDARMFIN",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 98th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "HAVELLS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 38% is above the set's median of 29%; too illiquid: in the 81th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "HDBFS",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 94th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "JINDALSTEL",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 74th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "TATASTEEL",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 56% is above the set's median of 29%"
+   },
+   {
+    "symbol": "ASHOKLEY",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; beta 1.63 is above 1.2"
+   },
+   {
+    "symbol": "JIOFIN",
+    "kind": "failed",
+    "checks": [
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: Beneish M-Score -0.64 is above -1.78 (earnings-manipulation flag); beta 1.43 is above 1.2"
+   },
+   {
+    "symbol": "NMDC",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "VOLTAS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 41% is above the set's median of 29%; too illiquid: in the 83th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "MAZDOCK",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 66th illiquidity percentile (limit 50); Beneish M-Score -0.50 is above -1.78 (earnings-manipulation flag); beta 1.20 is above 1.2"
+   },
+   {
+    "symbol": "NTPCGREEN",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "altman"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 98th illiquidity percentile (limit 50); Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "SWIGGY",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 47% is above the set's median of 29%; Altman Z is in the distress zone; beta 1.31 is above 1.2"
+   },
+   {
+    "symbol": "POWERGRID",
+    "kind": "failed",
+    "checks": [
+     "altman"
+    ],
+    "reason": "not beginner-safe: Altman Z is in the distress zone"
+   },
+   {
+    "symbol": "ADANIENT",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; beta 1.49 is above 1.2"
+   },
+   {
+    "symbol": "BRITANNIA",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "SIEMENS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 83th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "SRF",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 83th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BPCL",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "beta"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 60th illiquidity percentile (limit 50); beta 1.30 is above 1.2"
+   },
+   {
+    "symbol": "COLPAL",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%; too illiquid: in the 87th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "VBL",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%"
+   },
+   {
+    "symbol": "BIOCON",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "FORTIS",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "PFC",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "RECLTD",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 60th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "LICI",
+    "kind": "could_not_check",
+    "checks": [
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: could not check Altman Z: it could not be computed, so distress cannot be ruled out; could not check Beneish M-Score: two years of statements are needed and were not available"
+   },
+   {
+    "symbol": "UPL",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 32% is above the set's median of 29%; too illiquid: in the 74th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "ICICIAMC",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "ENRIN",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 41% is above the set's median of 29%; too illiquid: in the 70th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BAJAJHFL",
+    "kind": "failed",
+    "checks": [
+     "liquidity",
+     "altman",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 94th illiquidity percentile (limit 50); Altman Z is in the distress zone; Beneish M-Score -1.47 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "BHARTIHEXA",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 99th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "TMPV",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman",
+     "beneish",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; Altman Z is in the distress zone; Beneish M-Score -1.55 is above -1.78 (earnings-manipulation flag); beta 1.38 is above 1.2"
+   },
+   {
+    "symbol": "OFSS",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%"
+   },
+   {
+    "symbol": "OIL",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 76th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "MUTHOOTFIN",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 35% is above the set's median of 29%"
+   },
+   {
+    "symbol": "IDEA",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "altman",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%; Altman Z is in the distress zone; beta 1.38 is above 1.2"
+   },
+   {
+    "symbol": "TORNTPOWER",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 96th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "CUMMINSIND",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 55% is above the set's median of 29%"
+   },
+   {
+    "symbol": "SUPREMEIND",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 91th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "LLOYDSME",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 30% is above the set's median of 29%; too illiquid: in the 86th illiquidity percentile (limit 50); Beneish M-Score 4.49 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "INFY",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%"
+   },
+   {
+    "symbol": "BERGEPAINT",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 99th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "NHPC",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 78th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "BHARATFORG",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 60th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "VEDL",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beta"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%; beta 1.21 is above 1.2"
+   },
+   {
+    "symbol": "ALKEM",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 81th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "SAIL",
+    "kind": "failed",
+    "checks": [
+     "volatility"
+    ],
+    "reason": "not beginner-safe: volatility 34% is above the set's median of 29%"
+   },
+   {
+    "symbol": "NATIONALUM",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: volatility 39% is above the set's median of 29%; too illiquid: in the 63th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "HINDZINC",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 33% is above the set's median of 29%; Beneish M-Score -0.85 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "INDUSTOWER",
+    "kind": "failed",
+    "checks": [
+     "liquidity"
+    ],
+    "reason": "not beginner-safe: too illiquid: in the 56th illiquidity percentile (limit 50)"
+   },
+   {
+    "symbol": "WAAREEENER",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 60th illiquidity percentile (limit 50); Beneish M-Score -1.06 is above -1.78 (earnings-manipulation flag)"
+   },
+   {
+    "symbol": "PREMIERENE",
+    "kind": "failed",
+    "checks": [
+     "volatility",
+     "liquidity",
+     "beneish"
+    ],
+    "reason": "not beginner-safe: volatility 31% is above the set's median of 29%; too illiquid: in the 78th illiquidity percentile (limit 50); Beneish M-Score -1.49 is above -1.78 (earnings-manipulation flag)"
+   }
+  ],
+  "by_kind_and_check": {
+   "could_not_check:altman": 8,
+   "could_not_check:beneish": 8,
+   "failed:altman": 14,
+   "failed:beneish": 17,
+   "failed:beta": 37,
+   "failed:liquidity": 80,
+   "failed:volatility": 84
+  },
+  "removed_only_by_beneish": {
+   "failed": [
+    "BAJAJ-AUTO",
+    "BEL"
+   ],
+   "could_not_check": [
+    "GAIL"
+   ],
+   "note": "names whose ONLY reason is Beneish: before this change they would have passed the beginner rules"
+  }
+ },
+ "unrankable": [
+  {
+   "symbol": "ICICIPRULI",
+   "reason": "88 bars of history, need 210",
+   "stage": "data"
+  },
+  {
+   "symbol": "VAML",
+   "reason": "112 bars of history, need 210",
+   "stage": "data"
+  }
+ ],
+ "trace_steps": [
+  {
+   "step": "preset.beginner.size_bands",
+   "in": 188,
+   "out": 171,
+   "bands": [
+    "large",
+    "mid"
+   ]
+  },
+  {
+   "step": "data_rules",
+   "in": 171,
+   "out": 169,
+   "note": "history, tradability and surveillance"
+  },
+  {
+   "step": "eligibility.preset.beginner",
+   "in": 169,
+   "out": 25,
+   "removed": {
+    "not beginner-safe": 144
+   }
+  },
+  {
+   "step": "score.profile",
+   "in": 25,
+   "out": 25,
+   "profile": "preset.beginner",
+   "note": "not ranked: under 60% of the profile's weight measurable"
+  },
+  {
+   "step": "candidate_limit",
+   "in": 25,
+   "out": 25,
+   "limit": 30
+  }
+ ],
+ "any_row_vetoed": [],
+ "model_calls": 0,
+ "caveat": "Beneish M-Score and Altman Z here are computed by code from Yahoo's statements for these real companies; they were not invented. A Beneish flag is a reason to look harder, not a finding of manipulation or fraud - the model has a material false-positive rate (algo/forensics.py), and Yahoo's statement fields have not been checked against the filings. 'could not check' means the inputs were missing, nothing more."
+}

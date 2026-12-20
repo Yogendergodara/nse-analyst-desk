@@ -85,8 +85,11 @@ def test_the_profile_shown_is_the_profile_that_ordered_the_rows(client):
 def test_a_beginner_trace_shows_how_many_the_eligibility_rules_removed(client):
     out = _ask(client, "safe stocks for beginners")
     step = next(s for s in out["trace"]["steps"] if s["step"] == "eligibility.preset.beginner")
-    excluded = [u for u in out["unrankable"] if u["reason"].startswith("not beginner-safe")]
+    # Beginner exclusions are reported in the separate safety section, not among the unrankable.
+    excluded = [u for u in out["left_out_for_safety"]["names"]
+                if u["reason"].startswith("not beginner-safe")]
     assert step["in"] - step["out"] == len(excluded) > 0
+    assert not any(u["reason"].startswith("not beginner-safe") for u in out["unrankable"])
 
 
 def test_a_refused_query_has_a_trace_with_no_steps(client):

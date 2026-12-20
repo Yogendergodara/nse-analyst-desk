@@ -234,7 +234,29 @@ export interface FilteredRow {
    *  worst]: how much the rank depends on which peers are in the set. Null when not measured. */
   profile_rank?: number | null
   rank_range?: [number, number] | null
+  /** Who says this is a PSU / MNC, one claim per source. Null when no source states one. */
+  ownership?: FilteredOwnership | null
   research: FilteredVerdict
+}
+
+export interface OwnershipClaim {
+  source: 'dipam' | 'model'
+  class: 'psu' | 'mnc' | null
+  /** dipam: on the list or not, and the list's citation with its dates. */
+  listed?: boolean
+  citation?: string
+  retrieved_on?: string
+  category?: 'cpse' | 'pfi'
+  /** model: the verbatim quote from the company's own description. */
+  quote?: string | null
+  parent?: string | null
+  parent_country?: string | null
+}
+
+export interface FilteredOwnership {
+  class: 'psu' | 'mnc'
+  source: string | null
+  claims: OwnershipClaim[]
 }
 
 export interface MeasureContribution {
@@ -271,6 +293,7 @@ export interface FilteredResult {
       horizon: string
       preset?: string | null
       tilts?: string[]
+      ownership?: 'psu' | 'mnc' | null
     }
     ignored: ({ text: string; why: string } | string)[]
     sources: Record<string, string>
@@ -284,6 +307,17 @@ export interface FilteredResult {
   unrankable: { symbol?: string; reason?: string }[]
   /** Matched every other filter; a numeric filter could not be checked (value unknown). */
   unchecked?: { symbol: string; field: string; constraint: string; reason: string }[]
+  /** Set when the list is empty because a filter's data is missing (e.g. DIPAM's PSU list):
+   *  "cannot say", never "0 results". Show `reason` as given. */
+  unavailable?: { filter: string | null; reason: string } | null
+  /** Beginner only: names a deterministic safety check removed (`failed`) or could not run
+   *  (`could_not_check`). Never in `rows`. Null for every other query. */
+  left_out_for_safety?: {
+    failed: number
+    could_not_check: number
+    by_rule: Record<string, number>
+    names: { symbol: string; kind: 'failed' | 'could_not_check'; checks: string[]; reason: string }[]
+  } | null
   closest: {
     emptied_by: string | null
     options: { dropped: string; label: string; count: number; symbols: string[] }[]

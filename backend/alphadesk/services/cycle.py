@@ -548,8 +548,19 @@ async def run_cycle(
     # by the beginner profile and must still be dividend payers).
     rules = (tuple(pipeline.eligibility) + tuple(pipeline.secondary_eligibility)
              if candidate_mode and pipeline is not None else ())
-    if candidate_mode and pipeline is not None and (
-            pipeline.preset == presets_mod.BEGINNER.id or any(r.startswith("beginner.") for r in rules)):
+    # Under the beginner rules every name listed must pass EVERY deterministic safety check (P-5):
+    # a name a check rejects, or could not check, is left out and reported - never shown as AVOID.
+    beginner_active = bool(candidate_mode and pipeline is not None and (
+        pipeline.preset == presets_mod.BEGINNER.id or any(r.startswith("beginner.") for r in rules)))
+    if beginner_active:
+        # Surveillance / circuit blocks were already removed by the screener for every query; under
+        # the beginner rules they are reported in the safety section rather than as a data issue.
+        for u in unranked:
+            if u["symbol"] in rejections and u["stage"] == "data":
+                u.update({"stage": "safety", "safety": True, "kind": "failed",
+                          "checks": ["surveillance / circuit"]})
+    beginner_kinds: dict[str, tuple[str, list[str]]] = {}
+    if beginner_active:
         bench_returns = bench.pct_change()
         vols: dict[str, float | None] = {}
         for s in screened_symbols:
@@ -568,10 +579,15 @@ async def run_cycle(
                 "altman_measured": report is not None and report.z_score is not None,
                 "altman_distressed": bool(report is not None and report.z_score is not None
                                           and report.z_score.distressed),
+                "beneish_measured": report is not None and report.m_score is not None,
+                "beneish_m": None if report is None or report.m_score is None else report.m_score.m,
             })
             if verdict.status != "pass":
                 preset_excluded[s] = "not beginner-safe: " + "; ".join(verdict.reasons)
-        unranked += [{"symbol": s, "reason": why, "stage": "preset", "rule": "not beginner-safe"}
+                beginner_kinds[s] = ("failed" if verdict.status == "fail" else "could_not_check",
+                                     list(verdict.rules))
+        unranked += [{"symbol": s, "reason": why, "stage": "preset", "rule": "not beginner-safe",
+                      "safety": True, "kind": beginner_kinds[s][0], "checks": beginner_kinds[s][1]}
                      for s, why in preset_excluded.items()]
 
     # Dividend eligibility and features (H10), from the adapter's dividend SERIES. Every name here
@@ -1029,11 +1045,22 @@ async def run_cycle(
 
     ranked_queue: list[dict] = []
     if candidate_mode:
-        for algo_rank, c in enumerate(ranked, start=1):          # the ranker's order, not conviction's
+        algo_rank = 0
+        for c in ranked:                                         # the ranker's order, not conviction's
             entry = queue_by_symbol.get(c.symbol)
-            if entry is not None:
-                entry["algo_rank"] = algo_rank
-                ranked_queue.append(entry)
+            if entry is None:
+                continue
+            # Beginner: a name a safety gate blocked is LEFT OUT and reported, not listed as AVOID.
+            # The rest keep the ranker's order; the left-out names take no rank.
+            veto = presets_mod.safety_gate(entry.get("blocked_by")) if beginner_active else None
+            if veto is not None:
+                unranked.append({"symbol": c.symbol, "reason": entry["reason"], "stage": "safety",
+                                 "rule": veto[1], "safety": True, "kind": veto[0],
+                                 "checks": [entry["blocked_by"]]})
+                continue
+            algo_rank += 1
+            entry["algo_rank"] = algo_rank
+            ranked_queue.append(entry)
 
     # ------------------------------------------------- stage 5: the book
     #

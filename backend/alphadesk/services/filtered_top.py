@@ -71,6 +71,9 @@ class Eligible:
     # Matched every other filter, but a numeric one could not be checked (value unknown).
     unchecked: list[dict] = field(default_factory=list)
     steps: list[dict] = field(default_factory=list)       # each filter's in / out, in order
+    # True when the list is empty because the data a filter needs is missing, not because nothing
+    # matched: "cannot say", which the response and the UI must not show as "0 results".
+    unavailable: bool = False
 
 
 @dataclass
@@ -199,6 +202,7 @@ class FilteredTop:
         self.no_match_reason = ""
         self.rank_note = ""
         self.emptied_by: str | None = None
+        self.unavailable = False
         self.closest: Closest | None = None
         self.pipeline: Any = None
         self.rank_trace: dict = {}
@@ -307,6 +311,8 @@ class FilteredTop:
         cfg, read_as, n = self.config, self.reading.read_as, len(self.rows)
         if self.status == "refused":
             return f"Not supported: {self.no_match_reason}"
+        if self.status == "no_exact_match" and self.unavailable:
+            return f"Cannot answer {read_as}: {self.emptied_by} data not available"
         if self.status == "no_exact_match":
             return f"No exact match for {read_as}"
 
@@ -337,6 +343,13 @@ class FilteredTop:
         read_as = self.reading.read_as
         if self.status == "refused":
             return f"{self.no_match_reason}. Nothing was ranked and no fallback list is shown."
+        if self.status == "no_exact_match" and self.unavailable:
+            base = (f"{self.no_match_reason[:1].upper()}{self.no_match_reason[1:]}. "
+                    "Nothing is listed as a match because this could not be checked; it is not "
+                    "an empty result.")
+            if self.closest and self.closest.options:
+                base += " The nearest real matches are listed separately below; they do not satisfy the query."
+            return base
         if self.status == "no_exact_match":
             base = (f"No stock in the covered universe matches {read_as}. "
                     f"{self.no_match_reason}".strip())
@@ -353,8 +366,11 @@ class FilteredTop:
             parts.append(f"{len(self.rejected)} rejected on cited evidence and replaced.")
         if self._research_available() is False:
             parts.append("Research was unavailable, so nothing was reviewed.")
-        if self.unrankable:
-            parts.append(f"{len(self.unrankable)} matching names could not be ranked (listed separately).")
+        if self._safety:
+            parts.append(f"{len(self._safety)} left out for safety - a deterministic check failed "
+                         "or could not be run (listed separately, never as matches).")
+        if self._unrankable_only:
+            parts.append(f"{len(self._unrankable_only)} matching names could not be ranked (listed separately).")
         if self.unchecked:
             parts.append(f"{len(self.unchecked)} names could not be checked against a filter "
                          "because the value is unknown (listed separately, not as matches).")
@@ -393,8 +409,37 @@ class FilteredTop:
             add("score.profile", by_stage.get("profile", 0), profile=self.rank_trace["profile"],
                 note="not ranked: under 60% of the profile's weight measurable")
         # What the research loop was given: the candidate limit cuts the tail, never the order.
-        add("candidate_limit", current - self.analysed, limit=self.config.max_candidates)
+        gated = by_stage.get("safety", 0)
+        add("candidate_limit", current - self.analysed - gated, limit=self.config.max_candidates)
+        if gated:
+            add("safety.left_out", gated, note="beginner: a safety gate failed or could not run")
         return steps
+
+    @property
+    def _safety(self) -> list[dict]:
+        return [u for u in self.unrankable if u.get("safety")]
+
+    @property
+    def _unrankable_only(self) -> list[dict]:
+        return [u for u in self.unrankable if not u.get("safety")]
+
+    def _safety_section(self) -> dict | None:
+        """The beginner's 'left out for safety' section: every name, the rule, and whether the
+        check failed or could not be run - counted apart, since 'could not check' is not 'failed'."""
+        left = self._safety
+        if not left:
+            return None
+        by_rule: dict[str, int] = {}
+        for u in left:
+            for check in u.get("checks") or [u.get("rule") or "unknown"]:
+                by_rule[check] = by_rule.get(check, 0) + 1
+        return {
+            "failed": sum(1 for u in left if u.get("kind") == "failed"),
+            "could_not_check": sum(1 for u in left if u.get("kind") == "could_not_check"),
+            "by_rule": dict(sorted(by_rule.items())),
+            "names": [{"symbol": u["symbol"], "kind": u.get("kind"), "checks": u.get("checks", []),
+                       "reason": u["reason"]} for u in left],
+        }
 
     def _contract(self) -> dict:
         """The §10 response contract, derived from the pipeline and the run - no new decisions."""
@@ -432,6 +477,12 @@ class FilteredTop:
                     # Unrounded so the reader can add them up to the score; the UI rounds.
                     "contributions": c.profile_contributions,
                     "profile_rank": c.profile_rank, "rank_range": c.rank_range,
+                    # Who says this is a PSU / MNC: DIPAM with its date, the disclosure with its
+                    # quote, or both (H14). None = no source stated one.
+                    "ownership": ({"class": c.verified["ownership"],
+                                   "source": c.verified.get("ownership_source"),
+                                   "claims": c.verified.get("ownership_claims", [])}
+                                  if c.verified.get("ownership") else None),
                     "research": v.to_dict(),
                 }
                 for i, (c, v) in enumerate(rows, start=1)
@@ -441,8 +492,13 @@ class FilteredTop:
                  "reason": v.summary, "concerns": [x.to_dict() for x in v.concerns]}
                 for c, v in sorted(self.rejected, key=lambda cv: cv[0].algo_rank)
             ],
-            "unrankable": self.unrankable,
+            "unrankable": self._unrankable_only,
+            # Beginner only: names a safety check removed or could not check. Never in `rows`.
+            "left_out_for_safety": self._safety_section(),
             "unchecked": self.unchecked,
+            # Set only when a filter's data is missing: the UI shows `reason` as given, never "0".
+            "unavailable": ({"filter": self.emptied_by, "reason": self.no_match_reason}
+                            if self.unavailable else None),
             "closest": {
                 "emptied_by": self.closest.emptied_by if self.closest else self.emptied_by,
                 "options": self.closest.options if self.closest else [],
@@ -508,6 +564,7 @@ async def run_filtered_top(
         run.status = "no_exact_match"
         run.no_match_reason = eligible.reason
         run.emptied_by = eligible.emptied_by
+        run.unavailable = eligible.unavailable
         run.closest = await deps.closest(reading)
         return run
 

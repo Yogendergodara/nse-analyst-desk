@@ -1,0 +1,444 @@
+{
+ "run_on": "2026-11-25",
+ "what": "Live filtered-picks queries against the real API (MARKET_ADAPTER=yfinance), every LLM provider set to 'off' (keyword reader, research unavailable), stored facts loaded from docs/evidence/company_facts.json, DIPAM list data/reference/psu_listed.json (retrieved 2026-10-14, 28 universe symbols).",
+ "runs": [
+  {
+   "query": "psu stocks",
+   "http": 200,
+   "seconds": 10.5,
+   "status": "ok",
+   "label": "Top 10 · PSU (on DIPAM's list, or disclosure states government ownership) · research unavailable",
+   "message": "10 names matching PSU (on DIPAM's list, or disclosure states government ownership), in the algorithm's order. Research was unavailable, so nothing was reviewed.",
+   "read_as": {
+    "sectors": [],
+    "industries": [],
+    "size": null,
+    "horizon": "swing",
+    "preset": null,
+    "tilts": [],
+    "secondary_presets": [],
+    "ownership": "psu"
+   },
+   "reader": {
+    "model": "off",
+    "notice": "AI reading unavailable, read by keywords",
+    "detail": "no model configured"
+   },
+   "unavailable": null,
+   "count": 10,
+   "names": [
+    {
+     "symbol": "PNB",
+     "name": "Punjab National Bank",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "PUNJAB NATIONAL BANK",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "GAIL",
+     "name": "GAIL India",
+     "sector": "Energy",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "GAIL (INDIA) LTD",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "SBIN",
+     "name": "State Bank of India",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "STATE BANK OF INDIA",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "BANKBARODA",
+     "name": "Bank of Baroda",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "BANK OF BARODA",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "BEML",
+     "name": "BEML Ltd",
+     "sector": "Capital Goods",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "BEML LTD",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "IOC",
+     "name": "Indian Oil Corporation",
+     "sector": "Energy",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "INDIAN OIL CORPORATION LTD",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "CANBK",
+     "name": "Canara Bank",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "CANARA BANK",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "HAL",
+     "name": "Hindustan Aeronautics",
+     "sector": "Capital Goods",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "HINDUSTAN AERONAUTICS LTD",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "HINDPETRO",
+     "name": "Hindustan Petroleum Corporation",
+     "sector": "Energy",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE (parent: OIL AND NATURAL GAS CORPORATION LIMITED)",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "HINDUSTAN PETROLEUM CORPORATION LTD (SUBSIDIARY OF OIL AND NATURAL GAS CORPORATION LIMITED)",
+        "parent": "OIL AND NATURAL GAS CORPORATION LIMITED"
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "BEL",
+     "name": "Bharat Electronics",
+     "sector": "Capital Goods",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed CPSE",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "cpse",
+        "dipam_name": "BHARAT ELECTRONICS LTD",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    }
+   ],
+   "every_name_on_dipam": true,
+   "unrankable": [],
+   "rejected": [],
+   "closest": {
+    "emptied_by": null,
+    "options": []
+   },
+   "ownership_filter_step": null,
+   "meta": {
+    "eligible": 28,
+    "researched": 12,
+    "passed": 12,
+    "rejected": 0,
+    "buyable_now": 8,
+    "pending": 0,
+    "cache_hits": 0,
+    "research_available": false,
+    "target": 10
+   }
+  },
+  {
+   "query": "psu banks",
+   "http": 200,
+   "seconds": 3.5,
+   "status": "ok",
+   "label": "All 4 ranked within Banking · PSU (on DIPAM's list, or disclosure states government ownership) · research unavailable",
+   "message": "4 names matching Banking · PSU (on DIPAM's list, or disclosure states government ownership), in the algorithm's order. Research was unavailable, so nothing was reviewed.",
+   "read_as": {
+    "sectors": [
+     "Banking"
+    ],
+    "industries": [],
+    "size": null,
+    "horizon": "swing",
+    "preset": null,
+    "tilts": [],
+    "secondary_presets": [],
+    "ownership": "psu"
+   },
+   "reader": {
+    "model": "off",
+    "notice": "AI reading unavailable, read by keywords",
+    "detail": "no model configured"
+   },
+   "unavailable": null,
+   "count": 4,
+   "names": [
+    {
+     "symbol": "PNB",
+     "name": "Punjab National Bank",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "PUNJAB NATIONAL BANK",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "BANKBARODA",
+     "name": "Bank of Baroda",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "BANK OF BARODA",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "SBIN",
+     "name": "State Bank of India",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "STATE BANK OF INDIA",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    },
+    {
+     "symbol": "CANBK",
+     "name": "Canara Bank",
+     "sector": "Banking",
+     "on_dipam": true,
+     "ownership": {
+      "class": "psu",
+      "source": "on the DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10) as a listed public sector financial institution",
+      "claims": [
+       {
+        "source": "dipam",
+        "class": "psu",
+        "listed": true,
+        "citation": "DIPAM list of listed CPSEs/PFIs (retrieved 2026-10-14, page last updated 2026-09-10)",
+        "retrieved_on": "2026-10-14",
+        "category": "pfi",
+        "dipam_name": "CANARA BANK",
+        "parent": null
+       }
+      ]
+     },
+     "research": "unavailable"
+    }
+   ],
+   "every_name_on_dipam": true,
+   "unrankable": [],
+   "rejected": [],
+   "closest": {
+    "emptied_by": null,
+    "options": []
+   },
+   "ownership_filter_step": null,
+   "meta": {
+    "eligible": 4,
+    "researched": 4,
+    "passed": 4,
+    "rejected": 0,
+    "buyable_now": 4,
+    "pending": 0,
+    "cache_hits": 0,
+    "research_available": false,
+    "target": 10
+   }
+  }
+ ],
+ "model_calls": 0,
+ "model_calls_how": "LLMClient._anthropic_call/_openai_compat_call wrapped to log 'MODEL CALL'; 0 lines in both server logs; llm_enabled=False at startup; SEARCH_PROVIDER=off",
+ "browser_check": {
+  "how": "headless Chrome over CDP, Vite dev server on :5173 proxying the API above, logged in via refresh token, query typed into the Picks page form",
+  "psu stocks": {
+   "label": "Top 10 · PSU (on DIPAM's list, or disclosure states government ownership) · research unavailable",
+   "ownership_notes": 10,
+   "note_text": "PSU, per DIPAM (retrieved 2026-10-14)",
+   "disagreement_notes": 0,
+   "read_as": "PSU chip"
+  },
+  "psu stocks, DIPAM list missing (API restarted with the loader pointed at a non-existent file; repo file untouched)": {
+   "label": "Cannot answer PSU (on DIPAM's list, or disclosure states government ownership): ownership data not available",
+   "warning_box": "Not available (ownership): ownership is not available: PSU means a company on DIPAM's list of listed CPSEs/PFIs, and that list is missing, unreadable or expired - this is not an answer of no PSUs",
+   "rows": 0
+  }
+ },
+ "not_checked": [
+  "the disagreement note in a browser: no live row has conflicting sources (the model's only PSU, IRFC, agrees with DIPAM, and no MNC tag is on DIPAM's list)",
+  "research verdicts: the LLM was off, so every row is 'research: unavailable'",
+  "the AI query reader: keyword path only"
+ ]
+}

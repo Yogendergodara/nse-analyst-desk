@@ -90,7 +90,7 @@ OWNERSHIP_TRIGGERS: dict[str, str] = {
 }
 # Said as what it is: the company's own disclosure states it, and for an MNC the foreign parent is the
 # model's reading of the named parent (checked only against the covered companies and a stated country).
-OWNERSHIP_LABEL = {"psu": "PSU (disclosure states government ownership)",
+OWNERSHIP_LABEL = {"psu": "PSU (on DIPAM's list, or disclosure states government ownership)",
                    "mnc": "MNC (disclosure names a foreign parent)"}
 
 CATALOGUE: dict[str, Concept] = _c(

@@ -73,7 +73,7 @@ def test_a_preset_alone_is_something_understood_but_without_a_size_classificatio
 
 
 GOOD = dict(forecast_vol=20.0, vol_median=25.0, illiquidity_percentile=30.0, altman_measured=True,
-            altman_distressed=False, beta=0.9)
+            altman_distressed=False, beneish_measured=True, beneish_m=-2.5, beta=0.9)
 
 
 def test_a_name_that_clears_every_beginner_rule_passes():

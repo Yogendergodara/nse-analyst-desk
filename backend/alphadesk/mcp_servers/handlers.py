@@ -92,15 +92,28 @@ def get_market_status() -> dict:
     return _envelope({"status": market_status()}, "market-data.get_market_status")
 
 
-def get_trading_calendar(**kwargs) -> dict:
-    from alphadesk.domain.constants import NSE_HOLIDAYS_2026, calendar_status, is_trading_day
+def trading_calendar(now: datetime | None = None) -> dict:
+    """The holiday list for the year of `now` (IST), from NSE_HOLIDAYS_BY_YEAR.
 
-    return _envelope(
-        {"holidays": sorted(str(d) for d in NSE_HOLIDAYS_2026),
-         "calendar": calendar_status(),
-         "today_is_trading_day": is_trading_day(datetime.now(timezone.utc).date())},
-        "market-data.get_trading_calendar",
-    )
+    A year we hold no circular for is "unknown" - never an empty list, which would read as "no
+    holidays" and make every weekday a session."""
+    from alphadesk.domain import constants as C
+
+    now = (now or datetime.now(C.IST)).astimezone(C.IST)
+    today = now.date()
+    held = C.NSE_HOLIDAYS_BY_YEAR.get(today.year)
+    return {
+        "year": today.year,
+        "holidays": sorted(str(d) for d in held) if held is not None else "unknown",
+        "holidays_known": held is not None,
+        "calendar": C.calendar_status(now),
+        # A weekday in an uncovered year may still be a holiday: say unknown, not True.
+        "today_is_trading_day": C.is_trading_day(today) if held is not None else "unknown",
+    }
+
+
+def get_trading_calendar(**kwargs) -> dict:
+    return _envelope(trading_calendar(), "market-data.get_trading_calendar")
 
 
 def get_scrip_status(symbol: str) -> dict:
