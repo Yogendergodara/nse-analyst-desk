@@ -12,3 +12,6 @@ dist/
 *.log
 models/*.txt
 .claude/
+
+# local assistant notes, kept on disk but not published
+CLAUDE.md
