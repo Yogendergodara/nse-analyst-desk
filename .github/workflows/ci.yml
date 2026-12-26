@@ -137,6 +137,7 @@ jobs:
               "reachable here, so a skip means the service never came up"
           )
           print(f"{total} tests, 0 skipped")
+          print(f"::notice title=test count::{total} tests, {skipped} skipped")
           PY
 
       - name: Backtest regression
