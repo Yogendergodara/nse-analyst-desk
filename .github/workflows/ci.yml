@@ -88,7 +88,17 @@ jobs:
 
       - name: Security tests
         working-directory: backend
-        run: pytest tests/test_security.py tests/test_auth.py tests/test_api_auth.py -q
+        run: |
+          # On failure, also print the tail of the output as an annotation (visible without log access).
+          set +e
+          pytest tests/test_security.py tests/test_auth.py tests/test_api_auth.py -q -p no:cacheprovider > ../security-tests.log 2>&1
+          code=$?
+          cat ../security-tests.log
+          if [ "$code" -ne 0 ]; then
+            msg=$(tail -n 60 ../security-tests.log | head -c 3500 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\r//g;s/\n/%0A/g')
+            echo "::error title=security tests failed::$msg"
+          fi
+          exit $code
 
       - name: Full suite
         working-directory: backend
@@ -183,6 +193,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks scans the pushed commit range, which needs history
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
