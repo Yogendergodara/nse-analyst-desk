@@ -127,11 +127,19 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           total = skipped = 0
+          names = []
           for name in ("junit.xml", "junit-rls.xml"):
               root = ET.parse(name).getroot()
               suite = root if root.tag == "testsuite" else root[0]
               total += int(suite.get("tests", 0))
               skipped += int(suite.get("skipped", 0))
+              for case in root.iter("testcase"):
+                  sk = case.find("skipped")
+                  if sk is not None:
+                      names.append(f"{case.get('classname')}::{case.get('name')} - {sk.get('message', '')}")
+          if skipped:
+              detail = "%0A".join(n.replace("%", "%25") for n in names[:12])
+              print(f"::error title=skipped tests ({skipped} of {total})::{detail}")
           assert skipped == 0, (
               f"{skipped} tests skipped in CI - Postgres/Redis were meant to be "
               "reachable here, so a skip means the service never came up"
