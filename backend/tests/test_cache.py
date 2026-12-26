@@ -30,6 +30,11 @@ async def _bus(kind: str) -> Bus:
         await backend.connect()
     except Exception as exc:
         pytest.skip(f"Redis unreachable ({exc}) - path not exercised")
+    # Redis keeps state between tests (the in-process backend does not), so a key left by an earlier
+    # test would turn this test's first call into a cache hit. Remove only the keys these tests own.
+    for pattern in ("ad:cache:t.*", "ad:test:*"):
+        async for key in backend.client.scan_iter(match=pattern):
+            await backend.client.delete(key)
     return Bus(backend)
 
 
