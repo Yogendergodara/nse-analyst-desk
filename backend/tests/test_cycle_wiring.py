@@ -150,7 +150,7 @@ def test_a_suspended_symbol_never_reaches_the_screener(adapter):
 
 def test_a_market_wide_halt_empties_the_universe(adapter):
     symbols = [u["symbol"] for u in adapter.universe()]
-    now = datetime.now()
+    now = datetime.now(IST)  # the halt clock is IST; a naive now() is wrong on a UTC machine such as CI
     halt = TradingHalt(
         symbol=None, reason="index circuit breaker",
         from_ts=now - timedelta(hours=1), to_ts=now + timedelta(hours=1),
