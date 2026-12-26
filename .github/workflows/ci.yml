@@ -132,10 +132,11 @@ jobs:
               root = ET.parse(name).getroot()
               suite = root if root.tag == "testsuite" else root[0]
               total += int(suite.get("tests", 0))
-              skipped += int(suite.get("skipped", 0))
               for case in root.iter("testcase"):
                   sk = case.find("skipped")
-                  if sk is not None:
+                  # An expected failure (xfail) is reported by JUnit as "skipped" but is not a skip.
+                  if sk is not None and sk.get("type") != "pytest.xfail":
+                      skipped += 1
                       names.append(f"{case.get('classname')}::{case.get('name')} - {sk.get('message', '')}")
           if skipped:
               detail = "%0A".join(n.replace("%", "%25") for n in names[:12])
