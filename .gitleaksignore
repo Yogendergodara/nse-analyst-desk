@@ -1,0 +1,2 @@
+# False positive: a fake key used as a fixture in tests/test_tracing.py to prove that key-shaped values are redacted.
+b6da30ea1ec57d607496e24b293f48a24de86e63:backend/tests/test_tracing.py:generic-api-key:107

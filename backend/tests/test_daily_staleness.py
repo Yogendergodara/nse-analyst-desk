@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-import pytest
 
 from alphadesk.algo.publication import assess_readiness
 from alphadesk.domain.constants import IST, last_completed_session, trading_days_between

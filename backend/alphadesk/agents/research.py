@@ -404,5 +404,6 @@ def content_hash(dossier: Dossier) -> str:
         json.dumps(
             {"b": dossier.bull_case, "r": dossier.bear_case, "f": dossier.red_flags},
             sort_keys=True,
-        ).encode()
+        ).encode(),
+        usedforsecurity=False,
     ).hexdigest()[:16]

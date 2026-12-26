@@ -8,6 +8,7 @@ no implementation is a lie told to an agent.
 from __future__ import annotations
 
 import inspect
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -16,6 +17,9 @@ from alphadesk.mcp_servers import handlers
 from alphadesk.mcp_servers.registry import DATA, DESK, SERVERS, TOOLS, ScopedClient
 from alphadesk.mcp_servers.runner import dispatch
 from alphadesk.services.portfolio import PortfolioService
+
+if TYPE_CHECKING:
+    import httpx
 
 
 @pytest.fixture(scope="module", autouse=True)

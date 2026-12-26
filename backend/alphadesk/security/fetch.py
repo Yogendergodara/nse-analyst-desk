@@ -217,7 +217,7 @@ INJECTION_PATTERNS: list[tuple[str, str]] = [
 _COMPILED = [(re.compile(p, re.I | re.S), label) for p, label in INJECTION_PATTERNS]
 
 # Zero-width and bidi characters used to smuggle text past naive filters.
-_INVISIBLE = re.compile(r"[​-‏‪-‮⁠-⁤﻿]")
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
 
 
 @dataclass

@@ -189,7 +189,8 @@ class Settings(BaseSettings):
     trace_sample_rate: float = 0.1
 
     # api
-    api_host: str = "0.0.0.0"
+    # Container default; set API_HOST=127.0.0.1 to bind to localhost only.
+    api_host: str = "0.0.0.0"  # nosec B104
     api_port: int = 8000
     cors_origins: str = "http://localhost:5173"
     log_level: str = "INFO"

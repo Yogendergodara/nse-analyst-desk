@@ -55,7 +55,7 @@ class TriggerEngine:
         needed to hear it.
         """
         return hashlib.sha1(
-            f"{user_id or '*'}|{symbol}|{trigger}".encode()
+            f"{user_id or '*'}|{symbol}|{trigger}".encode(), usedforsecurity=False
         ).hexdigest()[:16]
 
     def _allow(self, key: str, state_hash: str, severity: str) -> tuple[bool, str | None]:
@@ -156,7 +156,7 @@ class TriggerEngine:
             f"Highest conviction: {picks[0].symbol} at {picks[0].conviction:.0f}/100. "
             f"List: {symbols}",
             {"symbols": [p.symbol for p in picks]},
-            state_hash=hashlib.sha1(symbols.encode()).hexdigest()[:12],
+            state_hash=hashlib.sha1(symbols.encode(), usedforsecurity=False).hexdigest()[:12],
         )
         return [n] if n else []
 
@@ -179,7 +179,7 @@ class TriggerEngine:
             "Portfolio risk limit breached",
             " | ".join(warnings[:3]),
             {"warnings": warnings},
-            state_hash=hashlib.sha1("".join(warnings).encode()).hexdigest()[:12],
+            state_hash=hashlib.sha1("".join(warnings).encode(), usedforsecurity=False).hexdigest()[:12],
         )
         return [n] if n else []
 

@@ -976,7 +976,8 @@ class PostgresStore:
             return False
         async with self._scoped() as c:      # system-wide: no user is named here
             res = await c.execute(
-                f"UPDATE positions SET {', '.join(sets)} WHERE id = $1",
+                # SQL identifiers come from a fixed allow-list; values are bound parameters.
+                f"UPDATE positions SET {', '.join(sets)} WHERE id = $1",  # nosec B608
                 uuid.UUID(position_id), *values,
             )
         return res.endswith("1")
@@ -1140,9 +1141,11 @@ class PostgresStore:
             where = " WHERE user_id = $1"
 
         async with self.pool.acquire() as c:
-            rows = await c.fetch("SELECT * FROM user_notification_prefs" + where, *args)
+            # SQL identifiers come from a fixed allow-list; values are bound parameters.
+            rows = await c.fetch("SELECT * FROM user_notification_prefs" + where, *args)  # nosec B608
             trigger_rows = await c.fetch(
-                "SELECT * FROM notification_prefs" + where, *args
+                # SQL identifiers come from a fixed allow-list; values are bound parameters.
+                "SELECT * FROM notification_prefs" + where, *args  # nosec B608
             )
 
         out: dict[str, dict] = {}
@@ -1589,11 +1592,13 @@ class PostgresStore:
         # connection would count and delete nothing and report success.
         async with self._scoped() as c:
             eligible = await c.fetchval(
-                f"SELECT count(*) FROM {table} WHERE {column} < $1", cutoff
+                # SQL identifiers come from a fixed allow-list; values are bound parameters.
+                f"SELECT count(*) FROM {table} WHERE {column} < $1", cutoff  # nosec B608
             )
             if dry_run or not eligible:
                 return int(eligible or 0), 0
-            result = await c.execute(f"DELETE FROM {table} WHERE {column} < $1", cutoff)
+            # SQL identifiers come from a fixed allow-list; values are bound parameters.
+            result = await c.execute(f"DELETE FROM {table} WHERE {column} < $1", cutoff)  # nosec B608
         deleted = int(result.split()[-1]) if result.split()[-1].isdigit() else 0
         return int(eligible), deleted
 
@@ -1603,7 +1608,8 @@ class PostgresStore:
             for table in ("positions", "notifications", "channel_identities",
                           "notification_prefs", "user_memories"):
                 result = await c.execute(
-                    f"DELETE FROM {table} WHERE user_id = $1", uuid.UUID(user_id)
+                    # SQL identifiers come from a fixed allow-list; values are bound parameters.
+                    f"DELETE FROM {table} WHERE user_id = $1", uuid.UUID(user_id)  # nosec B608
                 )
                 counts[table] = (
                     int(result.split()[-1]) if result.split()[-1].isdigit() else 0

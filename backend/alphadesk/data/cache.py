@@ -41,7 +41,7 @@ def candle_bucket(now: float | None = None, seconds: int = 60) -> int:
 
 def cache_key(tool: str, args: dict | None = None, bucket_seconds: int = 60) -> str:
     payload = json.dumps(args or {}, sort_keys=True, default=str)
-    digest = hashlib.sha1(payload.encode()).hexdigest()[:12]
+    digest = hashlib.sha1(payload.encode(), usedforsecurity=False).hexdigest()[:12]
     return f"ad:cache:{tool}:{digest}:{candle_bucket(seconds=bucket_seconds)}"
 
 

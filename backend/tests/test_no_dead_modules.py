@@ -206,13 +206,29 @@ PUBLIC_ROUTES = {
 }
 
 
+def _all_routes(router):
+    """Every concrete route, including those added with `include_router`.
+
+    Current FastAPI keeps an included router as one `_IncludedRouter` object
+    instead of copying its routes into `app.routes`, so a plain loop over
+    `app.routes` silently skips every router (auth, notifications, decisions,
+    filtered picks). Their paths already carry the router prefix.
+    """
+    for route in router.routes:
+        original = getattr(route, "original_router", None)
+        if original is not None:
+            yield from _all_routes(original)
+        else:
+            yield route
+
+
 def _unauthenticated_routes() -> set[str]:
     import inspect
 
     import alphadesk.api.app as app_module
 
     open_paths = set()
-    for route in app_module.app.routes:
+    for route in _all_routes(app_module.app):
         endpoint = getattr(route, "endpoint", None)
         path = getattr(route, "path", "")
         if endpoint is None or not path.startswith("/api"):
@@ -248,7 +264,7 @@ def test_the_public_list_has_not_gone_stale():
     permits a future route that happens to reuse the name."""
     import alphadesk.api.app as app_module
 
-    live = {getattr(r, "path", "") for r in app_module.app.routes}
+    live = {getattr(r, "path", "") for r in _all_routes(app_module.app)}
     assert not (PUBLIC_ROUTES - live), (
         f"routes on the public list that no longer exist: {sorted(PUBLIC_ROUTES - live)}"
     )

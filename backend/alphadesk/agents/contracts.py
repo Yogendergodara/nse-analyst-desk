@@ -22,7 +22,6 @@ Implemented here:
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import time
 from dataclasses import dataclass, field
@@ -332,7 +331,7 @@ async def call_with_timeout(
 # the whole contract surface from.
 # ===========================================================================
 
-from alphadesk.algo.evidence import (  # noqa: E402
+from alphadesk.algo.evidence import (  # noqa: E402, F401  (intentional re-exports)
     DEFAULT_FACT_MAX_AGE,
     DEFAULT_PRIORITY,
     EVIDENCE_SCHEMA_VERSION,

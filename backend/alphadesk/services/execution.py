@@ -210,7 +210,7 @@ class RunManifest:
             "hold": self.hold_sessions, "universe": self.universe_size,
             "config": self.config,
         }, sort_keys=True)
-        return hashlib.sha1(payload.encode()).hexdigest()[:16]
+        return hashlib.sha1(payload.encode(), usedforsecurity=False).hexdigest()[:16]
 
     def to_dict(self) -> dict:
         return {

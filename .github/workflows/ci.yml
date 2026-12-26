@@ -43,10 +43,13 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 20
 
     env:
-      # These make the 15 normally-skipped tests actually run in CI, which is
-      # the only place Postgres and Redis are reachable.
+      # These make the normally-skipped Postgres and Redis tests actually run in
+      # CI, which is the only place those services are reachable.
       DATABASE_URL: postgresql://alphadesk:alphadesk@localhost:5432/alphadesk_test
       REDIS_URL: redis://localhost:6379/0
+      # The row-level-security tests also need this explicit opt-in (see
+      # tests/conftest.py); without it they skip and the zero-skip gate below fails.
+      ALPHADESK_TEST_POSTGRES: "1"
 
     steps:
       - uses: actions/checkout@v4

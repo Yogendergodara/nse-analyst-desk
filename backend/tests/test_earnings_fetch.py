@@ -13,7 +13,6 @@ import logging
 import threading
 import time
 
-import pytest
 
 from alphadesk.adapters.mock_nse import get_adapter
 from alphadesk.services import cycle

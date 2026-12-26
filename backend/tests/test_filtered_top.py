@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import itertools
 
-import pytest
 
 from alphadesk.agents.research_verdict import Concern, Verdict
 from alphadesk.services.filtered_top import (

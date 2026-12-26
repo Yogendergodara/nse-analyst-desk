@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 
 import httpx
-import pytest
 
 from alphadesk.agents import research_verdict as rv
 from alphadesk.agents.research_web import WebResearchProvider

@@ -35,7 +35,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8"]
+# scikit-learn is only the reference implementation for one cross-check test
+# (tests/test_correlation_shrinkage.py); the package itself does not use it.
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8", "scikit-learn>=1.5"]
 # Genuinely optional. Both have working fallbacks: `algo/gbdt.py` ships a
 # native booster and uses LightGBM only when it is importable, and `tracing.py`
 # collects spans in-process when no OTLP exporter is present. Declaring them as
@@ -61,6 +63,11 @@ alphadesk = ["data/reference/*.json"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+# Pinned on purpose: with no `select`, each new ruff release changes the default rule
+# set and turns a green CI red. These are the long-standing defaults.
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
