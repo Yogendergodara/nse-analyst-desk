@@ -102,7 +102,17 @@ jobs:
         # The row-level-security tests run in their own step below: they need
         # ALPHADESK_TEST_POSTGRES=1, and that switch turns off the in-process
         # isolation every other test relies on (tests/conftest.py).
-        run: pytest -q --ignore=tests/test_rls.py --junitxml=junit.xml
+        run: |
+          # On failure, also print the failed test names and the tail of the output as an annotation.
+          set +e
+          pytest -q --ignore=tests/test_rls.py --junitxml=junit.xml -p no:cacheprovider > ../full-suite.log 2>&1
+          code=$?
+          tail -n 40 ../full-suite.log
+          if [ "$code" -ne 0 ]; then
+            msg=$( (grep -E '^(FAILED|ERROR) ' ../full-suite.log | head -c 1800; echo; tail -n 25 ../full-suite.log | head -c 1500) | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\r//g;s/\n/%0A/g')
+            echo "::error title=full suite failed::$msg"
+          fi
+          exit $code
 
       - name: Row-level security (real Postgres)
         working-directory: backend
