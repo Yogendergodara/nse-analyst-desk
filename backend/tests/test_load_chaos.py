@@ -50,18 +50,22 @@ def _quotes(n: int) -> list[Quote]:
 
 def test_tick_validation_scales_linearly_not_quadratically():
     """An accidental O(n^2) in the hot path only shows up at scale."""
-    gate = TickGate()
 
-    small = _quotes(500)
-    started = time.perf_counter()
-    gate.filter(small, now=datetime.now(IST) + timedelta(seconds=1))
-    small_elapsed = time.perf_counter() - started
+    def best_of(n: int, repeats: int = 5) -> float:
+        # One timing is at the mercy of the scheduler (a shared CI runner measured 275x once and
+        # about 10x the next time). The fastest of several runs is the cost without the noise.
+        quotes = _quotes(n)
+        best = float("inf")
+        for _ in range(repeats):
+            gate = TickGate()
+            started = time.perf_counter()
+            gate.filter(quotes, now=datetime.now(IST) + timedelta(seconds=1))
+            best = min(best, time.perf_counter() - started)
+        return best
 
-    gate = TickGate()
-    large = _quotes(5000)
-    started = time.perf_counter()
-    gate.filter(large, now=datetime.now(IST) + timedelta(seconds=1))
-    large_elapsed = time.perf_counter() - started
+    best_of(500, repeats=1)  # warm up imports and caches before measuring
+    small_elapsed = best_of(500)
+    large_elapsed = best_of(5000)
 
     # 10x the input should cost roughly 10x, generously bounded for noise.
     ratio = large_elapsed / max(small_elapsed, 1e-6)
