@@ -78,7 +78,9 @@ class MockNSEAdapter:
             return {}
 
         table: dict[str, list[CorporateAction]] = {}
-        ex = datetime.now(IST) - timedelta(days=45)
+        # An ex-date is a calendar date. Keeping today's time of day made the action fall *after* that
+        # day's 15:30 bar whenever the code ran after 15:30 IST, so the adjustment skipped the break.
+        ex = (datetime.now(IST) - timedelta(days=45)).replace(hour=0, minute=0, second=0, microsecond=0)
 
         # 1:1 bonus - price halves on the ex-date
         table[symbols[0]] = [CorporateAction(
