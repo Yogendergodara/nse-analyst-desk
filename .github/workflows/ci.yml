@@ -47,9 +47,6 @@ jobs:
       # CI, which is the only place those services are reachable.
       DATABASE_URL: postgresql://alphadesk:alphadesk@localhost:5432/alphadesk_test
       REDIS_URL: redis://localhost:6379/0
-      # The row-level-security tests also need this explicit opt-in (see
-      # tests/conftest.py); without it they skip and the zero-skip gate below fails.
-      ALPHADESK_TEST_POSTGRES: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -102,22 +99,34 @@ jobs:
 
       - name: Full suite
         working-directory: backend
-        run: pytest -q --junitxml=junit.xml
+        # The row-level-security tests run in their own step below: they need
+        # ALPHADESK_TEST_POSTGRES=1, and that switch turns off the in-process
+        # isolation every other test relies on (tests/conftest.py).
+        run: pytest -q --ignore=tests/test_rls.py --junitxml=junit.xml
+
+      - name: Row-level security (real Postgres)
+        working-directory: backend
+        env:
+          ALPHADESK_TEST_POSTGRES: "1"
+        run: pytest tests/test_rls.py -q --junitxml=junit-rls.xml
 
       - name: Assert the Postgres path actually ran
         working-directory: backend
         run: |
-          # A green suite must not hide 15 silently skipped tests.
+          # A green suite must not hide silently skipped Postgres/Redis tests.
           python - <<'PY'
           import xml.etree.ElementTree as ET
-          root = ET.parse("junit.xml").getroot()
-          suite = root if root.tag == "testsuite" else root[0]
-          skipped = int(suite.get("skipped", 0))
+          total = skipped = 0
+          for name in ("junit.xml", "junit-rls.xml"):
+              root = ET.parse(name).getroot()
+              suite = root if root.tag == "testsuite" else root[0]
+              total += int(suite.get("tests", 0))
+              skipped += int(suite.get("skipped", 0))
           assert skipped == 0, (
               f"{skipped} tests skipped in CI - Postgres/Redis were meant to be "
               "reachable here, so a skip means the service never came up"
           )
-          print(f"{suite.get('tests')} tests, 0 skipped")
+          print(f"{total} tests, 0 skipped")
           PY
 
       - name: Backtest regression
@@ -163,7 +172,9 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: backend/junit.xml
+          path: |
+            backend/junit.xml
+            backend/junit-rls.xml
 
   # ----------------------------------------------------------------- frontend
   frontend:
